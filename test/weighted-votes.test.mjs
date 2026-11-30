@@ -1,4 +1,4 @@
-// Weighted votes v1.1 (2026-11-29: the weights are 1 to 5). v1.0 (2026-11-14): with `weighted` on, a tournament vote
+// Weighted votes v1.1 (2026-11-29: the weights are 1 · 2 · 4 · 7 · 10). v1.0 (2026-11-14): with `weighted` on, a tournament vote
 // counts by the voter's level when they cast it (VOTE_WEIGHT in db.js).
 // Checks: the tallies and the poll scoreboard add the weights, the weight is
 // fixed when the vote is cast, events with it off still count 1 each, a vote
@@ -26,13 +26,13 @@ const mk = (u, rep = 0, admin = 0) => {
 console.log("\nTHE WEIGHTS");
 t("one weight for every level, rising, Entry counts 1", LEVELS.every((l) => VOTE_WEIGHT[l.id] > 0) && VOTE_WEIGHT[1] === 1
   && LEVELS.every((l, i) => !i || VOTE_WEIGHT[l.id] > VOTE_WEIGHT[LEVELS[i - 1].id]));
-t("the top level counts 5 (2026-11-29: the crowd still decides)", VOTE_WEIGHT[LEVELS[LEVELS.length - 1].id] === 5);
-t("weight follows rep", voteWeightFor(0) === 1 && voteWeightFor(LEVELS[2].at) === VOTE_WEIGHT[3] && voteWeightFor(99999) === 5);
+t("the top level counts 10 (2026-11-29: more than 5, and the crowd still decides)", VOTE_WEIGHT[LEVELS[LEVELS.length - 1].id] === 10);
+t("weight follows rep", voteWeightFor(0) === 1 && voteWeightFor(LEVELS[2].at) === VOTE_WEIGHT[3] && voteWeightFor(99999) === 10);
 
 mk("boss", 0, 1);
 const LV = Object.fromEntries(LEVELS.map((l) => [l.id, l.at]));
 mk("ent1", 0); mk("ent2", 0); mk("ent3", 0);              // entrants
-mk("newm", 0); mk("ver", LV[2]); mk("lead", LV[5]);       // voters: 1, 2, 5
+mk("newm", 0); mk("ver", LV[2]); mk("lead", LV[5]);       // voters: 1, 2, 10
 for (let i = 0; i < 6; i++) writeFileSync(join(DATA, "uploads", `w${i}.jpg`), "x");
 db.close();
 
@@ -59,7 +59,7 @@ try {
   await call("boss", "POST", `/api/admin/events/${evId}/advance`);
   const ents = (await call("newm", "GET", "/api/events/music")).j.entries;
   const by = Object.fromEntries(ents.map((e) => [e.author.username, e.id]));
-  // three new members (1 each) back ent1; one Leadership member (5) backs ent2; a Verified (2) backs ent3
+  // three new members (1 each) back ent1; one Leadership member (10) backs ent2; a Verified (2) backs ent3
   r = await call("newm", "POST", "/api/events/music/vote", { entryId: by.ent1 });
   t("a vote goes in as normal", r.s === 200);
   await call("ent2", "POST", "/api/events/music/vote", { entryId: by.ent1 });
@@ -67,15 +67,15 @@ try {
   await call("lead", "POST", "/api/events/music/vote", { entryId: by.ent2 });
   r = await call("ver", "POST", "/api/events/music/vote", { entryId: by.ent3 });
   const row = (id) => r.j.board?.rows?.find((x) => x.entryId === id);
-  t("the scoreboard adds the weights: 3 new members = 3, one Leadership = 5, one Verified = 2",
-    row(by.ent1)?.votes === 3 && row(by.ent2)?.votes === 5 && row(by.ent3)?.votes === 2);
+  t("the scoreboard adds the weights: 3 new members = 3, one Leadership = 10, one Verified = 2",
+    row(by.ent1)?.votes === 3 && row(by.ent2)?.votes === 10 && row(by.ent3)?.votes === 2);
   t("…so the most-contributing member's pick leads", row(by.ent2)?.rank === 1);
-  t("admins' live tally adds them too", (await tally(evId, by.ent2)) === 5 && (await tally(evId, by.ent1)) === 3);
+  t("admins' live tally adds them too", (await tally(evId, by.ent2)) === 10 && (await tally(evId, by.ent1)) === 3);
 
   console.log("\nTHE WEIGHT IS SET WHEN THE VOTE IS CAST");
   const d2 = new (await import("node:sqlite")).DatabaseSync(join(DATA, "tnl.db"));
   d2.prepare(`UPDATE users SET rep = 0 WHERE username = 'lead'`).run();
-  t("a level change later doesn't rewrite a vote already cast", (await tally(evId, by.ent2)) === 5);
+  t("a level change later doesn't rewrite a vote already cast", (await tally(evId, by.ent2)) === 10);
 
   console.log("\nSPAM: OFF AND BACK ON");
   r = await call("boss", "POST", "/api/admin/spam/remove", { usernames: ["ver"] });
@@ -86,7 +86,7 @@ try {
   console.log("\nTHE RULES SAY SO");
   const rules = await (await fetch(`http://127.0.0.1:${PORT}/e/music/rules`)).text();
   t("the rules name the sponsor by its legal name (2026-11-14)", /Sponsor\. TNL LABS LLC \((&quot;|")LABS/.test(rules));
-  t("the rules page explains weighted votes and the numbers", /weighted by level/.test(rules) && /Leadership 5/.test(rules));
+  t("the rules page explains weighted votes and the numbers", /weighted by level/.test(rules) && /Leadership 10/.test(rules));
 
   console.log("\nOFF BY DEFAULT ON THE SERVER");
   r = await make("plain", undefined);
