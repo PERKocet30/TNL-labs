@@ -67,6 +67,7 @@ setInterval(() => {
 }, 600000).unref?.();
 
 const app = express();
+app.disable("x-powered-by");   // don't say what the server runs on (2026-11-29)
 
 /* ── BEHIND CLOUDFLARE ───────────────────────────────────────────────
    Cloudflare (and Railway) proxy every request, so req.ip becomes THEIR
@@ -102,7 +103,7 @@ app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "private, no-store, max-age=0");
   next();
 });
-app.use(cors());
+app.use(cors(corsFor));   // LABS's own addresses only (server/core/headers, 2026-11-29)
 /* Members' work is not AI training data. robots.txt turns the AI crawlers
    away; these headers say the same on every page and every upload
    (noai/noimageai, and TDMRep's opt-out for EU text-and-data mining).
