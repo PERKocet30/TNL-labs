@@ -1,5 +1,14 @@
 
 /* ================================================================
+   THE POLICIES · v1.6 — 2026-11-22 (v1.6: Virginia shows only in the Terms — Jorge, "only on our terms";
+   emails, Contact and the structured data name the company without a location).
+   THE POLICIES · v1.5 — 2026-11-20 (v1.5: the legal name moves to src/legal.js so the emails and the Market
+   can say it too; every policy page carries the company as structured data for Google and Meta).
+   THE POLICIES · v1.4 — 2026-11-15 (v1.4: Privacy says LABS counts visits itself — screens, length, where from,
+   device, country — with no outside tracker).
+   THE POLICIES · v1.3 — 2026-11-14 (v1.3: the company behind LABS is named —
+   TNL LABS LLC, formed in Virginia that day — in Terms, Privacy, Contact and
+   the footer; LEGAL_NAME is the one place it's typed).
    THE POLICIES · v1.2 — 2026-10-29 (v1.2: the days you use the app, slow-request
    logs, xAI's Grok beside Claude. v1.1: caught up with the app — signing in
    with Google/Apple/Facebook, no throwaway emails, one vote per phone and the
@@ -15,7 +24,11 @@
    SUPPORT_EMAIL (Railway → Variables) is the inbox shown everywhere.
 ================================================================ */
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "support@tnllabs.com";
-const POLICY_UPDATED = "October 29, 2026";
+const POLICY_UPDATED = "November 15, 2026";
+/* The company that runs LABS (2026-11-14). The app is still LABS everywhere; the legal name shows only where
+   the law wants the company named — policies, the footer's ©, event rules, the Market's footer, every email's
+   foot, the structured data. Typed once, in src/legal.js (test/naming.test.mjs checks). */
+const { LEGAL_NAME, LEGAL_STATE } = await import("./legal.js");   // typed once, in src/legal.js (2026-11-20)
 const POLICY_PAGES = [
   ["/shop", "Shop"], ["/terms", "Terms"], ["/privacy", "Privacy"],
   ["/policies", "Shipping & returns"], ["/contact", "Contact"],
@@ -24,7 +37,7 @@ const POLICY_PAGES = [
 /* The footer every public page wears (lookPage appends it). */
 function lookFoot() {
   return `<footer class="foot">${POLICY_PAGES.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}
-<div class="cap">© ${new Date().getFullYear()} LABS · <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></div></footer>`;
+<div class="cap">© ${new Date().getFullYear()} ${LEGAL_NAME} · <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></div></footer>`;
 }
 
 const feeRange = () => {
@@ -38,7 +51,8 @@ function policyPage(res, { path, title, eyebrow, lead, sections }) {
   res.set("Cache-Control", "public, max-age=300");
   res.send(lookPage({
     title: `${title} — LABS`,
-    head: `<link rel="canonical" href="https://tnllabs.com${path}"><meta name="description" content="${lookEsc(lead)}">`,
+    head: `<link rel="canonical" href="https://tnllabs.com${path}"><meta name="description" content="${lookEsc(lead)}">
+${orgLd()}`,
     body: `${lookEyebrow(eyebrow)}<h1>${title}</h1><p class="p">${lead}</p>
 <p class="cap">Last updated ${POLICY_UPDATED}</p>${toc}
 ${sections.map(([h, html], i) => `<section class="pol" id="s${i + 1}"><h2>${h}</h2>${html}</section>`).join("\n")}`,
@@ -46,13 +60,17 @@ ${sections.map(([h, html], i) => `<section class="pol" id="s${i + 1}"><h2>${h}</
 }
 
 const mail = () => `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
+/* Who runs LABS, as structured data on every policy page (2026-11-20): what Google Merchant Center and Meta
+   read to match the business profile to the website. */
+const orgLd = () => ldJson({ "@context": "https://schema.org", "@type": "Organization", name: "LABS", legalName: LEGAL_NAME,
+  url: "https://tnllabs.com", email: SUPPORT_EMAIL });
 
 /* ── Terms of service ───────────────────────────────────────────── */
 app.get("/terms", (_req, res) => policyPage(res, {
   path: "/terms", title: "Terms of service", eyebrow: "Terms",
   lead: "The rules for using LABS — the app at tnllabs.com, its Market and its events. By making an account or buying something here, you agree to them.",
   sections: [
-    ["Who we are", `<p>LABS is a social platform and marketplace for creatives, run by LABS (“we”, “us”). Reach us any time at ${mail()}.</p>`],
+    ["Who we are", `<p>LABS is a social platform and marketplace for creatives, run by ${LEGAL_NAME}, a ${LEGAL_STATE} limited liability company (“we”, “us”). Reach us any time at ${mail()}.</p>`],
     ["Your account", `<ul><li>You must be at least 13 to make an account, and at least 18 (or have a parent or guardian's permission) to buy or sell.</li>
 <li>Give a real email address you can open — temporary or throwaway inboxes can't make an account — and keep your password to yourself. You can also sign in with Google, Apple or Facebook where it's offered. You're responsible for what happens on your account.</li>
 <li>One person per account, and it's yours alone — don't sell, buy or hand over accounts or usernames. Usernames that impersonate someone, or are only held to sell, can be reclaimed.</li>
@@ -75,7 +93,7 @@ app.get("/terms", (_req, res) => policyPage(res, {
     ["Copyright complaints", `<p>If something here infringes your copyright, email ${mail()} with the link, what work it copies, and your contact details. We'll take it down and tell the poster, who can reply if they think it's a mistake.</p>`],
     ["Ending", `<p>You can stop using LABS and ask us to delete your account at any time (see <a href="/privacy#s6">Privacy</a>). We can suspend or close an account that breaks these terms; open orders still have to be shipped or refunded.</p>`],
     ["The legal part", `<p>LABS is provided “as is”. We work hard to keep it running and safe but can't promise it will always be available or error-free. To the extent the law allows, we aren't liable for indirect or consequential losses, and our total liability to you is limited to the greater of the fees we earned from your orders in the last 12 months or $100. Nothing here limits rights you have under consumer law that can't be waived.</p>
-<p>These terms are governed by the laws of the United States and of the state where LABS is based. If we change them in a way that matters, we'll say so in the app before the change takes effect.</p>`],
+<p>These terms are governed by the laws of the United States and of the Commonwealth of ${LEGAL_STATE}, where ${LEGAL_NAME} is based. If we change them in a way that matters, we'll say so in the app before the change takes effect.</p>`],
   ],
 }));
 
@@ -87,7 +105,7 @@ app.get("/privacy", (_req, res) => policyPage(res, {
     ["What we collect", `<ul><li><b>Account:</b> email, password (stored only as a one-way hash), name, username, and what you add to your profile. If you sign in with Google, Apple or Facebook, we get your name, email and an account ID from them — never your password.</li>
 <li><b>What you make:</b> posts, images, audio, comments, messages, listings, offers, votes and event entries.</li>
 <li><b>Orders:</b> what you bought or sold, and the shipping address you enter at checkout, which goes to the seller so they can ship. Card details go to Stripe and never reach us.</li>
-<li><b>Running the app:</b> your IP address and basic request logs (for security and rate limits), the days you use the app signed in (just the date — so we know who comes back), requests that are slow or fail, error reports when something breaks, and reports of screens that load slowly, jump or don't respond to a tap, so we can fix them.</li>
+<li><b>Running the app:</b> your IP address and basic request logs (for security and rate limits), the days you use the app signed in (just the date — so we know who comes back), requests that are slow or fail, error reports when something breaks, and reports of screens that load slowly, jump or don't respond to a tap, so we can fix them. We also count visits ourselves, with no outside tracker: which screens open and in what order, how long a visit lasts, the site or tagged link it came from, whether it's a phone or a computer, and the country. A visit is kept against your account, or your phone's random code if you aren't signed in; admins see totals, not one person's trail.</li>
 <li><b>Keeping accounts real:</b> when you join, sign in or vote, we note the network you used (kept as a code, not the address itself), the country and city it's in, the time zone your phone is set to, your device and browser, and the link that first brought you to LABS. The app also saves a random code on your phone (it isn't your name, number or phone ID) so each phone counts once per piece when voting. Only LABS admins see this, to spot fake accounts and vote rigging.</li>
 <li><b>Instagram messages:</b> if you message @tnl.labs on Instagram, LABS admins read and answer it in our admin, through Meta's tools.</li></ul>`],
     ["Why", `<p>To run your account and show your work, process orders, send email (verification, password reset and order updates, plus event announcements and reminders — those have a one-tap unsubscribe), keep the app safe from spam and abuse, and fix bugs.</p>`],
@@ -95,13 +113,13 @@ app.get("/privacy", (_req, res) => policyPage(res, {
 <li><b>Railway</b> — hosting; our database and uploads live there.</li><li><b>Cloudflare</b> — delivering the site and blocking attacks.</li>
 <li><b>Sentry</b> — error reports, so we can fix crashes.</li>
 <li><b>Google, Apple and Meta</b> — signing in, if you choose them. Meta also runs our Instagram account and shop, and Google shows shop listings in Google Shopping; both only get listings their sellers chose to show there.</li>
-<li><b>Anthropic and xAI</b> — Claude and Grok, AI assistants our admins use to read the app's numbers and help build LABS. They never see messages, emails, addresses or passwords.</li></ul><p>Each only gets what its job needs. We share data with authorities only when the law requires it.</p>`],
+<li><b>Anthropic, xAI and Google</b> — Claude, Grok and Gemini, AI assistants our admins use to read the app's numbers and help build LABS. They never see messages, emails, addresses or passwords.</li></ul><p>Each only gets what its job needs. We share data with authorities only when the law requires it.</p>`],
     ["What's public", `<p>Your profile, posts, listings and event entries are public — anyone with the link can see them, and search engines can show them. LABS can use public uploads, including music, to promote LABS (see <a href="/terms#s3">Terms</a>). Messages are private between the people in the chat. Your email address is never shown to other members.</p>`],
     ["Cookies and storage", `<p>We don't use advertising or tracking cookies. The app stores your sign-in, your preferences (like night mode) and the voting code above on your device. We never sell your data, and we don't sell or license anyone's work for AI training.</p>`],
     ["Your choices", `<ul><li>Edit or delete your posts and profile in the app at any time.</li>
 <li>To get a copy of your data or delete your account — including anything that came from signing in with Google, Apple or Facebook — email ${mail()} from your account's email. We'll do it within 30 days. We keep order records the law requires (usually up to 7 years) and backups roll off within 30 days.</li></ul>`],
     ["Kids", `<p>LABS isn't for children under 13 and we don't knowingly collect their data. If you think a child has an account, email us and we'll remove it.</p>`],
-    ["Changes and contact", `<p>If this policy changes in a way that matters, we'll say so in the app. Questions: ${mail()}.</p>`],
+    ["Changes and contact", `<p>If this policy changes in a way that matters, we'll say so in the app. LABS is run by ${LEGAL_NAME}. Questions: ${mail()}.</p>`],
   ],
 }));
 
@@ -133,11 +151,12 @@ app.get("/contact", (_req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.send(lookPage({
     title: "Contact — LABS",
+    head: orgLd(),
     body: `${lookEyebrow("Contact")}<h1>Get in touch</h1>
 <p class="p">Questions, a problem with an order, a report, or a copyright complaint — email us and a real person answers within 2 business days.</p>
 <a class="btn acc" href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>
 <section class="pol"><h2>Order problems</h2><p>Include your order number and username. Start by messaging the seller — see <a href="/policies#s4">If something goes wrong</a>.</p></section>
-<section class="pol"><h2>About LABS</h2><p>Social media by creatives, for creatives: share work, collaborate, enter events, and buy and sell in the Market. Based in the United States.</p></section>`,
+<section class="pol"><h2>About LABS</h2><p>Social media by creatives, for creatives: share work, collaborate, enter events, and buy and sell in the Market. Run by ${LEGAL_NAME}.</p></section>`,
   }));
 });
 

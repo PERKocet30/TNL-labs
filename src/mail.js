@@ -1,4 +1,6 @@
 /* ================================================================
+   MAIL v2.6 — 2026-11-22 (the foot says "LABS is run by TNL LABS LLC." — no location; Virginia shows only in the Terms).
+   MAIL v2.5 — 2026-11-20 (the foot of every email names the company, from src/legal.js).
    MAIL v2.4 — 2026-11-05 (resultsEmail: the tournament's over, the winner, what's next — to everyone who voted). v2.3 — 2026-10-28 (roleEmail: "anytime someone is made a Mod or a Lab Lead they're emailed"). v2.2 — 2026-10-23. Verification and password-reset emails,
    in the app's design language (see THE LOOK below).
    v2.2: the weekly "finish your page" reminder (nudgeEmail): one email
@@ -24,6 +26,7 @@
 ================================================================ */
 
 import { PALETTE, inkFor } from "./palette.js";
+import { LEGAL_NAME } from "./legal.js";
 
 const KEY = process.env.RESEND_API_KEY || "";
 const FROM = process.env.MAIL_FROM || "LABS <onboarding@resend.dev>";
@@ -114,12 +117,12 @@ export function renderEmail({ eyebrow, title, lines, cta, url, note, preheader, 
       </div>
     </td></tr>
     <tr><td style="padding:18px 4px 0;font-family:${FONT}">
-      <p class="t2" style="margin:0;color:${C.ink2};font-size:12px;line-height:16px">Social media by creatives, for creatives.<br><a class="t2" href="${origin}" style="color:${C.ink2};text-decoration:none">${escapeHtml(origin.replace(/^https?:\/\//, ""))}</a>${unsub ? `<br><a class="t2" href="${escapeHtml(unsub)}" style="color:${C.ink2};text-decoration:underline">Unsubscribe from LABS emails</a>` : ""}</p>
+      <p class="t2" style="margin:0;color:${C.ink2};font-size:12px;line-height:16px">Social media by creatives, for creatives.<br><a class="t2" href="${origin}" style="color:${C.ink2};text-decoration:none">${escapeHtml(origin.replace(/^https?:\/\//, ""))}</a><br>LABS is run by ${LEGAL_NAME}.${unsub ? `<br><a class="t2" href="${escapeHtml(unsub)}" style="color:${C.ink2};text-decoration:underline">Unsubscribe from LABS emails</a>` : ""}</p>
     </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
-  const text = [`LABS ®`, ``, `// ${eyebrow.toUpperCase()}`, title, ``, ...lines, ``, `${cta}: ${url}`, ``, note, ``, `Social media by creatives, for creatives.`, origin, ...(unsub ? [``, `Unsubscribe from LABS emails: ${unsub}`] : [])].join("\n");
+  const text = [`LABS ®`, ``, `// ${eyebrow.toUpperCase()}`, title, ``, ...lines, ``, `${cta}: ${url}`, ``, note, ``, `Social media by creatives, for creatives.`, origin, `LABS is run by ${LEGAL_NAME}.`, ...(unsub ? [``, `Unsubscribe from LABS emails: ${unsub}`] : [])].join("\n");
   return { html, text };
 }
 
@@ -277,9 +280,32 @@ export function roleEmail({ name, role, lab, by, url }) {
     cta: `Open // ${lab}`, url, note: "Not expecting this? Reply to this email.", preheader: `You're now Lead of // ${lab}.`,
   });
 }
+/** A collab invite still waiting after two days (2026-11-15, server/posts/collab-answer): the piece and a way to it. */
+export function collabNudgeEmail({ name, by, byUsername, caption, url, unsub }) {
+  return renderEmail({
+    eyebrow: "Collab", title: `${by} is waiting on you`,
+    lines: [`${name ? name + ", " : ""}@${byUsername} asked you to collab on a piece — your name goes on it once you accept.`,
+      caption ? `“${caption}”` : "", "Open it to see the piece, then Accept or Not this time. Either is fine."].filter(Boolean),
+    cta: "See the piece", url, unsub,
+    note: "One reminder per invite, never more. You're getting this because you're a member of LABS.",
+    preheader: `@${byUsername} asked you to collab on a piece.`,
+  });
+}
+export const collabNudgeSubject = (by) => `${by} is waiting on your collab — LABS`;
 export const roleSubject = (role, lab) => role === "mod" ? "You're a Mod on LABS" : `You lead // ${lab} — LABS`;
 export async function sendRoleEmail(to, subject, mail) {
   return send(to, subject, mail, `${subject} — role email to ${to}`);
+}
+
+/** To the address an account just moved off (2026-11-15): so a change its owner didn't make doesn't pass in silence. */
+export async function sendEmailChangedEmail(to, name, url) {
+  const mail = renderEmail({
+    eyebrow: "Your account", title: "Your LABS email was changed",
+    lines: [`${name ? name + ", the" : "The"} email on your LABS account was just changed to a different address, and other devices were signed out.`,
+      "If that was you, there's nothing to do.", `If it wasn't, reply to this email straight away and we'll put it right.`],
+    cta: "Open LABS", url, note: "Sent to the address the account used until now.", preheader: "If this wasn't you, reply to this email.",
+  });
+  return send(to, "Your LABS email was changed", mail, `email changed — notice to ${to}`);
 }
 
 /** Password reset. Same honest fallback as verification. */

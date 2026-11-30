@@ -115,6 +115,8 @@ let VSEEN=new Set(), VQUEUE=[], VTIMER=null, VWOBS=null;   // pieces seen this s
 
 /* ── POSTS · comments in place ── */
 // posts/comments.js
+let IMG_RETRY_MS=2000;   // a failed picture is tried once more after this (app/media/img-fallback, 2026-11-15); the tap-through shortens it
+let POMORE={};   // an artist's other work for "More from @artist" under an opened post (app/posts/post-next, 2026-11-15)
 let CSLOTPO=false;   // true while the opened post (#poov) is being drawn
 
 /* ── MUSIC · the player, now playing, playlists, trending ── */
@@ -149,8 +151,8 @@ let EVENTER=null;         // the enter sheet: {prep, caption, agree, busy, pct}
 // events/wire.js
 let EVPRE=null;   // the tournament asked for at boot, before the rest (app/feed/feed-boot)
 let EVDELEG=false;
-let EVWAIT=null;
-let EV_HOLD_MS=30000;   // let: the tap-through shortens it
+let EVWAITT=null;   // the timer that looks again while a new account's wait runs (no vote is held: decided 2026-11-04)
+let EV_WAIT_MS=20000;   // let: the tap-through shortens it
 // events/poll.js
 let EVFOCUS=null, EVSHARE=null;
 

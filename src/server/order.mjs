@@ -39,6 +39,7 @@ export const SERVER = [
 
   // admin
   "admin/mods.js",
+  "admin/measures.js",   // the dictionary: one meaning for every number (2026-11-15)
   "admin/dashboard.js",
   "admin/controls-backups.js",
   "admin/verify-nudge.js",
@@ -72,6 +73,7 @@ export const SERVER = [
 
   // posts
   "posts/collabs-showroom.js",
+  "posts/collab-answer.js",   // Not this time, and one nudge for an invite left waiting (2026-11-15)
 
   // messages
   "messages/core.js",
@@ -117,6 +119,7 @@ export const SERVER = [
 
   // ui-signals — how people move through the app, as counts (after views: same viewer key)
   "ui-signals/signals.js",
+  "ui-signals/visits.js",   // the visit: one sitting, how long, where from (2026-11-15)
 
   // admin
   "admin/watch.js",
@@ -164,6 +167,7 @@ export const SERVER = [
   "connector/songs.js",
   "connector/insights-people.js",
   "connector/insights-shop.js",
+  "admin/assist.js",   // Chrome's built-in AI and Gemini, for the admin (2026-11-14); after insights-shop for INS_NOT_OURS
 
   // ui-signals — Echo's eyes for the signals above and the admin pages that had no tool
   "ui-signals/tools.js",
@@ -180,6 +184,7 @@ export const SERVER = [
   "pages/policies.js",
 
   // echo — the brain first (admins, when ECHO_AI_KEY is set), the matcher after it
+  "echo/gemini.js",   // Gemini as a pick in Echo's model picker (2026-11-22); before the brain, which reads GEM_PICK
   "echo/brain.js",
   "echo/hands.js",
   "echo/echo.js",
@@ -188,6 +193,7 @@ export const SERVER = [
   "admin/report.js",
   "admin/systems-map.js",
   "admin/network.js",
+  "admin/find.js",   // the search bar finds anything in the dashboard (2026-11-15)
 
   // pages
   "pages/seo.js",

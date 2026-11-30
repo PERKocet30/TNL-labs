@@ -35,7 +35,7 @@ app.post("/api/admin/members/:username/suspend", auth, admin, (req, res) => {
 app.delete("/api/admin/listings/:id", auth, admin, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
   if (!l) return res.status(404).json({ error: "no listing" });
-  db.prepare(`UPDATE listings SET status='removed', updated_at=? WHERE id=?`).run(Date.now(), l.id);
+  db.prepare(`UPDATE listings SET status='removed', taken_down=1, updated_at=? WHERE id=?`).run(Date.now(), l.id);   // taken_down: the seller can't put it back (2026-11-15)
   notify(l.seller_id, req.user.id, "removed", null, `"${l.title}" was removed by a mod`);
   res.json({ ok: true });
 });
@@ -135,7 +135,9 @@ app.post("/api/admin/cleanup", auth, admin, (req, res) => {
         continue;
       }
       if (f.startsWith(".") || referenced.has(f)) continue;
-      try { freed += statSync(join(UPLOAD_DIR, f)).size; rmSync(join(UPLOAD_DIR, f)); removed++; } catch {}
+      /* 2026-11-15 (the audit): nothing under a day old — a photo or video a member has uploaded but not posted yet
+         (the post maker, a draft, the queue) isn't pointed at by anything, and Cleanup used to take it. */
+      try { const st = statSync(join(UPLOAD_DIR, f)); if (Date.now() - st.mtimeMs < 86400000) continue; freed += st.size; rmSync(join(UPLOAD_DIR, f)); removed++; } catch {}
     }
   } catch (e) { return res.status(500).json({ error: e.message }); }
   console.log(`[admin] cleanup removed ${removed} orphaned files (${(freed / 1048576).toFixed(1)}MB)`);

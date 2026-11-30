@@ -18,13 +18,13 @@ import { execFile } from "node:child_process";
    the extract route answers 503. */
 let FFMPEG = null;
 try { FFMPEG = (await import("ffmpeg-static")).default || null; } catch { FFMPEG = null; }
-import { db, awardRep, revokeRep, levelFor, LEVELS, DATA_DIR, notify, ensureAdmin, feeForRep, feeFor, feeForSeller, FEE_BY_LEVEL, ACCENTS, accentHex,
+import { db, awardRep, revokeRep, levelFor, LEVELS, VOTE_WEIGHT, voteWeightFor, DATA_DIR, notify, ensureAdmin, feeForRep, feeFor, feeForSeller, FEE_BY_LEVEL, ACCENTS, accentHex,
          setting, settingBool, setSetting, allSettings, SETTING_DEFAULTS, logError, backupTo, studioEvent } from "./db.js";
-import { sendVerifyEmail, sendResetEmail, sendAlertEmail, sendEventOpenEmail, eventOpenEmail, eventOpenSubject, nudgeEmail, nudgeSubject, sendNudgeEmail, NUDGE_ITEMS, MAIL_ENABLED, MAIL_TEST_SENDER } from "./mail.js";
+import { sendVerifyEmail, sendResetEmail, sendEmailChangedEmail, sendAlertEmail, sendEventOpenEmail, eventOpenEmail, eventOpenSubject, nudgeEmail, nudgeSubject, sendNudgeEmail, collabNudgeEmail, collabNudgeSubject, NUDGE_ITEMS, MAIL_ENABLED, MAIL_TEST_SENDER } from "./mail.js";
 import { PALETTE, paletteCss, accentVars, inkFor, onAccent, accentFill } from "./palette.js";
 import { APP } from "./app/order.mjs";
 import { SERVER } from "./server/order.mjs";   // the parts, for the admin source download (server/admin/controls-backups)
-import { createCheckout, verifySession, PAYMENTS_ENABLED, platformFee,
+import { createCheckout, verifySession, expireSession, refundState, PAYMENTS_ENABLED, platformFee,
          createSellerAccount, onboardingLink, accountStatus, loginLink } from "./pay.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -67,6 +67,7 @@ setInterval(() => {
 }, 600000).unref?.();
 
 const app = express();
+app.disable("x-powered-by");   // don't say what the server runs on (2026-11-29)
 
 /* ── BEHIND CLOUDFLARE ───────────────────────────────────────────────
    Cloudflare (and Railway) proxy every request, so req.ip becomes THEIR
@@ -102,7 +103,7 @@ app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "private, no-store, max-age=0");
   next();
 });
-app.use(cors());
+app.use(cors(corsFor));   // LABS's own addresses only (server/core/headers, 2026-11-29)
 /* Members' work is not AI training data. robots.txt turns the AI crawlers
    away; these headers say the same on every page and every upload
    (noai/noimageai, and TDMRep's opt-out for EU text-and-data mining).
@@ -308,7 +309,7 @@ const q = {
 /* Feed query builder — returns posts enriched with author, counts, and
    whether the current viewer liked them. */
 function feedRows({ channel, authorId, viewerId, limit = 50, workOnly = false, postId = null, ids = null }) {
-  const where = [];
+  const where = [`u.suspended = 0`];   // a suspended account's posts are nowhere: feeds, labs, an opened post, /p/ (2026-11-15, the audit)
   const params = {};
   if (postId) { where.push(`p.id = $postId`); params.postId = postId; }
   if (ids) { where.push(ids.length ? `p.id IN (${ids.map((id) => Number(id)).join(",")})` : `0`); }

@@ -95,7 +95,7 @@ for (let i = 0; ; i++) {
 /* The composer's picker opens from pickFiles (app/media/pick, 2026-11-04): tap where you add photos, then choose. */
 const pcFiles = async (p, files) => { const [fc] = await Promise.all([p.waitForEvent("filechooser", { timeout: 8000 }), p.locator("#pcov [data-pcpick]").first().click()]); await fc.setFiles(files); };
 /* 2026-11-05: a new post walks through steps (app/compose/composer-walk): straight to its last, caption & details */
-const toDetails = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "details"; render(); } }); await p.waitForSelector("#pcbody"); };
+const toDetails = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "details"; PCOMPOSE.more = true; render(); } }); await p.waitForSelector("#pcbody"); };   // more: the rows under Add more (2026-11-15)
 const toFirst = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "media"; render(); } }); await p.waitForSelector("#pccancel"); };
 const api = async (path, token, body) => (await fetch(B + path, {
   method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) },
@@ -277,6 +277,20 @@ console.log("\nNEW MEMBER · PHONE");
     await p.evaluate(() => render()); await p.waitForTimeout(200);
     ok(!(await p.locator("#gs").count()), "✕ didn't put the list away");
   });
+  /* 2026-11-14, design language v2.2: an empty screen has one line and one button. 92 of 180 people who saw their own
+     empty profile in a month left it; the Work tab said "No posts up yet. Hit + Post and it lands here." */
+  await step(d, "your own empty profile: one line and one black button, Post your first work, that opens a new post", async () => {
+    await p.evaluate(() => openProfile(ME.username));
+    await p.waitForSelector(".pf-first [data-pfirst]", { timeout: 6000 });
+    const e = await p.evaluate(() => { const b = document.querySelector(".pf-first [data-pfirst]"), s = getComputedStyle(b);
+      return { line: document.querySelector(".pf-first p").textContent, label: b.textContent.trim(), bg: s.backgroundColor, h: b.getBoundingClientRect().height,
+        buttons: document.querySelectorAll(".pf-first button, .pf-first a").length, old: /Hit \+ Post/.test(document.querySelector(".pf-first").textContent) }; });
+    ok(e.line === "Your work lives here." && e.label === "Post your first work" && e.bg === "rgb(0, 0, 0)" && e.h >= 44 && e.buttons === 1 && !e.old,
+      "the empty profile should be one line and one black button: " + JSON.stringify(e));
+    await p.locator(".pf-first [data-pfirst]").tap();
+    await p.waitForFunction(() => !!PCOMPOSE, null, { timeout: 4000 });
+    await p.evaluate(() => { PCOMPOSE = null; PROFILE = null; TAB = "showroom"; render(); }); await p.waitForTimeout(200);
+  });
   await step(d, "≡ → How LABS works opens the walkthrough again", async () => {
     await p.evaluate(() => openTour()); await p.waitForSelector(".tour-card");
     const n = await p.evaluate(() => TOUR.length);
@@ -368,6 +382,57 @@ console.log("\nMEMBER · PHONE");
     ok(await p.evaluate(() => document.getElementById("showroom").scrollTop) === top, "share threw the feed to the top");
     await p.evaluate(() => closePicker()); await p.waitForTimeout(200);
   });
+  /* 2026-11-15, the fix list's number 3: "every piece leads on" — opened posts were backed out of almost every time */
+  await step(d, "an opened post leads on: its lab opens the lab, More from @artist opens their work, Next piece and a sideways swipe go to the next piece, the swipe back returns", async () => {
+    const at = await p.evaluate(() => { const i = SRPOSTS.findIndex((q, k) => k < SRPOSTS.length - 1 && !q.pending); openPost(SRPOSTS[i]); return i; });
+    await p.waitForSelector("#ponext .po-nx", { timeout: 5000 });
+    const ids = await p.evaluate((i) => [SRPOSTS[i].id, SRPOSTS[i + 1].id], at);
+    ok(/Next piece/.test(await p.locator("#ponext .po-nx").innerText()), "an opened post has no Next piece");
+    await p.locator("#ponext .po-nx").tap();
+    await p.waitForFunction((id) => POSTOPEN && POSTOPEN.id === id, ids[1], { timeout: 4000 });
+    ok(await p.evaluate(() => document.querySelector("#poov .po-body").scrollTop) === 0, "the next piece didn't open at its top");
+    // a sideways swipe on the post (not its carousel): right goes back, left goes on
+    const swipe = (dx) => p.evaluate((dx) => { const b = document.querySelector("#poov .po-body"), el = b.querySelector(".post-h") || b, r = el.getBoundingClientRect(), y = r.top + r.height / 2, x0 = innerWidth / 2;
+      const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t(x0)], changedTouches: [t(x0)] }));
+      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [t(x0 + dx)] })); }, dx);
+    await swipe(160);
+    await p.waitForFunction((id) => POSTOPEN && POSTOPEN.id === id, ids[0], { timeout: 4000 });
+    await swipe(-160);
+    await p.waitForFunction((id) => POSTOPEN && POSTOPEN.id === id, ids[1], { timeout: 4000 });
+    // More from @artist: their other work, three across; a tap opens it here
+    const who = await p.evaluate(() => POSTOPEN.author.username);
+    await p.waitForFunction(() => document.querySelector("#ponext .po-more .po-mt img") || (POMORE[POSTOPEN.author.username] || []).filter((q) => q.id !== POSTOPEN.id && (q.imageUrl || (q.images || []).length)).length === 0, null, { timeout: 6000 });
+    if (await p.locator("#ponext .po-more [data-popen]").count()) {
+      ok(new RegExp("More from @" + who).test(await p.locator("#ponext").innerText()), "More from @artist isn't named");
+      const other = await p.locator("#ponext .po-more [data-popen]").first().getAttribute("data-popen");
+      await p.locator("#ponext .po-more [data-popen]").first().tap();
+      await p.waitForFunction((id) => POSTOPEN && String(POSTOPEN.id) === id, other, { timeout: 4000 });
+    }
+    // the lab: a post in a lab says which, and one tap goes in
+    const lp = await p.evaluate(() => { const q = SRPOSTS.find((x) => x.channel && x.channel !== "profile" && labOfCh(x.channel)); if (q) openPost(q); return q ? labOfCh(q.channel).id : null; });
+    ok(lp, "no Showroom post in a lab to test with");
+    await p.waitForSelector("#ponext [data-polab]", { timeout: 4000 });
+    await p.locator("#ponext [data-polab]").tap();
+    await p.waitForFunction((id) => !POSTOPEN && TAB === "labs" && LAB && LAB.id === id, lp, { timeout: 5000 });
+    await p.evaluate(() => { TAB = "showroom"; LAB = null; render(); }); await p.waitForTimeout(300);
+  });
+  /* 2026-11-15, the fix list's number 5: 6 of 14 collab invites sat ignored — the invite gets "Not this time" beside Accept */
+  await step(d, "a collab invite on an opened post has Accept and Not this time; Not this time takes the invite away", async () => {
+    const fp = await p.evaluate(() => SRPOSTS.find((q) => q.author.username === "friend" && !q.pending));
+    ok(fp, "no post by friend in the Showroom to test with");
+    const r = await api(`/api/posts/${fp.id}/collab`, "e2e-friend-session", { username: "tester" });
+    ok(r.ok, "friend couldn't invite tester: " + JSON.stringify(r));
+    const fresh = await api(`/api/posts/${fp.id}`, token);
+    await p.evaluate((q) => openPost(q), fresh.post || fresh);
+    await p.waitForSelector(`#poov [data-decline="${fp.id}"]`, { timeout: 5000 });
+    ok(await p.locator(`#poov [data-accept="${fp.id}"]`).isVisible() && /Not this time/.test(await p.locator(`#poov [data-decline="${fp.id}"]`).innerText()), "the invite doesn't offer Accept and Not this time");
+    await p.locator(`#poov [data-decline="${fp.id}"]`).tap();
+    await p.waitForFunction((id) => !document.querySelector(`#poov [data-decline="${id}"]`) && !document.querySelector(`#poov [data-accept="${id}"]`), fp.id, { timeout: 4000 });
+    const after = await api(`/api/posts/${fp.id}`, token);
+    ok(!((after.post || after).collaborators || []).some((c) => c.username === "tester"), "the invite is still there on the server");
+    await p.evaluate(() => { POSTOPEN = null; render(); });
+  });
   await step(d, "share from an opened post: menu on top, Into a lab works", async () => {
     await p.evaluate(() => openPost(SRPOSTS[1])); await p.waitForSelector(".po-ov [data-share]");
     await p.locator(".po-ov [data-share]").first().tap(); await p.waitForTimeout(300);
@@ -453,13 +518,13 @@ console.log("\nMEMBER · PHONE");
      half a slide off, the first sat in a grey box, and the feed jumped as slides loaded. */
   await step(d, "carousel of mixed shapes: the first picture sets the frame, it's sized before anything loads, every slide is exactly the frame", async () => {
     await p.evaluate(() => { POSTOPEN = null; TAB = "showroom"; render(); });
-    const id = await p.evaluate(() => { const x = SRPOSTS.find((q) => q.images && q.images.length > 2); x.__orig = x.images;
+    const id = await p.evaluate(() => { IMG_RETRY_MS = 300; const x = SRPOSTS.find((q) => q.images && q.images.length > 2); x.__orig = x.images;
       x.images = x.images.slice(0, 3).map((im, i) => Object.assign({}, im, [{ w: 1600, h: 900 }, { w: 800, h: 1400 }, { w: 1000, h: 1000 }][i])); render(); return x.id; });
     const m = await p.evaluate((id) => { const c = document.querySelector(`#sr-grid [data-caro="s${id}"]`), t = c.querySelector(".caro-t"), tw = t.clientWidth, th = t.clientHeight;
       return { ratio: +(tw / th).toFixed(2), style: t.style.aspectRatio, slides: [...t.querySelectorAll(".caro-i")].map((im) => [Math.round(im.getBoundingClientRect().width - tw), Math.round(im.getBoundingClientRect().height - th)]) }; }, id);
     ok(Math.abs(m.ratio - 1.78) < 0.03 && m.style, "the frame isn't the first picture's shape, set before loading: " + JSON.stringify(m));
     ok(m.slides.every(([w, h]) => Math.abs(w) <= 1 && Math.abs(h) <= 1), "slides aren't exactly the frame (they'd land half on): " + JSON.stringify(m.slides));
-    await p.evaluate((id) => { const x = SRPOSTS.find((q) => q.id === id); x.images = x.__orig; delete x.__orig; render(); }, id);
+    await p.evaluate((id) => { const x = SRPOSTS.find((q) => q.id === id); if (x && x.__orig) { x.images = x.__orig; delete x.__orig; } render(); }, id);   // only if it's still the object that was changed: a Showroom refresh mid-step brings a fresh one, already right (2026-11-15: restoring from a fresh one wiped its pictures)
   });
   /* Fix today's issues (2026-10-13): one July carousel lost 7 of its 8 pictures on the server and the
      Showroom showed swipeable blank slides; browsers asked for /favicon.ico 33 times a day and got nothing. */
@@ -478,7 +543,19 @@ console.log("\nMEMBER · PHONE");
     await p.evaluate(() => render());
     r = await cnt(id);
     ok(r && r.slides === 2 && r.n === "1/2", "a repaint brought the missing slides back: " + JSON.stringify(r));
-    await p.evaluate((id) => { const x = SRPOSTS.find((q) => q.id === id); x.images = x.__orig; delete x.__orig; render(); }, id);
+    await p.evaluate((id) => { const x = SRPOSTS.find((q) => q.id === id); if (x && x.__orig) { x.images = x.__orig; delete x.__orig; } render(); }, id);   // only if it's still the object that was changed: a Showroom refresh mid-step brings a fresh one, already right (2026-11-15: restoring from a fresh one wiped its pictures)
+    /* 2026-11-15: a picture that fails once (a deploy's restart, a weak signal) is tried again before it's called unavailable —
+       290 pictures "failed" on the Showroom in a month, most of them still on the server */
+    /* a real file that isn't there the first time and is the second (the app's own cache layer answers pictures, so a pretend failure never reaches it) */
+    rmSync(join(DATA, "uploads", "e2e-flaky.png"), { force: true });
+    await p.evaluate(() => { IMG_RETRY_MS = 1500; const x = SRPOSTS.find((q) => q.imageUrl && !(q.images && q.images.length > 1)); x.__u = [x.imageUrl, x.thumbUrl, x.images]; x.imageUrl = x.thumbUrl = "/uploads/e2e-flaky.png"; x.images = null; window.__flaky = x.id; render();
+      const c = document.querySelector(`#sr-grid .sr-card[data-pid="${x.id}"]`); if (c) c.scrollIntoView({ block: "center" }); });   // on screen: a picture further down waits to be asked for
+    await p.waitForFunction(() => IMGRETRY.has("/uploads/e2e-flaky.png"), null, { timeout: 6000 });   // it failed once
+    ok(await p.evaluate(() => !BADIMG.has("/uploads/e2e-flaky.png") && !document.querySelector(`#sr-grid .sr-card[data-pid="${window.__flaky}"] .img-gone`)), "one failure was enough to call the picture unavailable");
+    writeFileSync(join(DATA, "uploads", "e2e-flaky.png"), Buffer.from(PNG[0], "base64"));   // and now it's there
+    await p.waitForFunction(() => { const im = document.querySelector(`#sr-grid .sr-card[data-pid="${window.__flaky}"] img.sr-img`); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 8000 });
+    ok(await p.evaluate(() => !document.querySelector(`#sr-grid .sr-card[data-pid="${window.__flaky}"] .img-gone`) && !BADIMG.has("/uploads/e2e-flaky.png")), "a picture that failed once and then loaded was still called unavailable");
+    await p.evaluate(() => { const x = SRPOSTS.find((q) => q.id === window.__flaky); if (x && x.__u) { [x.imageUrl, x.thumbUrl, x.images] = x.__u; delete x.__u; } IMG_RETRY_MS = 2000; render(); });
   });
   await step(d, "back from a profile lands where you were in the feed", async () => {
     await p.evaluate(() => { TAB = "showroom"; PROFILE = null; render(); });
@@ -1076,25 +1153,29 @@ console.log("\nMEMBER · PHONE");
     await p.evaluate(() => { POSTOPEN = null; OPENCOMMENTS = null; PROFILE = null; TAB = "showroom"; render(); });
   });
   /* 2026-11-05 "make the post composer walk you through the posting process like Instagram and the onboarding or the listing" */
-  await step(d, "New post walks you through it: your work → where it belongs (a lab, #tags) → caption & details; the phone's back goes a step back; the post lands in the lab with its #tag", async () => {
+  /* 2026-11-15, the fix list's number 1: "Pick the picture, add a line, done" — 89 posts started, 11 finished in 30 days */
+  await step(d, "New post is two screens: your work → a line and Post; the rest waits under Add more; + Add a lab opens the lab & #tags and Done comes back; the phone's back goes a step back; the post lands in the lab with its #tag", async () => {
     await p.evaluate(() => { PCOMPOSE = null; PICKER = null; LAB = null; TAB = "showroom"; render(); });
     await openCreator();
-    ok(await p.locator("#pcwnext[disabled]").count() === 1 && /1 \/ 3/.test(await p.locator(".pc .kform").innerText()), "step 1 isn't 1 / 3 with Next off until there's work");
+    ok(await p.locator("#pcwnext[disabled]").count() === 1 && /1 \/ 2/.test(await p.locator(".pc .kform").innerText()), "screen 1 isn't 1 / 2 with Next off until there's work");
     await pcFiles(p, [UPLOAD_PNG2]);
     await p.waitForFunction(() => PCOMPOSE && PCOMPOSE.imgs.length === 1 && !PCOMPOSE.upN, null, { timeout: 10000 });
-    await p.locator("#pcwnext").tap(); await p.waitForSelector("[data-pcwlab]");
-    ok(await p.locator("#pcwskip").count() === 1, "step 2 with nothing picked has no Skip");
+    await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
+    ok(await p.locator("#pcpost").isVisible() && await p.locator("#pcmore").isVisible() && !(await p.locator("#pccollab").isVisible()) && !(await p.locator("#pcmusadd, [data-pcmusadd]").first().isVisible()),
+      "screen 2 should be the line and a big Post, with people and music waiting under Add more");
+    await p.locator("#pclab").tap(); await p.waitForSelector("[data-pcwlab]");
     await p.locator('[data-pcwlab="pharmacy"]').tap();
-    ok(await p.locator('[data-pcwlab="pharmacy"].on').count() === 1 && await p.locator("#pcwskip").count() === 0, "picking // Visual didn't take");
+    ok(await p.locator('[data-pcwlab="pharmacy"].on').count() === 1, "picking // Visual didn't take");
     await p.locator("#pcwtagq").fill("e2ewalk"); await p.locator("#pcwtagf button").tap();
     ok(await p.locator('[data-pcwtag="e2ewalk"].on').count() === 1, "my own #tag didn't land");
     await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
     ok(/#e2ewalk/.test(await p.locator("#pcbody").inputValue()) && /Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "the caption or Posting to doesn't carry the lab and the #tag");
-    await p.goBack(); await p.waitForSelector("[data-pcwlab]", { timeout: 4000 });
-    ok(await p.evaluate(() => PCOMPOSE && PCOMPOSE.step === "place"), "the phone's back didn't go back a step");
+    await p.goBack(); await p.waitForSelector("[data-pcpick]", { timeout: 4000 });
+    ok(await p.evaluate(() => PCOMPOSE && PCOMPOSE.step === "media"), "the phone's back didn't go back to screen 1");
     await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
+    await p.locator("#pcmore").tap(); await p.waitForSelector("#pccollab", { state: "visible" });
     await p.locator("#pcbody").fill("walked through #e2ewalk");
-    await p.locator("#pcgo").tap();
+    await p.locator("#pcpost").tap();
     await p.waitForFunction(() => !PCOMPOSE && PQ.length && PQ.every((c) => c.state === "done"), null, { timeout: 10000 });
     const np = (await myPosts())[0];
     ok(np && /#e2ewalk/.test(np.body) && np.channel !== "profile", "the post didn't land in the lab with its #tag: " + JSON.stringify(np && { b: np.body, c: np.channel }));
@@ -1615,6 +1696,7 @@ console.log("\nMEMBER · PHONE");
     await p.waitForSelector("#pctrack .pc-slide img"); await toDetails(p); await p.waitForTimeout(400);
     await p.locator("#pctag").tap(); await p.waitForSelector(".pc-taghint");
     const img = p.locator("#pctrack .pc-slide img").first();
+    await p.waitForFunction(() => { const im = document.querySelector("#pctrack .pc-slide img"); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 8000 });   // Tag people repaints the stage: the picture is a new element, measured only once it has loaded (2026-11-15: measured too soon once on GitHub, and every step after it fell over)
     const at = await p.evaluate(() => { const im = document.querySelector("#pctrack .pc-slide img"), r = im.getBoundingClientRect(), nw = im.naturalWidth, nh = im.naturalHeight, s = Math.min(r.width / nw, r.height / nh), w = nw * s, h = nh * s;
       return { x: r.left + (r.width - w) / 2 + w * 0.5, y: r.top + (r.height - h) / 2 + h * 0.25 }; });
     await p.mouse.click(at.x, at.y); await p.waitForSelector(".pickrow", { timeout: 5000 });
@@ -1672,9 +1754,9 @@ console.log("\nMEMBER · PHONE");
     ok((await p.locator("#pcgo").innerText()).trim() === "Post" && await p.locator("#pclab").count() === 1 && await p.locator(".pc-opt", { hasText: "Share to a lab" }).count() === 0, "the composer still says Share for posting");
     await p.locator("#pcto [data-pclabrm]").tap(); await p.waitForTimeout(200);
     ok(await p.locator("#pcto .pc-labchip").count() === 0 && /Add a lab/.test(await p.locator("#pclab").innerText()), "taking the lab out didn't leave + Add a lab");
-    await p.locator("#pclab").tap(); await p.waitForSelector(".pickrow");
-    ok(await p.locator(".pick h2", { hasText: "Add a lab" }).count() === 1 && await p.locator(".pickrow", { hasText: "Profile only" }).count() === 0, "the picker still offers Profile only");
-    await p.locator(".pickrow", { hasText: "Visual" }).first().tap(); await p.waitForTimeout(200);
+    await p.locator("#pclab").tap(); await p.waitForSelector("[data-pcwlab]");   // 2026-11-15: a new post's + Add a lab opens the lab & #tags screen
+    ok(/Lab & #tags/.test(await p.locator(".pc .kform").innerText()) && !/Profile only/.test(await p.locator("#pcov").innerText()), "+ Add a lab didn't open the lab & #tags screen (or it offers Profile only)");
+    await p.locator('[data-pcwlab="pharmacy"]').tap(); await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
     ok(/Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "picking a lab didn't add its chip");
     await p.evaluate(() => { PCOMPOSE = null; PICKER = null; render(); }); await p.waitForTimeout(200);   // drop the draft without the "discard?" question
     await p.evaluate(() => setLabView("archive")); await p.waitForSelector("#archscroll");
@@ -2084,23 +2166,55 @@ console.log("\nMEMBER · PHONE");
     await p.waitForSelector(".ev-focus [data-evpick]", { timeout: 6000 });
     ok(await p.evaluate(() => EVFOCUS && location.search === ""), "the vote link didn't open that piece");
     const y0 = await p.evaluate(() => document.querySelector("#evscroll").scrollTop);
-    /* 2026-10-27: a brand-new account is told "Finish setting up your account to vote." — new members tapped Vote
-       again and again, and one left without voting. The vote now waits on the button and goes in by itself. */
-    let posts = 0, held = 2;
-    await p.route("**/api/events/e2e-art/vote", (r) => { posts++;
-      if (held-- > 0) return r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Finish setting up your account to vote." }) });
-      return r.continue(); });
-    await p.evaluate(() => { EV_HOLD_MS = 400; });
+    /* 2026-11-15, to the brief of 2026-11-04 ("No held votes"): a brand-new account waits before its first vote. The
+       vote used to be held and sent later, and its message sat behind a comment — the button only dimmed, and new
+       members tapped it 125 times in a month. Now the button reads "Vote soon" round a ring, a tap says so and sends
+       nothing, the note offers the pieces to look at, and when the wait is over the member votes by hand. */
+    let posts = 0, waiting = true;
+    await p.route("**/api/events/e2e-art/vote", (r) => { posts++; return r.continue(); });
+    await p.route("**/api/events/e2e-art", async (r) => { const res = await r.fetch(), j = await res.json();
+      if (waiting) { j.me.voteBlock = "Finish setting up your account to vote."; j.me.wait = 0.4; }
+      return r.fulfill({ response: res, json: j }); });
+    await p.evaluate(async () => { EV_WAIT_MS = 500; await loadEvent(); });
+    await p.waitForSelector(".ev-focus .ev-vote.soon", { timeout: 4000 });
+    ok(/Vote soon/.test(await p.locator(".ev-focus .ev-vote.soon").innerText()) && await p.locator(".ev-focus .ev-vote.soon .ev-ring .fg").getAttribute("stroke-dasharray") === "20.1 50.27",
+      "a waiting account's button should read Vote soon round a ring filled as far as the wait has run");
+    ok(/You can vote soon/.test(await p.locator(".ev-note").first().innerText()) && await p.locator("#evseeall").isVisible() && !/\d+\s*min/i.test(await p.locator(".ev-note").first().innerText()),
+      "the note should say the vote is coming and offer the pieces to look at — with no minutes");
     await p.locator(".ev-focus [data-evpick]").tap();
-    await p.waitForTimeout(150);
-    ok(await p.locator(".ev-focus .ev-vote.busy").count() === 1, "the held vote doesn't show it's on its way");
-    // clicks, not taps: the guard is what's tested, and 3 real taps in a second is a rage tap the glitch check would (rightly) count
-    for (let k = 0; k < 4; k++) await p.evaluate(() => document.querySelector(".ev-focus [data-evpick]").click());
+    await p.waitForFunction(() => /You can vote soon/.test((document.querySelector("#toastl") || {}).textContent || ""), null, { timeout: 2000 });
+    waiting = false;   // the wait ends
+    await p.waitForSelector(".ev-focus .ev-vote:not(.soon)", { timeout: 6000 });
+    ok(posts === 0 && await p.evaluate(() => EV.me.myVotes.length === 0), `nothing may be held: ${posts} vote calls went out during the wait`);
+    ok(/Vote/.test(await p.locator(".ev-focus .ev-vote").innerText()) && await p.locator("#evscroll .ev-ring").count() === 0, "when the wait is over the button should turn into Vote by itself");
+    await p.evaluate(() => { EV_WAIT_MS = 20000; try { localStorage.removeItem("tnl-voted"); } catch (e) {} });
+    await p.unroute("**/api/events/e2e-art");
+    await p.waitForTimeout(2300);   // "You can vote now" clears: the vote's own answer is read next
+    await p.locator(".ev-focus [data-evpick]").tap();
     await p.waitForFunction((id) => EV.me.myVotes.includes(id) && EV.board.rows.find((r) => r.entryId === id).votes === 1, fid, { timeout: 6000 });
-    ok(posts === 3, `${posts} vote calls: more taps should do nothing while it waits (1 tap + 2 quiet tries)`);
-    await p.unroute("**/api/events/e2e-art/vote"); await p.evaluate(() => { EV_HOLD_MS = 30000; });
+    ok(/Your vote counted/.test(await p.evaluate(() => (document.querySelector("#toastl") || {}).textContent || "")), "the first vote should say it counted");
+    // clicks, not taps: 3 real taps in a second is a rage tap the glitch check would (rightly) count
+    await p.evaluate((id) => { for (let k = 0; k < 3; k++) document.querySelector(`.ev-row:not(.on) [data-evpick]`)?.click(); }, fid);
+    await p.waitForTimeout(300);
+    ok(posts === 1, `${posts} vote calls: one vote is one call, and a used-up day answers on the phone`);
+    await p.unroute("**/api/events/e2e-art/vote");
     await p.waitForTimeout(300);
     ok(await p.locator(".ev-focus .ev-vote.on").count() === 1 && await p.locator(`.ev-row .ev-vote.on`).count() === 1, "the button and the board row should both say Voted");
+    /* 2026-11-14 — Sending (design language v2.2). A vote on its way only dimmed the button; now the pill says
+       "Sending", a second tap sends nothing, and a no puts back what it said. */
+    const sending = await p.evaluate(async () => {
+      const real = evApi.vote; let calls = 0;
+      evApi.vote = () => { calls++; return new Promise((_, no) => setTimeout(() => no(new Error("Try again")), 400)); };
+      const b = document.querySelector(".ev-focus .ev-vote"), was = b.textContent.trim(), w0 = b.getBoundingClientRect().width;
+      b.click(); b.click();
+      const mid = b.textContent.trim(), busy = b.classList.contains("busy"), w1 = b.getBoundingClientRect().width;
+      await new Promise((r) => setTimeout(r, 700));
+      evApi.vote = real;
+      return { was, mid, busy, calls, same: Math.abs(w0 - w1) < 0.5, after: b.textContent.trim(), still: b.classList.contains("busy") };
+    });
+    ok(sending.mid === "Sending" && sending.busy && sending.calls === 1 && sending.same && sending.after === sending.was && !sending.still,
+      `a vote on its way should say Sending, hold its width, send once, and go back on a no (${JSON.stringify(sending)})`);
+    await p.waitForTimeout(2300);   // the "Try again" toast clears before the next step reads one
     // 2026-10-28: on a small phone (360px) Share and Vote ran off the right edge
     await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(250);
     const fr = await p.evaluate(() => Math.max(...[...document.querySelectorAll(".ev-focus .ev-fbar button")].map((b) => b.getBoundingClientRect().right)));
@@ -2132,6 +2246,19 @@ console.log("\nMEMBER · PHONE");
     ok(await p.evaluate((id) => window.__files.length === 1 && window.__files[0].size > 1000 && window.__clip.endsWith("/e/e2e-art/" + id), fid), "Share picture to your Story didn't hand over that piece's picture and copy its link");
     await p.locator("#evshx").tap();
     ok(await p.evaluate(() => document.querySelector("#evscroll").scrollTop) === y1, "sharing jumped the screen");
+    /* 2026-11-15: a scoreboard row's words opened nothing (140 dead taps in a month) — the row opens the piece, and back returns */
+    await p.locator(`.ev-row:has([data-evshr="${fid}"]) .ev-rwho .dim`).tap();
+    await p.waitForFunction(() => POSTOPEN && TAB === "event", null, { timeout: 5000 });
+    await p.evaluate(() => history.back());
+    await p.waitForFunction(() => !POSTOPEN && TAB === "event" && document.querySelector(".ev-row"), null, { timeout: 4000 }); await p.waitForTimeout(250);
+    /* …and a refusal that's the member's to fix says so at the tap, with the fix: an unconfirmed email */
+    await p.evaluate(() => { ME.emailVerified = false; EV.event.requireVerified = true; EV.me.myVotes = []; render(); });
+    await p.locator(`.ev-row [data-evpick="${fid}"]`).tap();
+    await p.waitForSelector(".ui-ov", { timeout: 3000 });
+    ok(/Confirm your email to vote/.test(await p.locator(".ui-ov").innerText()) && /Send it again/.test(await p.locator(".ui-ok").innerText()), "tapping Vote with an unconfirmed email didn't say so with a way to send the link again");
+    await p.getByRole("button", { name: "OK", exact: true }).first().tap();
+    await p.waitForFunction(() => !document.querySelector(".ui-ov"), null, { timeout: 3000 });
+    await p.evaluate(() => { ME.emailVerified = true; localStorage.removeItem("tnl-evret"); render(); });
     /* 2026-10-29: "remind people they need to upload a profile pic in order to vote when they try to vote" */
     const pic = await p.evaluate(() => { const a = ME.avatarUrl; ME.avatarUrl = ""; EV.me.myVotes = []; render(); return a; });
     await p.locator(`.ev-row [data-evpick="${fid}"]`).tap();
@@ -2442,7 +2569,7 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.locator(".rc h3", { hasText: "Needs you" }).count() === 1, "no work queue");
     ok(await p.locator(".kpi .s").count() >= 4, "the numbers don't say their share");
     ok(await p.locator(".line svg polyline.nw").count() === 1 && await p.locator(".line svg polyline.pv").count() === 1, "no line chart with last period behind");
-    ok(await p.locator(".rc h3", { hasText: "How people take part" }).count() === 1, "no taking-part panel");
+    ok(await p.locator(".rc h3", { hasText: "How members take part" }).count() === 1, "no taking-part panel");
     // 2026-10-20: on a computer, a grouped side menu with every section and no bottom bar (twelve since Systems and Instagram, 2026-10-26)
     // 2026-11-04: nine sections in five groups — Orders · Listings · Sellers are Market's tabs, Systems is Health's
     ok(await p.locator(".side .nv").count() === 12 && !(await p.locator(".bbar").isVisible()), "the side menu isn't the twelve grouped sections (Systems up front)");
@@ -2472,9 +2599,82 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.locator("#clab").inputValue() === "pharmacy", "the lab filter wasn't set");
     await settledGoto(p, B + "/"); await p.waitForFunction(() => typeof ME !== "undefined" && ME, null, { timeout: 8000 });
   });
+  /* 2026-11-22: "I can't scroll all the features on the left" — on a laptop the side menu ran off the bottom of the screen */
+  await step(d, "admin → on a short computer screen the side menu scrolls to its last section, the foot stays, and a tap keeps the menu's place", async () => {
+    const size = p.viewportSize();
+    await p.setViewportSize({ width: 1280, height: 520 });
+    await settledGoto(p, B + "/admin#settings");
+    await fast(p, 6000, () => p.locator("[data-systab=data]").waitFor(), "Settings");   // loaded and repainted: the menu is the one that stays
+    await p.waitForTimeout(300);
+    const m = await p.evaluate(() => { const n = document.querySelector(".side-nav"), f = document.querySelector(".side-ft").getBoundingClientRect(); return { scrolls: n.scrollHeight > n.clientHeight + 4, y: getComputedStyle(n).overflowY, foot: f.bottom <= innerHeight + 1 && f.height > 0 }; });
+    ok(m.scrolls && m.y === "auto" && m.foot, "the side menu can't scroll, or its foot is off the screen: " + JSON.stringify(m));
+    await p.evaluate(() => { const n = document.querySelector(".side-nav"); n.scrollTop = n.scrollHeight; });   // what a wheel or a finger does
+    const r = await p.locator(".side .nv[data-tab=health]").boundingBox();
+    ok(r && r.y >= 0 && r.y + r.height <= 520, "Health, the last section, can't be reached");
+    await p.locator(".side .nv[data-tab=health]").click();
+    await fast(p, 6000, () => p.locator(".pg-hd h1", { hasText: "Health" }).waitFor(), "Health from the side menu");
+    ok(await p.evaluate(() => document.querySelector(".side-nav").scrollTop > 0), "the menu jumped back to the top after the tap");
+    await p.setViewportSize(size);
+  });
+  /* 2026-11-15: "the search bar should let you find anything in the dashboard" — it found members only */
+  await step(d, "admin → the search bar finds a card, a tab and a member: Ways in opens Analytics on Join, Backups opens Settings on its tab", async () => {
+    await settledGoto(p, B + "/admin#home");
+    await p.locator("#gq").waitFor();
+    await p.fill("#gq", "ways in");
+    await p.locator("#gres .gsec", { hasText: "Go to" }).waitFor({ timeout: 3000 });
+    ok(await p.locator("#gres .li", { hasText: "Ways in" }).count() === 1, "Ways in isn't found");
+    await p.keyboard.press("Enter");
+    await fast(p, 6000, () => p.locator(".rc h3", { hasText: "Ways in" }).waitFor(), "Analytics → Join from the search bar");
+    ok(await p.evaluate(() => TAB === "analytics" && ATAB === "join") && await p.inputValue("#gq") === "", "the result didn't open its tab, or the bar kept the words");
+    await p.fill("#gq", "backups");
+    await p.locator("#gres .li", { hasText: "Backups & email" }).first().dispatchEvent("mousedown");
+    await fast(p, 6000, () => p.locator("h2.sec", { hasText: "Backups" }).first().waitFor(), "Settings → Backups from the search bar");
+    await p.fill("#gq", "tester");
+    await p.locator("#gres .gsec", { hasText: "Members" }).waitFor({ timeout: 4000 });
+    ok(await p.locator("#gres .li", { hasText: "@tester" }).count() >= 1, "a member isn't found any more");
+    await p.fill("#gq", "zzzzqq");
+    await p.locator("#gres .empty").waitFor({ timeout: 4000 });
+    await p.keyboard.press("Escape");
+    ok(await p.locator("#gres").isHidden(), "Esc didn't close the results");
+  });
+  /* 2026-11-15: "meet Google level analytics" — Analytics follows the member's path, counts visits and where they came from
+     (this very walk is the visits), takes any dates, and shows the screens only Echo could read */
+  await step(d, "admin → Analytics follows the member's path: Arrive counts visits and where they came from (never this automated browser's), any dates narrow it, Use lists the screens, Now says who's here", async () => {
+    /* this browser says it's automated, so its own walk rightly isn't a visit: two phones arrive instead, one from a tagged Story link */
+    const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+    for (const [n, land, screens] of [[1, "/?utm_source=ig&utm_medium=story&utm_campaign=e2e-open", ["sign-up", "showroom", "event"]], [2, "/", ["showroom", "post"]]])
+      await p.request.post(B + "/api/ui", { headers: { "User-Agent": UA, "X-Device": String(n).repeat(24), "Content-Type": "application/json" },
+        data: { visit: { id: "e2e".split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(23, "0") + n, ref: "", land, wide: 0 }, events: screens.map((sc, i) => ({ kind: "view", screen: sc, prev: screens[i - 1] || "", ms: 1500 })) } });
+    await settledGoto(p, B + "/admin#analytics");
+    await fast(p, 6000, () => p.locator("[data-atab=arrive]").waitFor(), "Analytics");
+    ok(await p.locator("[data-atab]").count() === 7 && (await p.locator("[data-atab]").allInnerTexts()).join(" ") === "Now Arrive Join Use Make Stay Trade", "the tabs aren't the member's path");
+    await p.locator("[data-atab=arrive]").click();
+    await fast(p, 6000, () => p.locator(".rc h3", { hasText: "Where from" }).waitFor(), "Arrive");
+    const v = await p.evaluate(() => D.visits && { visits: D.visits.now.visits, visitors: D.visits.now.visitors, sources: D.visits.bySource.map((s) => s.name), screens: D.visits.now.screens });
+    ok(v && v.visits === 2 && v.visitors === 2 && v.sources.includes("Direct") && v.sources.includes("Instagram") && v.screens > 1, "the two visits weren't counted, or this automated browser's were: " + JSON.stringify(v));
+    ok(await p.locator(".rc", { hasText: "Campaigns" }).locator("tbody td", { hasText: "e2e-open" }).count() === 1, "the tag on the link isn't a campaign");
+    ok(await p.locator(".kpi .k", { hasText: /^Visits$/ }).count() === 1 && await p.locator(".kpi .k", { hasText: "Left straight away" }).count() === 1, "Arrive doesn't lead with Visits and Left straight away");
+    ok(await p.locator("[data-csv]").count() >= 5 && await p.locator("[data-af]").count() === 3, "Arrive has no downloads or filters");
+    /* any dates: yesterday alone holds none of today's visits; back to 7 days and they return */
+    await p.locator("[data-range-pick]").click(); await p.locator("#rfrom").waitFor();
+    const yday = await p.evaluate(() => rDay(new Date(Date.now() - 86400000)));
+    await p.fill("#rfrom", yday); await p.fill("#rto", yday); await p.locator("#rgo").click();
+    await p.waitForFunction(() => D.visits && D.visits.days === 1, null, { timeout: 6000 });
+    ok(await p.evaluate(() => D.visits.now.visits === 0 && RANGE === 1 && !!RFROM), "a single day in the past still shows today's visits");
+    await p.locator("[data-range='7']").click();
+    await p.waitForFunction(() => D.visits && D.visits.days === 7 && D.visits.now.visits >= 2, null, { timeout: 6000 });
+    await p.locator("[data-atab=use]").click();
+    await fast(p, 6000, () => p.locator(".rc h3", { hasText: /^Screens$/ }).waitFor(), "Use");
+    ok(await p.locator(".rc", { hasText: "Screens" }).first().locator("tbody tr").count() >= 3 && await p.locator(".rc tbody td", { hasText: "The Showroom" }).count() >= 1, "Use doesn't list the screens in plain words");
+    ok(await p.locator(".rc h3", { hasText: "Started and not finished" }).count() === 1 && await p.locator(".rc h3", { hasText: "Where they go next" }).count() === 1, "Use is missing what people start and where they go next");
+    await p.locator("[data-atab=now]").click();
+    await fast(p, 6000, () => p.locator(".kpi .k", { hasText: "Here now" }).waitFor(), "Now");
+    ok(await p.evaluate(() => D.now && D.now.here >= 2 && D.now.today.visits === 2 && D.now.minutes.length === 30), "Now doesn't count the two who just arrived");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Analytics is wider than the screen");
+  });
   /* admin v4 (2026-10-20): every section opens, with its frame; Orders has status tabs; Analytics its four tabs */
   await step(d, "admin → every section opens on a computer: Orders, Listings, Sellers, Analytics, Settings", async () => {
-    for (const [tab, want] of [["orders", "[data-os=paid]"], ["listings", "[data-ls=active]"], ["sellers", ".kpi"], ["analytics", "[data-atab=commerce]"], ["settings", "[data-systab=data]"]]) {
+    for (const [tab, want] of [["orders", "[data-os=paid]"], ["listings", "[data-ls=active]"], ["sellers", ".kpi"], ["analytics", "[data-atab=trade]"], ["settings", "[data-systab=data]"]]) {
       await settledGoto(p, B + "/admin#" + tab);
       await fast(p, 6000, () => p.locator(want).first().waitFor(), "admin → " + tab);
       ok(await p.locator(".pg-hd h1").count() === 1, tab + " has no page title");
@@ -2483,9 +2683,10 @@ console.log("\nMEMBER · COMPUTER");
       if (tab === "sellers") ok(await p.locator(".rc", { hasText: "Who's listing" }).count() === 1 && await p.locator(".rc", { hasText: "How far the walkthrough takes people" }).locator(".fun .fs").count() >= 8
         && !(await p.locator(".rc", { hasText: "Who's listing" }).textContent()).includes("tester"), "Sellers doesn't show who lists and the walkthrough funnel (counts only)");
     }
-    await settledGoto(p, B + "/admin#analytics"); await fast(p, 6000, () => p.locator("[data-atab=commerce]").waitFor(), "Analytics");
-    await p.locator("[data-atab=commerce]").click();
-    ok(await p.locator(".line").count() >= 2, "Commerce has no charts");
+    await settledGoto(p, B + "/admin#analytics"); await fast(p, 6000, () => p.locator("[data-atab=trade]").waitFor(), "Analytics");
+    await p.locator("[data-atab=trade]").click();
+    await fast(p, 6000, () => p.locator(".line").nth(1).waitFor(), "Trade's charts");
+    ok(await p.locator(".line").count() >= 2, "Trade has no charts");
     await settledGoto(p, B + "/admin#orders"); await fast(p, 6000, () => p.locator("[data-os=paid]").waitFor(), "Orders");
     ok(await p.locator(".toc table").first().isVisible() && !(await p.locator(".toc .cards2").first().isVisible()), "Orders on a computer isn't a table");
     await p.screenshot({ path: join(SHOTS, "admin-orders.png"), fullPage: false });

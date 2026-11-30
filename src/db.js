@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_comments_author ON comments(author_id, created_at);   -- 2026-11-15: the ranking asks "what has this viewer commented on" on every Showroom load
 
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -712,7 +713,8 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 
 export function ensureAdmin() {
   if (ADMIN_EMAIL) {
-    const owner = db.prepare(`SELECT id, username, is_admin FROM users WHERE LOWER(email) = ?`).get(ADMIN_EMAIL);
+    /* 2026-11-15 (the audit): only an address its owner has confirmed. Anyone can type ADMIN_EMAIL into an account. */
+    const owner = db.prepare(`SELECT id, username, is_admin FROM users WHERE LOWER(email) = ? AND (email_verified = 1 OR is_admin = 1) ORDER BY is_admin DESC, id LIMIT 1`).get(ADMIN_EMAIL);
     if (owner && !owner.is_admin) {
       db.prepare(`UPDATE users SET is_admin = 1 WHERE id = ?`).run(owner.id);
       console.log(`[db] @${owner.username} promoted to admin (ADMIN_EMAIL)`);
@@ -803,6 +805,20 @@ export const LEVELS = [
 ];
 export function levelFor(rep) {
   return LEVELS.reduce((a, l) => (rep >= l.at ? l : a), LEVELS[0]);
+}
+
+/* Weighted tournament votes (2026-11-14, Jorge: "votes of the people who've
+   contributed to the app the most will be valued the most"; "5 is too
+   little" — then 2026-11-29, for the music tournament, he chose
+   "in between", 1 · 2 · 4 · 7 · 10: at 100, two Leadership votes
+   outweighed 200 new members, and the crowd should still decide). A vote in an event with `weighted` on counts this many times,
+   by the voter's level when they cast it. Contribution is the progression
+   ladder — rep only ever comes from other people, so this can't be farmed.
+   @type {Record<number, number>} */
+export const VOTE_WEIGHT = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10 };
+/** @param {number} rep @returns {number} */
+export function voteWeightFor(rep) {
+  return VOTE_WEIGHT[levelFor(rep || 0).id] || 1;
 }
 
 /* Commission by level. It starts at 10% and falls as the
