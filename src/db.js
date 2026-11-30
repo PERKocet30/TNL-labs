@@ -809,11 +809,13 @@ export function levelFor(rep) {
 
 /* Weighted tournament votes (2026-11-14, Jorge: "votes of the people who've
    contributed to the app the most will be valued the most"; "5 is too
-   little"). A vote in an event with `weighted` on counts this many times,
+   little" — then 2026-11-29, for the music tournament, he chose
+   1 · 2 · 3 · 4 · 5: at 100, two Leadership votes outweighed 200 new
+   members, and the crowd should still decide). A vote in an event with `weighted` on counts this many times,
    by the voter's level when they cast it. Contribution is the progression
    ladder — rep only ever comes from other people, so this can't be farmed.
    @type {Record<number, number>} */
-export const VOTE_WEIGHT = { 1: 1, 2: 5, 3: 15, 4: 40, 5: 100 };
+export const VOTE_WEIGHT = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 /** @param {number} rep @returns {number} */
 export function voteWeightFor(rep) {
   return VOTE_WEIGHT[levelFor(rep || 0).id] || 1;
