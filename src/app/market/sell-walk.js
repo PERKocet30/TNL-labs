@@ -1,4 +1,6 @@
-/* ── SELL WALKTHROUGH · v1.1 — 2026-11-03 (v1.0 same day) ─────────────
+/* ── SELL WALKTHROUGH · v1.2 — 2026-12-05 (v1.1 2026-11-03, v1.0 same day) ──
+   v1.2 — the first screen can also be filled in from a link to the piece
+   where it's already sold (app/market/sell-import.js).
    v1.1 — "make the questions broad and narrower the more information you
    collect": what (nine broad departments) → which kind (a step of its own
    when the department has more than one) → who's selling it, worded for
@@ -76,7 +78,7 @@ function sellWalkHTML(f){
 /* 1 · what: the broad department (its hint comes with the taxonomy) */
 function swWhatHTML(f){
   const dept=swDept(f);
-  return `<div class="sw-opts sw-grid">${(TAX().departments||[]).map(x=>`<button type="button" class="st-opt sw-opt${dept===x.name?" on":""}" data-swdept="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc(x.hint||"")}</span></button>`).join("")}</div>`;
+  return `${swImportHTML(f)}<div class="sw-opts sw-grid">${(TAX().departments||[]).map(x=>`<button type="button" class="st-opt sw-opt${dept===x.name?" on":""}" data-swdept="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc(x.hint||"")}</span></button>`).join("")}</div>`;
 }
 /* 1b · kind: the department's kinds (skipped when it has one) */
 function swKindHTML(f){
@@ -168,6 +170,7 @@ function swReviewHTML(f){
 function wireSellWalk(){
   if(!$(".sw"))return;
   const b=$("#sw-back");if(b)b.onclick=swBack;
+  wireSellImport();
   const n=$("#sw-next");if(n)n.onclick=swNext;
   const sk=$("#sw-skip");if(sk)sk.onclick=()=>{stashSell();SELLFORM.specs={};swTell(SELLFORM,"details:skip");swNext()};
   if(SELLFORM)swTell(SELLFORM,swStep(SELLFORM));
