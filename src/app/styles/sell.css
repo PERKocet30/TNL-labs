@@ -89,3 +89,13 @@ select.pf-in{appearance:none;-webkit-appearance:none}
 .sw-row span{color:var(--tx2)}
 .sw-row b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw-row svg{width:18px;height:18px;color:var(--dim)}
+
+/* ── list from a link (2026-12-05, app/market/sell-import.js): one more way in on the first screen ── */
+.sw-imp{margin-bottom:2px}
+.sw-imp-p{margin:0 0 10px}
+.sw-imp-row{display:flex;gap:8px;align-items:stretch}
+.sw-imp-row .pf-in{flex:1;min-width:0}
+.sw-imp-go{flex:none;width:auto;padding:0 18px;min-height:44px}
+.sw-imp-go:disabled{opacity:.6}
+.sw-imp-msg{font-size:14px;line-height:1.4;margin:10px 0 0;color:var(--tx2)}
+.sw-imp-err{color:var(--tx);font-weight:700}

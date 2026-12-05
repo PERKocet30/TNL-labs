@@ -800,6 +800,39 @@ console.log("\nMEMBER · PHONE");
     ok(await p.locator(".sw").count() === 0 && await p.locator("#s-price").count() === 1 && await p.locator("#sfile").count() === 1, "editing a listing opened the walkthrough instead of the full form");
     await p.evaluate(() => { MKTEDIT = null; SELLFORM = null; SELLIMGS = []; MKTVIEW = "browse"; TAB = "showroom"; render(); });
   });
+  /* 2026-12-05: list from a link (app/market/sell-import.js) — the two routes are stood in for here (a test machine can't
+     reach a shop); test/import-link.test.mjs runs the real page reading */
+  await step(d, "sell walkthrough: paste a link → title, description, price and photos are filled in, and the walk carries on from the same screen", async () => {
+    await toMarket();
+    await p.evaluate(() => { sdClear(); SELLFORM = null; SELLIMGS = []; });
+    await p.locator('[data-mv="sell"]').first().tap();
+    await p.waitForSelector("#sw-link", { timeout: 5000 });
+    await p.locator("#sw-link").fill("camo shiesty");
+    await p.locator("#sw-link-go").tap();
+    await p.waitForSelector(".sw-imp-err");
+    ok(/https:\/\//.test(await p.locator(".sw-imp-err").innerText()) && await p.locator("#sw-link-go").isEnabled(), "a half link isn't answered with a line that says what to paste");
+    const png = (await import("node:fs")).readFileSync(new URL("../../public/icon-512.png", import.meta.url));
+    await p.route("**/api/market/import-link", (r) => r.fulfill({ json: { title: "Camo Shiesty", description: "Heavy knit.\nOne size", price: "45.00", currency: "", brand: "Test Brand", site: "shop.test",
+      images: ["https://cdn.shop.test/a.png", "https://cdn.shop.test/b.png", "https://cdn.shop.test/broken.png"] } }));
+    await p.route("**/api/market/import-image**", (r) => /broken/.test(decodeURIComponent(r.request().url())) ? r.fulfill({ status: 415, json: { error: "That picture can't be used." } }) : r.fulfill({ contentType: "image/png", body: png }));
+    await p.locator("#sw-link").fill("https://shop.test/products/camo-shiesty");
+    await p.locator("#sw-link-go").tap();
+    await p.waitForFunction(() => !SELLUP && SELLFORM && SELLFORM._imp && SELLFORM._imp.site, null, { timeout: 15000 });
+    const f = await p.evaluate(() => ({ t: SELLFORM.title, d: SELLFORM.description, pr: SELLFORM.price, b: SELLFORM.brand, n: SELLIMGS.length, mine: SELLIMGS.every((u) => u.startsWith("/uploads/")), step: swStep(SELLFORM) }));
+    ok(f.t === "Camo Shiesty" && f.d === "Heavy knit.\nOne size" && f.pr === "45.00" && f.b === "Test Brand", "the page's answers didn't land on the form: " + JSON.stringify(f));
+    ok(f.n === 2 && f.mine, "the photos should be LABS uploads, and one that fails shouldn't stop the rest: " + JSON.stringify(f));
+    ok(f.step === "what" && /Filled in from shop\.test: title, description, price, 2 photos\./.test(await p.locator(".sw-imp-msg").innerText()), "it should stay on the first screen and say what was filled in");
+    await p.unroute("**/api/market/import-link"); await p.unroute("**/api/market/import-image**");
+    await p.locator('[data-swdept="Accessories"]').tap();
+    await p.locator('[data-swcat="Headwear"]').tap();
+    await p.locator('.sw [data-stype="custom"]').tap();
+    await p.waitForSelector("#sfile", { state: "attached" });
+    ok(await p.locator(".pf-img").count() === 2, "the photos step doesn't show the two that came with the link");
+    await p.locator("#sw-next").tap();
+    await p.waitForSelector("#s-title");
+    ok(await p.locator("#s-title").inputValue() === "Camo Shiesty" && /Heavy knit/.test(await p.locator("#s-desc").inputValue()), "the words step isn't filled in");
+    await p.evaluate(() => { sdClear(); SELLFORM = null; SELLIMGS = []; MKTVIEW = "browse"; TAB = "showroom"; render(); });
+  });
   let dropId;
   await step(d, "listing page: swipe photos, readable heart saves in place, Buy bar stays pinned", async () => {
     const { token: ft } = await login("friend");
