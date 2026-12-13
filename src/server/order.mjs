@@ -48,6 +48,7 @@ export const SERVER = [
   "market/stock.js",
   "market/taxonomy.js",
   "market/sell-walk.js",
+  "market/import-link.js",
 
   // admin
   "admin/settings-payouts-market.js",

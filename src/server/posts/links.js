@@ -1,5 +1,8 @@
 /* ================================================================
-   LINK PREVIEWS — v1.1 2026-11-14 (a page built to be slow to read can't
+   LINK PREVIEWS — v1.2 2026-12-05 (safeGet also hands back the bytes and
+   says when it stopped at the size limit, and takes an Accept: a listing
+   filled in from a link reads pictures with it — server/market/import-link.js) ·
+   v1.1 2026-11-14 (a page built to be slow to read can't
    hold the server up: tags are found by position — metaTags, pageTitle) ·
    2026-09-29 v1.0
    Paste a link in a chat or a lab and a card appears under it (title,
@@ -38,7 +41,7 @@ function publicLookup(hostname, options, cb) {
 
 /* GET a public page, reading at most maxBytes. Redirects are followed by
    hand (max 4), each hop checked like the first. */
-function safeGet(url, { maxBytes = 120000, timeout = 6000, stopAt = /<\/head>/i } = {}, hops = 0) {
+function safeGet(url, { maxBytes = 120000, timeout = 6000, stopAt = /<\/head>/i, accept = "text/html,application/xhtml+xml" } = {}, hops = 0) {
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(url); } catch { return reject(Object.assign(new Error("bad link"), { blocked: true })); }
@@ -50,17 +53,17 @@ function safeGet(url, { maxBytes = 120000, timeout = 6000, stopAt = /<\/head>/i 
     const finish = (fn, v) => { if (!done) { done = true; clearTimeout(timer); fn(v); } };
     const req = (u.protocol === "https:" ? https : http).get(u, {
       agent: false, lookup: publicLookup, timeout,
-      headers: { "User-Agent": "TNLLabsBot/1.0 (+https://tnllabs.com)", Accept: "text/html,application/xhtml+xml" },
+      headers: { "User-Agent": "TNLLabsBot/1.0 (+https://tnllabs.com)", Accept: accept },
     }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
         r.resume();
         if (hops >= 4) return finish(reject, new Error("too many redirects"));
         let next; try { next = new URL(r.headers.location, u).href; } catch { return finish(reject, new Error("bad redirect")); }
-        return safeGet(next, { maxBytes, timeout, stopAt }, hops + 1).then((v) => finish(resolve, v), (e) => finish(reject, e));
+        return safeGet(next, { maxBytes, timeout, stopAt, accept }, hops + 1).then((v) => finish(resolve, v), (e) => finish(reject, e));
       }
       if (r.statusCode !== 200) { r.resume(); return finish(reject, Object.assign(new Error(`returned ${r.statusCode}`), { status: r.statusCode })); }
       const chunks = []; let got = 0, tail = "";
-      const out = () => finish(resolve, { url: u.href, type: String(r.headers["content-type"] || ""), body: Buffer.concat(chunks).toString("utf8") });
+      const out = () => { const buf = Buffer.concat(chunks); finish(resolve, { url: u.href, type: String(r.headers["content-type"] || ""), get body() { return buf.toString("utf8"); }, buf, cut: got >= maxBytes }); };
       r.on("data", (c) => {
         chunks.push(c); got += c.length; tail = (tail + c.toString("latin1")).slice(-4096);
         if (got >= maxBytes || (stopAt && stopAt.test(tail))) { out(); r.destroy(); }

@@ -121,6 +121,7 @@ export const APP = [
   "market/sell-specs.js",
   "market/sell-variants.js",
   "market/sell-walk.js",
+  "market/sell-import.js",
 
   // profile
   "profile/edit.js",
