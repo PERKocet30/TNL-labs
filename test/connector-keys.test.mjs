@@ -1,4 +1,4 @@
-// CONNECTOR KEYS v1.0 (2026-10-28): "help me connect to Manus." Apps like Manus
+// CONNECTOR KEYS v1.1 (2026-12-13: the pasted key is for Meta's Muse now, and the admin card names no Manus). v1.0 (2026-10-28): "help me connect to Manus." Apps like Manus
 // take a server address and a key instead of signing in. Checks that only the
 // owner can make one, it's shown once and stored only as a hash, it reads
 // exactly what Claude's key reads (the /mcp tools, nothing else), and
@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { rmSync, mkdirSync } from "node:fs";
+import { rmSync, mkdirSync, readFileSync } from "node:fs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "test/.tmp/connector-keys");
 rmSync(DATA, { recursive: true, force: true }); mkdirSync(DATA, { recursive: true });
@@ -33,21 +33,21 @@ const call = async (path, { method = "GET", token, body } = {}) => { const r = a
 const mkKey = (who, name) => call("/api/admin/connectors/key", { method: "POST", token: "tok-" + who, body: { name } });
 try {
   console.log("\nMAKING A KEY — the owner only");
-  t("a member can't", (await mkKey("ana", "Manus")).s === 403);
-  t("a Mod can't", (await mkKey("modone", "Manus")).s === 403);
+  t("a member can't", (await mkKey("ana", "Muse")).s === 403);
+  t("a Mod can't", (await mkKey("modone", "Muse")).s === 403);
   t("it needs a name", (await mkKey("boss", "  ")).s === 400);
-  const k = (await mkKey("boss", "Manus <script>")).j;
+  const k = (await mkKey("boss", "Muse <script>")).j;
   t("the owner gets a key, the /mcp address and a 90-day end", /^labs_mcp_[0-9a-f]{64}$/.test(k.key || "") && k.url === B + "/mcp" && Math.abs(k.expiresAt - now - 90 * 864e5) < 60000);
-  t("the name is cleaned", k.name === "Manus script");
+  t("the name is cleaned", k.name === "Muse script");
   const list = (await call("/api/admin/connectors", { token: "tok-boss" })).j;
-  const row = (list.keys || []).find((x) => x.name === "Manus script");
+  const row = (list.keys || []).find((x) => x.name === "Muse script");
   t("it's listed as a pasted key", !!row && row.pasted === true);
   t("…and the list never shows the key itself", !JSON.stringify(list).includes(k.key));
 
   console.log("\nIT READS WHAT CLAUDE READS — nothing more");
   const rpc = async (method, params) => (await call("/mcp", { method: "POST", token: k.key, body: { jsonrpc: "2.0", id: 1, method, params } })).j;
   const tools = (await rpc("tools/list", {})).result?.tools || [];
-  t("Manus sees the read-only tools", tools.some((x) => x.name === "overview"));
+  t("Muse sees the read-only tools", tools.some((x) => x.name === "overview"));
   t("…and can read the overview", !!(await rpc("tools/call", { name: "overview", arguments: {} })).result);
   t("the key can't be used on admin routes directly", (await call("/api/admin/people", { token: k.key })).s === 401);
   t("…or to post anything", (await call("/api/posts", { method: "POST", token: k.key, body: { body: "x", channel: "general" } })).s === 401);
@@ -59,5 +59,7 @@ try {
 } catch (e) {
   fail++; console.log("  ✗  threw: " + e.message); console.log(log.slice(-1500));
 } finally { srv.kill(); }
+{ const ROOT2 = join(dirname(fileURLToPath(import.meta.url)), ".."), card = readFileSync(join(ROOT2, "public/admin-app/7-systems4-connectors.js"), "utf8");
+  t("the admin card offers the key to Muse and names no Manus (2026-12-13)", card.includes("Add LABS to Muse") && card.includes('placeholder="App name, e.g. Muse"') && !/Manus/.test(card.split("\n").slice(1).join("\n"))); }
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
