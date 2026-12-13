@@ -1,4 +1,4 @@
-// CONNECTOR KEYS v1.1 (2026-12-13: the pasted key is for Meta's Muse now, and the admin card names no Manus). v1.0 (2026-10-28): "help me connect to Manus." Apps like Manus
+// CONNECTOR KEYS v1.2 (2026-12-13: Copy key copies the key alone). v1.1 (2026-12-13: the pasted key is for Meta's Muse now, and the admin card names no Manus). v1.0 (2026-10-28): "help me connect to Manus." Apps like Manus
 // take a server address and a key instead of signing in. Checks that only the
 // owner can make one, it's shown once and stored only as a hash, it reads
 // exactly what Claude's key reads (the /mcp tools, nothing else), and
@@ -60,6 +60,7 @@ try {
   fail++; console.log("  ✗  threw: " + e.message); console.log(log.slice(-1500));
 } finally { srv.kill(); }
 { const ROOT2 = join(dirname(fileURLToPath(import.meta.url)), ".."), card = readFileSync(join(ROOT2, "public/admin-app/7-systems4-connectors.js"), "utf8");
+  t("Copy key copies the key alone; Bearer is its own button (2026-12-13: Muse got \"Bearer Bearer …\")", card.includes('data-copykey="key">Copy key<') && card.includes('w === "key" ? SYSNEWKEY.key') && card.includes('data-copykey="val">Copy with Bearer<') && !card.includes("Copy key value"));
   t("the admin card offers the key to Muse and names no Manus (2026-12-13)", card.includes("Add LABS to Muse") && card.includes('placeholder="App name, e.g. Muse"') && !/Manus/.test(card.split("\n").slice(1).join("\n"))); }
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
