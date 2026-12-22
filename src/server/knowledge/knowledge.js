@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE v1.3 — 2026-11-15 ("the same way Claude already works": a core Echo always carries — creed, voice,
+   KNOWLEDGE v1.4 — 2026-12-22 (an entry can keep real files: knowledge/files.js). v1.3 — 2026-11-15 ("the same way Claude already works": a core Echo always carries — creed, voice,
    decisions, policies, glossary, the plan — and a one-line index of everything else, opened by id when a question needs
    it (knowBrief, KNOW_CORE); search matches every word, in any order; a built-in entry follows the build when the
    build's words change (knowSync), so a feature's words can't fall behind the app). v1.2 — 2026-11-04 (more kinds — policies, questions, story, plan, scenes, playbooks; Claude and Grok write here through the connector, server/connector/tools.js). v1.1 — 2026-11-04 (the features, knowledge/features.js; Echo answers from here, and learns which words mean which entry). v1.0 — 2026-11-04. "LABS owns the memory, Claude only updates it."
@@ -139,7 +139,7 @@ function knowBrief(rows) {
     for (const r of here) out.push(`- #${r.id} ${r.title} — ${knowLine(r)}`);
     out.push("");
   }
-  return out.join("\n");
+  return out.join("\n") + knowFileIndex();   // the files, by number (knowledge/files.js)
 }
 /* Every change keeps the version before it: what it said, who wrote that, when. */
 function knowRemember(entry, byUser) {
@@ -166,7 +166,7 @@ function knowEdit(id, b, byUser, source = "admin") {
 }
 
 app.get("/api/admin/knowledge", auth, admin, (req, res) => {
-  res.json({ kinds: KNOW_KINDS, entries: knowList({ kind: String(req.query.kind || ""), q: String(req.query.q || "").slice(0, 80), archived: req.query.archived === "1", id: Math.max(0, Number(req.query.id) || 0) }) });
+  res.json({ kinds: KNOW_KINDS, entries: knowWithFiles(knowList({ kind: String(req.query.kind || ""), q: String(req.query.q || "").slice(0, 80), archived: req.query.archived === "1", id: Math.max(0, Number(req.query.id) || 0) }), !req.mcp) });
 });
 app.get("/api/admin/knowledge/export", auth, admin, (req, res) => {
   const rows = knowList();
