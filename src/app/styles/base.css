@@ -136,7 +136,7 @@ h1,h2,h3{letter-spacing:-.02em}
 .igact-n{color:var(--tx);font-size:13px;font-weight:600;min-width:6px}
 .ig-viewc{background:none;border:0;color:var(--dim);font-size:13px;padding:8px 0 0;cursor:pointer;font-family:inherit;text-align:left}
 .ig-viewc:hover{color:var(--tx)}
-.ui-ov{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);animation:uifade .15s ease}
+.ui-ov{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--shade);animation:uifade .15s ease}
 @keyframes uifade{from{opacity:0}to{opacity:1}}
 .ui-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line2);border-radius:0;padding:22px;animation:uipop .18s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes uipop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}

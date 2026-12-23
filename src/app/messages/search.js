@@ -60,6 +60,7 @@ function searchPanelHTML(){return `<div class="sheet" id="sbg"><div class="sheet
    written — door.js reads it to pour the vial slowly once, then snap. */
 function enterHTML(){
   return `<div class="enter quick" id="enterOv">
+    <div class="enter-art" aria-hidden="true"></div><div class="enter-fr"></div>
     <div class="enter-c" id="enterC">
       <img class="enter-m" src="/labs-wordmark.png" alt="LABS">
       <button class="enter-b" id="enterBtn">Enter the lab</button>
@@ -70,11 +71,14 @@ function enterHTML(){
 function wireEnter(){
   if(!ENTER)return;
   const ov=$("#enterOv"); if(!ov)return;
+  if(window.doorLight)doorLight();
   let gone=false;
   const done=()=>{
     if(gone)return; gone=true;
     try{ localStorage.setItem("tnl-intro-seen","1"); sessionStorage.setItem("tnl-in","1") }catch(e){}
+    const melt=window.doorMelt&&doorMelt(ov);   // door.js: the frost melts off the work behind it
     ENTER=false; render();
+    if(melt)melt();
   };
   /* Synchronous inside the gesture. An await here and iOS stops counting
      this as a tap, which is the whole reason the door exists. */

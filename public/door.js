@@ -25,20 +25,20 @@
   var QUICK_MS = 420;     // repeat visit: snap it
   var STEPS = ["Initializing", "Loading the labs", "Reading the network", "Ready"];
   var done = false;
-  var MARK = "/labs-wordmark.png";   // the // LABS logo, white (inverted to black here)
+  var MARK = "/labs-wordmark.png";   // the // LABS logo, white (profile.css makes it black by day)
 
   var CSS = [
-    ".enter-vial{width:min(56vw,220px);height:4px;border-radius:999px;background:#E6E6E6;overflow:hidden;margin:4px 0 0;display:block}",
-    ".enter-vial i{display:block;width:100%;height:100%;background:#98FC68;border-radius:inherit;transform-origin:0 50%;transform:scaleX(0)}",
+    ".enter-vial{width:min(56vw,220px);height:4px;border-radius:999px;background:color-mix(in srgb,var(--tx) 16%,transparent);overflow:hidden;margin:4px 0 0;display:block}",
+    ".enter-vial i{display:block;width:100%;height:100%;background:var(--accent-fill);border-radius:inherit;transform-origin:0 50%;transform:scaleX(0)}",
     ".enter-cap{font:12px/1 'Helvetica Neue',Helvetica,Archivo,Arial,sans-serif;",
-    "letter-spacing:.02em;color:#5C5C5C;",
+    "letter-spacing:.02em;color:var(--tx);",
     "min-height:12px;transition:opacity .3s ease}",
     /* The button starts faded, not disabled -- see the header note. */
     ".enter-c.vialed .enter-b{opacity:0;transform:translateY(6px);",
     "transition:opacity .45s ease,transform .45s ease}",
     ".enter-c.vialed.ready .enter-b{opacity:1;transform:none}",
     ".enter-c.vialed .enter-m{height:auto;width:min(52vw,200px);display:block;"
-    + "margin:0 auto 6px;filter:invert(1)}",
+    + "margin:0 auto 6px}",
     "@media (prefers-reduced-motion:reduce){",
     ".enter-c.vialed .enter-b{opacity:1;transform:none;transition:none}}"
   ].join("");
@@ -51,9 +51,8 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  /* The bar. Paper-flat: a 4px track in the palette's line grey (#E6E6E6)
-     that fills in reagent green (#98FC68, the one accent). No glass, no
-     sheen, no slant. */
+  /* The bar: a 4px track that fills in the accent. The door itself is the
+     glass (app/styles/glass.css, 2026-12-23); every colour is the palette's. */
   function svg() {
     return '<div class="enter-vial" id="enterVial" aria-hidden="true"><i id="vialBody"></i></div>';
   }
@@ -125,9 +124,34 @@
     requestAnimationFrame(frame);
   }
 
+  /* What lights the door: the newest pictures in the Showroom, edge to edge behind the glass (2026-12-23). The small
+     copies, which the feed asks for anyway; none with Data saver on. srPaint() calls it again when the work arrives. */
+  window.doorLight = function () {
+    var box = document.querySelector("#enterOv .enter-art");
+    if (!box || box.firstChild || liteOn()) return;
+    var pics = SRPOSTS.map(function (p) { return pxImgs(p)[0]; }).filter(Boolean).map(function (im) { return im.sm || im.thumb || im.url; });
+    if (pics.length < 3) return;
+    for (var i = 0, n = isWide() ? 8 : 6; i < n; i++) {
+      var im = new Image(); im.alt = ""; im.decoding = "async";
+      im.onload = function () { this.classList.add("lit"); };
+      im.src = pics[i % pics.length]; box.appendChild(im);
+    }
+  };
+  /* The tap: a copy of the door is taken before the app paints, and fades over the screen that's already there and in use. */
+  window.doorMelt = function (ov) {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return null;
+    var out = ov.cloneNode(true);
+    return function () {
+      out.removeAttribute("id");
+      out.querySelectorAll("[id]").forEach(function (x) { x.removeAttribute("id"); });
+      out.classList.add("enter-out"); out.setAttribute("aria-hidden", "true"); out.inert = true;
+      document.body.appendChild(out); setTimeout(function () { out.remove(); }, 600);
+    };
+  };
+
   function look() {
     var ov = document.getElementById("enterOv");
-    if (ov) upgrade(ov);
+    if (ov) { try { window.doorLight(); } catch (e) {} upgrade(ov); }
     return !!ov;
   }
 
