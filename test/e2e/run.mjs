@@ -131,8 +131,9 @@ const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 /* The app's ✕ and ‹ are a back (app/nav/back): the step lands a moment
    later. A page load fired in that moment is cut short (net::ERR_ABORTED),
    so every load here waits for the back to land first. */
+const settled = (p) => p.waitForFunction(() => typeof NAVGO === "undefined" || (!NAVGO && !NAVBUSY), null, { timeout: 3000 }).catch(() => {});
 async function settledGoto(p, url) {
-  await p.waitForFunction(() => typeof NAVGO === "undefined" || (!NAVGO && !NAVBUSY), null, { timeout: 3000 }).catch(() => {});
+  await settled(p);
   return p.goto(url);
 }
 async function throughDoor(p) {
@@ -336,11 +337,12 @@ console.log("\nMEMBER · PHONE");
     const rows = await p.locator("#sdbg .sd").evaluateAll((e) => e.map((x) => x.getAttribute("aria-label")));
     ok(["New post", "Search", "Showroom", "Labs", "Messages", "Notifications", "Profile"].every((r) => rows.includes(r)), "rows missing: " + rows.join());
     ok(await p.evaluate(() => document.querySelectorAll("#searchBtn").length === 1 && document.querySelectorAll("#dmBtn").length === 1), "two of the same button");
-    await p.waitForTimeout(400); await p.touchscreen.tap(380, 400); await shut();
-    await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg"); await p.goBack(); await shut();
+    await p.waitForTimeout(400); await p.touchscreen.tap(380, 400); await shut(); await settled(p);
+    await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg"); await settled(p); await p.goBack(); await shut();
     await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg"); await p.locator('#sdbg .sd[aria-label="Labs"]').tap(); await shut();
     ok(await p.evaluate(() => TAB === "labs"), "the Labs row didn't open Labs");
-    await p.goBack(); await p.waitForFunction(() => TAB === "showroom", null, { timeout: 3000 });
+    await settled(p); await p.goBack();   // a script can press back before the browser has noted the new screen (under 80ms; a thumb can't)
+    await p.waitForFunction(() => TAB === "showroom", null, { timeout: 3000 });
     ok(await p.evaluate(() => !SIDEOPEN), "back from Labs opened the menu again instead of the Showroom");
   });
   await step(d, "glass: the feed runs under the top bar and the tab bar, starts and ends clear of both; nothing above switches the frost off", async () => {
