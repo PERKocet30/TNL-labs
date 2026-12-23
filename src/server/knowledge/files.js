@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE · files v1.3 — 2026-12-23 (a shared limit for what the AIs add). v1.2 — 2026-12-23 (every kind of file but a program; and every kind can be opened, knowledge/look.js). v1.1 — 2026-12-23 (text files too; the AIs linked to LABS open and add them through knowledge/shared.js). v1.0 — 2026-12-22 ("why can't the knowledge be files"):
+   KNOWLEDGE · files v1.3 — 2026-12-23 (a shared limit for what the AIs add; a new version can take a file's place, knowledge/replace.js). v1.2 — 2026-12-23 (every kind of file but a program; and every kind can be opened, knowledge/look.js). v1.1 — 2026-12-23 (text files too; the AIs linked to LABS open and add them through knowledge/shared.js). v1.0 — 2026-12-22 ("why can't the knowledge be files"):
    the real file kept with an entry — a logo, a PDF, a pack — not a
    description of it. Any kind of file but a program, up to
    50MB each, 12 an entry.
@@ -10,7 +10,7 @@
    (admin/mods.js lists what they may do); a key alone opens no route here.
    A photo, a PDF, an SVG or a zip must be what its ending says; a file is
    never served as a page: attachment, nosniff, a sandbox on top.
-   Taking a file off keeps it (nothing in Knowledge is ever lost, and a
+   Taking a file off keeps it (only a file a newer one replaced is cleared, after 30 days; a
    conversation of Echo's that opened it still replays the same bytes).
    Echo's brain opens one with knowledge_file (knowFileOpen, knowledge/look.js) and the file
    itself sits under its answer. Members' Echo never gets the bytes or
@@ -72,12 +72,12 @@ function knowFileName(raw, ext) {
   const same = new RegExp(ext === "jpg" ? "\\.jpe?g$" : `\\.${ext}$`, "i");
   return same.test(s) ? s.slice(0, -ext.length - 1).slice(0, 110) + "." + ext : (s.slice(0, 110) || "file") + "." + ext;
 }
-const knowFileRow = (r) => ({ id: r.id, name: r.name, kind: r.kind, bytes: r.bytes, at: r.created_at, ...(r.by_app ? { by: r.by_app } : {}) });
+const knowFileRow = (r) => ({ id: r.id, name: r.name, kind: r.kind, bytes: r.bytes, at: r.created_at, ...(r.by_app ? { by: r.by_app } : {}), ...(r.removed && r.replaced_by ? { until: r.replaced_at + KNOW_OLD_MS } : {}) });
 const knowFileGet = (id) => db.prepare(`SELECT f.*, k.title entry_title, k.archived entry_archived FROM knowledge_files f JOIN knowledge k ON k.id = f.entry_id WHERE f.id = ?`).get(Math.max(0, Math.floor(Number(id)) || 0));
 /* Entries with their files, for the admin page and the knowledge tool. knowList itself stays words only: members' Echo reads it. */
 function knowWithFiles(entries, removedToo = false) {
   const by = new Map();
-  for (const r of db.prepare(`SELECT * FROM knowledge_files ORDER BY id`).all()) { const e = by.get(r.entry_id) || { on: [], off: [] }; (r.removed ? e.off : e.on).push(knowFileRow(r)); by.set(r.entry_id, e); }
+  for (const r of db.prepare(`SELECT * FROM knowledge_files WHERE cleared = 0 ORDER BY id`).all()) { const e = by.get(r.entry_id) || { on: [], off: [] }; (r.removed ? e.off : e.on).push(knowFileRow(r)); by.set(r.entry_id, e); }
   return entries.map((e) => { const f = by.get(e.id); return f ? { ...e, files: f.on, ...(removedToo && f.off.length ? { filesOff: f.off } : {}) } : { ...e, files: [] }; });
 }
 /* The lines Echo carries: which files there are, by number. */
@@ -91,21 +91,22 @@ const knowFilesFull = (entryId) => db.prepare(`SELECT COUNT(*) n FROM knowledge_
 /* What the linked AIs may fill between them: 500MB, taken-off files counted. The owner's own Attach has only the disk's margin. */
 const KNOW_AI_MAX = 500 * 1024 * 1024, KNOW_AI_FULL = "The linked AIs have filled the 500MB they share. Jorge can still attach files himself.";
 const knowAiFull = (bytes) => db.prepare(`SELECT COALESCE(SUM(bytes), 0) n FROM knowledge_files WHERE by_app != ''`).get().n + bytes > KNOW_AI_MAX;
-function knowFileWrite(entryId, name, file, type, bytes, userId, app) {
+function knowFileWrite(entryId, name, file, type, bytes, userId, app, replaces) {
   const id = Number(db.prepare(`INSERT INTO knowledge_files (entry_id, name, file, kind, media, bytes, by_user, by_app, created_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(entryId, name, file, type.kind, type.media, bytes, userId, app, Date.now()).lastInsertRowid);
-  console.log(`[knowledge] ${app || "the owner"} added a file to #${entryId}: ${name}`);
+  if (replaces) knowFileSwap(replaces, id);
+  console.log(`[knowledge] ${app || "the owner"} ${replaces ? `replaced file ${replaces}` : "added a file"} on #${entryId}: ${name}`);
   return knowFileRow(knowFileGet(id));
 }
 /* A small file that came as words (knowledge/shared.js). */
-function knowFileKeep(entryId, rawName, buf, userId, app) {
+function knowFileKeep(entryId, rawName, buf, userId, app, replaces) {
   if (!buf.length) return { error: "That file is empty" };
   const type = knowFileSniff(buf.subarray(0, 4096), rawName); if (!type) return { error: KNOW_FILE_TYPES };
-  if (knowFilesFull(entryId)) return { error: KNOW_FILES_FULL };
+  if (!replaces && knowFilesFull(entryId)) return { error: KNOW_FILES_FULL };
   if (app && knowAiFull(buf.length)) return { error: KNOW_AI_FULL };
   if (!videoRoom(buf.length)) return { error: "LABS is short on space right now" };
   const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
   writeFileSync(join(KNOW_FILE_DIR, file), buf, { flag: "wx" });
-  return { file: knowFileWrite(entryId, name, file, type, buf.length, userId, app) };
+  return { file: knowFileWrite(entryId, name, file, type, buf.length, userId, app, replaces) };
 }
 /* A no that's heard (2026-12-23): answering while the bytes are still coming cut the line, and the sender saw a dropped
    connection instead of the reason. Let a file of a fair size finish arriving (thrown away), then answer. */
@@ -118,11 +119,11 @@ function knowFileNo(req, res, code, error) {
   if (req.complete || req.destroyed || !size || size > KNOW_FILE_MAX) say(); else { req.once("end", say); req.once("close", say); }
 }
 /* The raw bytes, streamed to disk: the owner's Attach, or an AI's one-time address. */
-function knowFileReceive(req, res, { entryId, name: rawName, userId, app }) {
+function knowFileReceive(req, res, { entryId, name: rawName, userId, app, replaces }) {
   const no = (code, error) => knowFileNo(req, res, code, error);
   const entry = db.prepare(`SELECT id, archived FROM knowledge WHERE id = ?`).get(entryId);
   if (!entry || (app && entry.archived)) return no(404, "No such entry");
-  if (knowFilesFull(entry.id)) return no(400, KNOW_FILES_FULL);
+  if (!replaces && knowFilesFull(entry.id)) return no(400, KNOW_FILES_FULL);
   const declared = Number(req.get("content-length") || 0);
   if (declared > KNOW_FILE_MAX) return no(413, "That's over 50MB");
   if (!videoRoom(declared || KNOW_FILE_MAX)) return no(507, "LABS is short on space right now");
@@ -140,13 +141,14 @@ function knowFileReceive(req, res, { entryId, name: rawName, userId, app }) {
     const head = Buffer.alloc(4096); const fd = openSync(tmp, "r"); let got = 0; try { got = readSync(fd, head, 0, 4096, 0); } finally { closeSync(fd); }
     const type = knowFileSniff(head.subarray(0, got), rawName);
     if (!type) return drop(400, KNOW_FILE_TYPES);
-    if (knowFilesFull(entry.id)) return drop(400, KNOW_FILES_FULL);   // two at once
+    if (!replaces && knowFilesFull(entry.id)) return drop(400, KNOW_FILES_FULL);   // two at once
+    if (replaces) { const { error } = knowReplaceable(replaces, app); if (error) return drop(409, error); }   // someone got there first
     if (app && knowAiFull(n)) return drop(400, KNOW_AI_FULL);
     done = true;
     const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
     rename(tmp, join(KNOW_FILE_DIR, file), (err) => {
       if (err) { rm(tmp, { force: true }, () => {}); return res.status(500).json({ error: "Couldn't save that" }); }
-      res.json({ ok: true, file: knowFileWrite(entry.id, name, file, type, n, userId, app) });
+      res.json({ ok: true, file: knowFileWrite(entry.id, name, file, type, n, userId, app, replaces) });
     });
   });
   req.pipe(out);
@@ -166,8 +168,10 @@ function knowFileSend(res, f) {
 }
 const knowFileSet = (removed) => (req, res) => {
   const f = knowFileGet(req.params.fid); if (!f) return res.status(404).json({ error: "No such file" });
-  if (!removed && f.removed && db.prepare(`SELECT COUNT(*) n FROM knowledge_files WHERE entry_id = ? AND removed = 0`).get(f.entry_id).n >= KNOW_FILES_EACH) return res.status(400).json({ error: `${KNOW_FILES_EACH} files is the most one entry holds` });
-  db.prepare(`UPDATE knowledge_files SET removed = ? WHERE id = ?`).run(removed, f.id);
+  if (!removed && f.cleared) return res.status(404).json({ error: "That version was cleared: 30 days had passed" });
+  const swaps = !removed && f.replaced_by && !knowFileNewest(f).removed;   // one steps aside, so the count stays
+  if (!removed && !swaps && f.removed && db.prepare(`SELECT COUNT(*) n FROM knowledge_files WHERE entry_id = ? AND removed = 0`).get(f.entry_id).n >= KNOW_FILES_EACH) return res.status(400).json({ error: `${KNOW_FILES_EACH} files is the most one entry holds` });
+  if (!removed) knowFileBack(f); else if (!f.removed) db.prepare(`UPDATE knowledge_files SET removed = 1 WHERE id = ?`).run(f.id);
   res.json({ ok: true });
 };
 app.delete("/api/admin/knowledge/files/:fid", auth, admin, knowFileSet(1));
