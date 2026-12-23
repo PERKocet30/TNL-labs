@@ -18,7 +18,7 @@ const WORD = /(?<![\w.@/-])TNL(?![\w])/g;
 const files = [
   ...(await import("../src/app/order.mjs")).APP.map((f) => "src/app/" + f), ...(await import("../src/server/order.mjs")).SERVER.map((f) => "src/server/" + f),
   "src/mail.js", "src/legal.js", ...readdirSync(join(ROOT, "public/admin-app")).map((f) => "public/admin-app/" + f),
-  "public/admin.html", "public/studio.js", "public/door.js", "public/manifest.webmanifest",
+  "public/admin.html", ...readdirSync(join(ROOT, "public/studio")).map((f) => "public/studio/" + f), "public/door.js", "public/manifest.webmanifest",
 ];
 const hits = [];
 for (const f of files) {

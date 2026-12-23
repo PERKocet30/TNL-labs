@@ -57,7 +57,6 @@ function labsHTML(){
     ${placeTabsHTML()}
     ${talk?`<div id="lrpins"></div>`:""}
     ${!talk?`<div class="pl-body" id="plbody">${placeBodyHTML()}</div>`:`
-    ${CH.beatlab?`<div id="studiomount"></div>`:""}
     ${(CH.gate&&levelFor(myRep()).id<CH.gate)?`<div class="empty">${UI_IC.lock} ${esc(chName(CH))} unlocks at ${LEVELS.find(l=>l.id===CH.gate).name}</div>`
       :`<div class="feed" id="feed">${skel()}</div>
     <button class="c-jump lr-jump" id="lrjump" aria-label="Jump to latest" hidden></button>

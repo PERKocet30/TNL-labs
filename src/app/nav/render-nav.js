@@ -50,7 +50,7 @@ function render(){
   if(TAB==="labs")loadFeed();
   if(TAB==="showroom")loadShowroom();
   if(TAB==="market"&&MKTVIEW==="browse"&&!MKT)loadMarket();
-  if(TAB==="studio"||(TAB==="labs"&&CH.beatlab))setTimeout(mountStudio,0);
+  if(TAB==="studio")setTimeout(mountStudio,0);
   if(TAB==="labs"&&CH.library&&!TRACKS)loadTracks();
   uiTick();   // app/ui-signals: which screen this is, as a count
 }

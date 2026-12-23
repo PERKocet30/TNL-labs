@@ -205,41 +205,8 @@ function ordersHTML(){
     </div>
   </div>`}
 
-function studioHTML(){
-  const d=SITE.distro;
-  /* The distribution offer, above the tools: it shows YOUR standing — a
-     number you're 186 rep away from is a reason, a banner is an advert. */
-  const distro=()=>{
-    if(!d)return "";
-    if(guest())return `<div class="distro">
-      <div class="distro-h"><span class="distro-ic">${DI.out}</span>
-        <b>Reach ${esc(d.levelName)} and we put your music on the streaming services.</b></div>
-      <p>${esc(d.blurb)} You get there by making things people back — not by paying, not by knowing anyone.</p>
-    </div>`;
-    const me=levelFor(myRep());
-    const done=me.id>=d.level;
-    const away=Math.max(0,d.at-myRep());
-    return `<div class="distro ${done?"earned":""}">
-      <div class="distro-h"><span class="distro-ic">${done?DI.check:DI.out}</span>
-        <b>${done
-          ? "You're "+esc(d.levelName)+". Your music gets distributed."
-          : "At "+esc(d.levelName)+", LABS puts your music on the streaming services."}</b></div>
-      <p>${esc(d.blurb)}</p>
-      ${done
-        ? `<div class="mono distro-go">${DI.out} MESSAGE @TNLLABS WITH A FINISHED TRACK AND IT GOES OUT</div>`
-        : `<div class="distro-bar"><div class="distro-fill" style="width:${Math.min(100,(myRep()/d.at)*100)}%"></div></div>
-           <div class="mono dim distro-meta">${myRep()} / ${d.at} REP · ${away} TO GO — EARNED WHEN OTHERS BACK YOUR WORK, NEVER BY POSTING MORE</div>`}
-    </div>`;
-  };
-  return `<div class="scroll">
-  ${screenHead({back:{id:"studioback",label:"Back"},title:"Studio",rawSub:true,sub:guest()
-    ?"A full beat maker in the app — drums, a tuned 808, synths with a scale-locked piano roll. Have a play. Joining lets you save it, export a WAV, or publish it to #beats for someone to write to."
-    :"Make it here — publish straight to #beats."})}
-  <div class="page-head">
-  ${guest()?`<div class="tryline mono">TRY IT — NOTHING SAVES UNTIL YOU JOIN</div>`:""}
-  ${distro()}</div>
-  <div id="studiomount"></div>
-</div>`}
+/* Under the Studio (it covers the screen): what shows for the moment it takes to load, with a way back. */
+function studioHTML(){return `<div class="scroll">${screenHead({back:{id:"studioback",label:"Back"},title:"Studio"})}<div id="studiomount">${skel()}</div></div>`}
 
 /* Renders one piece of work on a profile. Takes the account's KIND so the
    collab credit reads in their language — "Designed with" vs "Made with". */

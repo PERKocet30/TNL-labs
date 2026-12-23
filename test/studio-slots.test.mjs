@@ -5,10 +5,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0, fail = 0;
 const t = (n, ok) => { ok ? pass++ : fail++; console.log("  " + (ok ? "✓" : "✗") + "  " + n); };
 
-/* Pull the real guesser out of studio.js so this can't drift from the code. */
-const st = readFileSync(join(ROOT, "public/studio.js"), "utf8");
-const src = st.slice(st.indexOf("function guessSlot(name) {"), st.indexOf('return "other";\n  }', st.indexOf("function guessSlot(name) {")) + 20);
-const guessSlot = new Function(src + "; return guessSlot;")();
+/* Pull the real guesser out of the Studio so this can't drift from the code. */
+const st = readFileSync(join(ROOT, "public/studio/10-sheets.js"), "utf8"), g0 = st.indexOf("X.guessSlot = ");
+const guessSlot = new Function("return " + st.slice(g0 + 14, st.indexOf('return "other"; }', g0) + 17))();
 
 console.log("\nSORTING A REAL KIT — 40 files, named the way producers name them");
 const cases = [

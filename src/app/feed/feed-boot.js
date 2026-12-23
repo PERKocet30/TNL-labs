@@ -134,17 +134,6 @@ function wireFeed(){
   document.querySelectorAll("[data-decline]").forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;const id=b.dataset.decline;
     try{await api.decline(id);for(const p of [postById(id),POSTOPEN&&String(POSTOPEN.id)===String(id)?POSTOPEN:null])if(p&&p.collaborators)p.collaborators=p.collaborators.filter(c=>!(c.username===myName()&&c.status==="pending"));toast("Passed — they'll know");render()}
     catch(e){b.disabled=false;toast(e.message)}});
-  document.querySelectorAll("[data-remix]").forEach(b=>b.onclick=()=>{
-    if(guest())return needAccount("Join to remix — open their loop in your studio and make it yours.");
-    const id=b.dataset.remix;
-    const p=POSTS.find(x=>String(x.id)===id)||SRPOSTS.find(x=>String(x.id)===id)
-      ||(SEARCHRES&&SEARCHRES.posts.find(x=>String(x.id)===id))
-      ||(PROFILE&&[...PROFILE.posts,...PROFILE.collabs].find(x=>String(x.id)===id));
-    if(!p||!p.beat)return toast("Couldn't load that loop");
-    PROFILE=null;TAB="studio";render();
-    withStudio(()=>setTimeout(()=>{if(TNLStudio.loadRemix)TNLStudio.loadRemix(p.beat,{postId:p.id,username:p.author.username,name:p.beat.name})},120));
-  });
-  document.querySelectorAll("[data-beatplay]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const beat=JSON.parse(b.dataset.beatplay);withStudio(()=>TNLStudio.preview(beat))});
   document.querySelectorAll("[data-zoom]").forEach(el=>el.onclick=()=>{LIGHTBOX=el.dataset.zoom;render()});
   document.querySelectorAll("[data-discard]").forEach(b=>b.onclick=()=>{
     POSTS=POSTS.filter(x=>String(x.id)!==b.dataset.discard);renderRoomFeed()});
@@ -241,7 +230,6 @@ function wireSheet(){
   /* pubtoggle removed in 064 — every page is public. */
 
   // beat playback + opening a piece from the portfolio
-  document.querySelectorAll("[data-beatplay]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const beat=JSON.parse(b.dataset.beatplay);withStudio(()=>TNLStudio.preview(beat))});
   document.querySelectorAll("[data-openpost]").forEach(el=>el.onclick=async(e)=>{
     if(e.target.closest("button,a,video,input,textarea"))return;   // let the card's own controls work
     const id=Number(el.dataset.openpost);
@@ -264,8 +252,6 @@ function wireSheet(){
    you're typing, and jumps your scroll. That's what made image upload fail
    "the first few tries": a poll landing while the picker was open. Paints
    the two badges surgically instead. */
-// Warm the Studio once the page is up, so beat play buttons respond instantly.
-window.addEventListener("load",()=>setTimeout(()=>{if(studioOn())ensureStudio().catch(()=>{})},1500));
 
 async function refreshBadges(){
   if(!ME)return;

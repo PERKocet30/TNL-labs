@@ -13,7 +13,7 @@ const t = (n, ok) => { ok ? pass++ : fail++; console.log("  " + (ok ? "âœ“" : "â
 const { APP } = await import("../src/app/order.mjs"), { SERVER } = await import("../src/server/order.mjs");
 const files = [
   ...APP.filter((f) => /\.(js|html)$/.test(f)).map((f) => "src/app/" + f), ...SERVER.map((f) => "src/server/" + f),
-  "src/mail.js", "public/studio.js",
+  "src/mail.js", ...readdirSync(join(ROOT, "public/studio")).map((f) => "public/studio/" + f),
 ];
 const all = files.map((f) => [f, readFileSync(join(ROOT, f), "utf8")]);
 // Only user-facing text: drop comments so notes for developers can still say anything.

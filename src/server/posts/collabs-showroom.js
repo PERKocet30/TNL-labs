@@ -188,11 +188,14 @@ ${work || `<div class="cap empty">Nothing published yet.</div>`}
 });
 
 /* ================================================================
-   BEAT PROJECTS — the Studio's saved works-in-progress.
+   BEAT PROJECTS — the Studio's songs in progress (v2, 2026-12-23).
+   `base` is the updated_at the Studio opened: if the song has been saved
+   from another device since, this answers 409 and the Studio keeps both
+   rather than writing over the newer one.
 ================================================================ */
 app.get("/api/beats", auth, (req, res) => {
   const rows = db.prepare(
-    `SELECT id, name, updated_at FROM beat_projects WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50`
+    `SELECT id, name, updated_at FROM beat_projects WHERE user_id = ? ORDER BY updated_at DESC LIMIT 300`
   ).all(req.user.id);
   res.json({ projects: rows });
 });
@@ -205,21 +208,23 @@ app.get("/api/beats/:id", auth, (req, res) => {
 });
 
 app.post("/api/beats", auth, verified, (req, res) => {
-  const { id, name, data } = req.body || {};
-  if (!data) return res.status(400).json({ error: "no data" });
+  const { id, name, data, base } = req.body || {};
+  if (!data || typeof data !== "object") return res.status(400).json({ error: "no data" });
   const json = JSON.stringify(data);
-  if (json.length > 400000) return res.status(413).json({ error: "project too large" });
+  if (json.length > 1500000) return res.status(413).json({ error: "project too large" });
   const now = Date.now();
   if (id) {
-    const owned = db.prepare(`SELECT 1 FROM beat_projects WHERE id = ? AND user_id = ?`).get(id, req.user.id);
+    const owned = db.prepare(`SELECT updated_at FROM beat_projects WHERE id = ? AND user_id = ?`).get(Number(id), req.user.id);
     if (!owned) return res.status(404).json({ error: "not found" });
+    if (base && owned.updated_at > Number(base)) return res.status(409).json({ error: "there's a newer version of this song" });
     db.prepare(`UPDATE beat_projects SET name = ?, data = ?, updated_at = ? WHERE id = ?`)
-      .run((name || "untitled").slice(0, 60), json, now, id);
-    return res.json({ id, saved: true });
+      .run(String(name || "untitled").slice(0, 60), json, now, Number(id));
+    return res.json({ id: Number(id), saved: true, updatedAt: now });
   }
+  if (db.prepare(`SELECT COUNT(*) n FROM beat_projects WHERE user_id = ?`).get(req.user.id).n >= 300) return res.status(400).json({ error: "300 songs in progress is the most. Delete some first." });
   const info = db.prepare(`INSERT INTO beat_projects (user_id, name, data, updated_at, created_at) VALUES (?,?,?,?,?)`)
-    .run(req.user.id, (name || "untitled").slice(0, 60), json, now, now);
-  res.json({ id: Number(info.lastInsertRowid), saved: true });
+    .run(req.user.id, String(name || "untitled").slice(0, 60), json, now, now);
+  res.json({ id: Number(info.lastInsertRowid), saved: true, updatedAt: now });
 });
 
 app.delete("/api/beats/:id", auth, (req, res) => {
