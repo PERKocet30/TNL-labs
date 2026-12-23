@@ -1,4 +1,4 @@
-/* LABS admin — Knowledge v1.5, 2026-12-22 (files on an entry: 4-knowledge-files.js). v1.3, 2026-11-14 (Gemini wrote this). v1.2, 2026-11-04 (Echo wrote this). v1.1, 2026-11-04 (more kinds; who wrote it: Claude, Grok, an app). v1.0, 2026-11-04. What LABS knows about itself
+/* LABS admin — Knowledge v1.6, 2026-12-23 (notes between the AIs on top: 4-knowledge-notes.js; the export downloads). v1.5, 2026-12-22 (files on an entry: 4-knowledge-files.js). v1.3, 2026-11-14 (Gemini wrote this). v1.2, 2026-11-04 (Echo wrote this). v1.1, 2026-11-04 (more kinds; who wrote it: Claude, Grok, an app). v1.0, 2026-11-04. What LABS knows about itself
    (server/knowledge): the creed, how LABS talks, settled decisions, the
    glossary, notes, the blueprint sheets. LABS owns the memory; Claude
    only updates it. Everything here can be read, edited and put back the
@@ -7,13 +7,14 @@
 let KNOWKIND = "", KNOWQ = "", KNOWEDIT = null, KNOWHIST = null, KNOWARCH = false;
 LOADERS.knowledge = async () => {
   D.knowledge = await req(`/api/admin/knowledge?kind=${encodeURIComponent(KNOWKIND)}&q=${encodeURIComponent(KNOWQ)}${KNOWARCH ? "&archived=1" : ""}`);
+  await noteLoad();
   D.knowhist = KNOWHIST ? await req(`/api/admin/knowledge/${KNOWHIST}/history`).catch(() => null) : null;
 };
 const knowWhen = (t) => (t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 VIEWS.knowledge = () => {
   const d = D.knowledge;
   const head = pageHead("Knowledge", "What LABS knows about itself — the creed, how it talks, what's decided, the words. Kept here, not in a chat. Any model reads the export.",
-    `<div class="row wrapx" style="gap:6px"><a class="btn ghost sm" href="/api/admin/knowledge/export?format=text" target="_blank" rel="noopener" id="knowtext">Export as text ${I.out}</a><a class="btn ghost sm" href="/api/admin/knowledge/export" target="_blank" rel="noopener">JSON ${I.out}</a><button class="btn sm" id="knownew">Add</button></div>`);
+    `<div class="row wrapx" style="gap:6px"><button class="btn ghost sm" data-knowexport="text">Export as text</button><button class="btn ghost sm" data-knowexport="json">JSON</button><button class="btn sm" id="knownew">Add</button></div>`);
   if (!d) return `${head}${askel()}`;
   const K = d.kinds;
   const chips = `<div class="row wrapx" style="gap:6px;margin:0 0 10px"><button class="btn ghost sm ${!KNOWKIND ? "on" : ""}" data-knowkind="">All</button>${Object.entries(K).map(([k, n]) => `<button class="btn ghost sm ${KNOWKIND === k ? "on" : ""}" data-knowkind="${k}">${n}</button>`).join("")}
@@ -32,17 +33,18 @@ VIEWS.knowledge = () => {
       : `<div class="empty">This is the only version so far.</div>`}</div>`; };
   const groups = Object.entries(K).map(([k, n]) => [k, n, d.entries.filter((e) => e.kind === k)]).filter(([, , es]) => es.length);
   const list = groups.length ? groups.map(([k, n, es]) => `<h2 class="sec">${n} <span class="mono">${es.length}</span></h2><div class="list">${es.map((e) => KNOWEDIT && KNOWEDIT.id === e.id ? form(KNOWEDIT) + (KNOWHIST === e.id ? hist(e) : "")
-    : `<div class="li" style="align-items:flex-start"><div class="b"><b>${esc(e.title)}${e.source === "claude" ? `<span class="tag on">Claude wrote this</span>` : e.source === "grok" ? `<span class="tag on">Grok wrote this</span>` : e.source === "gemini" ? `<span class="tag on">Gemini wrote this</span>` : e.source === "connector" ? `<span class="tag on">an app wrote this</span>` : e.source === "echo" ? `<span class="tag on">Echo wrote this</span>` : ""}${e.archived ? `<span class="tag warn">put away</span>` : ""}</b>
+    : `<div class="li" style="align-items:flex-start"><div class="b"><b>${esc(e.title)}${e.source === "claude" ? `<span class="tag on">Claude wrote this</span>` : e.source === "grok" ? `<span class="tag on">Grok wrote this</span>` : e.source === "gemini" ? `<span class="tag on">Gemini wrote this</span>` : e.source === "muse" ? `<span class="tag on">Muse wrote this</span>` : e.source === "connector" ? `<span class="tag on">an app wrote this</span>` : e.source === "echo" ? `<span class="tag on">Echo wrote this</span>` : ""}${e.archived ? `<span class="tag warn">put away</span>` : ""}</b>
       <span style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)">${esc(e.body)}</span>${kfChips(e.files)}
       <span class="mono">${e.tags ? esc(e.tags) + " · " : ""}${e.updatedBy ? "by @" + esc(e.updatedBy).replace("@LABS", "LABS") + " · " : ""}${knowWhen(e.updatedAt)}</span></div>
       <div class="kn-act"><button class="btn ghost sm" data-knowedit="${e.id}">Edit</button>${e.archived ? "" : `<button class="btn ghost sm" data-kfadd="${e.id}">Attach</button>`}</div></div>`).join("")}</div>`).join("")
     : `<div class="empty">${KNOWQ ? "Nothing matches." : KNOWARCH ? "Nothing put away." : "Nothing here yet — tap Add."}</div>`;
-  return `${head}${chips}${KNOWEDIT && !KNOWEDIT.id ? form(KNOWEDIT) : ""}${list}
-    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude and Grok can add and edit here through the connector (Systems → Connected apps) when you ask them to — each entry says who wrote it, keeps the version before, and is in the admin log. They can't put anything away or delete. Not the raw data — members, posts and orders already live in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
+  return `${head}${notesView()}${chips}${KNOWEDIT && !KNOWEDIT.id ? form(KNOWEDIT) : ""}${list}
+    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude, Grok, Gemini and Muse can add and edit here, open the files and add their own (Systems → Connected apps). Each one says who did it, keeps the version before, and is in the admin log. They can't take a file off, put anything away or delete. Not the raw data — members, posts and orders already live in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
 };
 WIRES.knowledge = () => {
   const d = D.knowledge; if (!d) return;
-  kfWire(document);
+  kfWire(document); notesWire();
+  $$("[data-knowexport]").forEach((b) => b.onclick = () => knowExport(b));
   $$("[data-kfadd]").forEach((b) => b.onclick = () => kfAttach(b));
   const kfMove = async (id, on) => { const words = read(); if (await act(() => req(`/api/admin/knowledge/files/${id}${on ? "/back" : ""}`, { method: on ? "POST" : "DELETE" }), on ? "Put back" : "Taken off")) { await LOADERS.knowledge(); const e = D.knowledge.entries.find((x) => x.id === KNOWEDIT.id); KNOWEDIT = { ...KNOWEDIT, ...words, files: e.files, filesOff: e.filesOff }; paint(); } };   // what's typed in the form stays
   $$("[data-kfoff]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfoff, false));
