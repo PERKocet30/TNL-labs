@@ -42,14 +42,14 @@ async function kfJpg(f) {
   try { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); return b ? new File([b], f.name.replace(/\.hei[cf]$/i, ".jpg"), { type: "image/jpeg" }) : f; }
   catch (e) { return f; } finally { URL.revokeObjectURL(url); }
 }
-/* Pick files for an entry; they go up one at a time and the button says so. With `old`, one file that takes its place. A name already there asks first: two of the same is how they pile up. */
+/* Pick files for an entry; they go up one at a time. With `old`, one file that takes its place. A name already there asks first: two of the same is how they pile up. */
 const kfSend = async (path, f) => { const r = await fetch(`${API}/api/admin/knowledge/${path}?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); };
 function kfAttach(btn, { old = 0, here = [], then = load } = {}) {
   const pick = document.createElement("input"); pick.type = "file"; pick.multiple = !old; pick.id = "kfpick"; pick.hidden = true;
   $("#kfpick")?.remove(); document.body.appendChild(pick);
   pick.onchange = async () => {
     const files = [...pick.files]; pick.remove(); if (!files.length) return;
-    const was = btn.textContent; let ok = 0, swapped = 0, why = ""; btn.disabled = true; btn.textContent = "Sending";
+    let ok = 0, swapped = 0, why = ""; btn.disabled = true; toast("Sending…");
     for (let f of files) {
       if (/\.hei[cf]$/i.test(f.name)) f = await kfJpg(f);
       if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
@@ -59,7 +59,7 @@ function kfAttach(btn, { old = 0, here = [], then = load } = {}) {
         await kfSend(old || twin ? `files/${old || twin.id}/replace` : `${btn.dataset.kfadd}/files`, f); ok++; if (old || twin) swapped++;
       } catch (e) { why = `${f.name}: ${e.message}`; }
     }
-    btn.disabled = false; btn.textContent = was;
+    btn.disabled = false;
     if (why || ok) toast(why || (swapped === ok ? (ok === 1 ? "Replaced" : `${ok} files replaced`) : ok === 1 ? "File added" : `${ok} files added`)); if (ok) then();
   };
   pick.click();

@@ -2838,6 +2838,33 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.locator("#needsx").tap(); ok(await p.locator(".eh-side").count() === 0 && await p.locator("#ehdraft").isVisible(), "closing Needs you didn't go back to the conversation");
     await p.unroute("**/api/echo");
   });
+  // 2026-12-23 "there's certain buttons and features I think need to be fixed", "study the usefulness of buttons"
+  await step(d, "admin walk-through on a phone: Search at the top right, New conversation only inside one, Needs you readable, Stop and Try again, ⋯ on an entry", async () => {
+    let turns = [{ id: 921, asked: "Who's stuck?", label: "", files: [], proposals: [], kind: "brain", text: "Two sellers.", tools: [], model: "Opus 5.5", createdAt: Date.now() }], asks = [], free = null;
+    await p.route("**/api/echo", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { name: "Echo", brain: true, model: "claude-opus-5-5", models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5", short: "Opus 5.5", line: "" }],
+      sub: "", hello: "Hi", preview: false, topics: [], starters: [], briefToday: true, turns } }) : r.continue()));
+    await p.route("**/api/echo/reset", (r) => { turns = []; r.fulfill({ json: { ok: true, putAway: 1 } }); });
+    await p.route("**/api/echo/ask", async (r) => { asks.push(r.request().postDataJSON().q); await new Promise((x) => { free = x; }); r.fulfill({ json: { turn: { id: 930 + asks.length, asked: asks.at(-1), label: "", files: [], proposals: [], kind: "brain", text: "Stopped.", failed: true, tools: [], createdAt: Date.now() } } }); });
+    await p.route("**/api/echo/stop", (r) => { free(); r.fulfill({ json: { ok: true, stopped: 1 } }); });
+    await settledGoto(p, B + "/admin");
+    await fast(p, 8000, () => p.locator(".eh-text", { hasText: "Two sellers" }).waitFor(), "the conversation");
+    await p.locator("#needsb").tap(); await p.locator(".eh-side").waitFor();
+    ok(await p.evaluate(() => { const c = getComputedStyle(document.querySelector(".eh-side")).backgroundColor; return !/rgba|\/|transparent/.test(c); }), "Needs you lets the conversation show through its words");
+    await p.locator("#needsx").tap();
+    await p.locator("[data-ehagain]").tap(); await fast(p, 2000, () => p.locator("#ehstop").waitFor(), "Stop while Echo answers");
+    await p.locator("#ehstop").tap(); await fast(p, 3000, () => p.locator(".eh-text", { hasText: "Stopped." }).waitFor(), "the answer stopping");
+    ok(asks.join() === "Who's stuck?" && await p.locator("#ehstop").count() === 0 && await p.locator("[data-ehagain]").count() === 1, "Try again didn't ask the same thing, or Stop stayed");
+    await p.locator("#ehdraft").fill("half a thought"); await p.locator(".top [data-ehnew]").tap(); await p.locator(".eh-hello").waitFor();
+    ok(await p.locator("#ehdraft").inputValue() === "half a thought", "New conversation threw away what was typed");
+    ok(!(await p.locator(".top [data-ehnew]").isVisible()), "New conversation shows where there's nothing to leave");
+    await p.evaluate(() => go("knowledge")); await p.locator("[data-knm]").first().waitFor();
+    ok(await p.locator(".top [data-ehnew]").count() === 0 && await p.evaluate(() => document.querySelector("#toptitle").classList.contains("off")), "a page still has New conversation, or says its name twice");
+    await p.locator(".top [data-gopen]").tap(); await p.locator("#gq").waitFor(); await p.locator("#gx").tap();
+    await p.locator("[data-knm]").first().tap(); await p.locator(".shm button", { hasText: "Edit" }).tap(); await p.locator("#kf-title").waitFor(); await p.locator("#kf-x").tap();
+    const small = await p.evaluate(() => [...document.querySelectorAll("#main .btn,#main .pill,#main .ib")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 37; }).length);
+    ok(small === 0, small + " buttons are too small for a thumb");
+    for (const u of ["", "/reset", "/ask", "/stop"]) await p.unroute("**/api/echo" + u);
+  });
   // 2026-12-23 "function more like Claude": New conversation opens on a greeting, and Recents brings an old conversation back
   await step(d, "Echo on a phone: New conversation opens on a greeting; Recents opens the old one again; what you type swaps Talk for Send", async () => {
     const turn = (id, asked, text) => ({ id, asked, label: "", files: [], proposals: [], kind: "brain", text, tools: ["overview"], model: "Opus 5.5", createdAt: Date.now() });

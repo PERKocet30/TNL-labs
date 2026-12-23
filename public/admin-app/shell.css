@@ -1,4 +1,4 @@
-/* LABS admin — the shell v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
+/* LABS admin — the shell v1.3, 2026-12-23 (the walk-through: thumb-sized buttons on a phone, tiles that fill their row — the end). v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
    bar, search, small menus, and the calmer page underneath (quiet tabs and buttons, one hairline, more air). Loaded after
    ui.css, so what it says about a shared piece wins. Every colour is a palette variable (/palette.css). */
 :root{--ground:color-mix(in srgb,var(--el) 50%,var(--bg))}
@@ -76,11 +76,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 /* cards stacked in a column keep apart; a card's own chart tabs aren't links */
 :is(.two,.split)>div>.rc+.rc,#main :not(.two,.split,.grid)>:is(.grid,.rc)+.rc,#main>:is(.grid,.rc)+.rc{margin-top:12px}.rc h3 .pill{text-decoration:none}
 /* Settings, as in Claude: its tabs down the left */
-@media(min-width:1024px){#main:has(>.systab){display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:36px;align-items:start}#main:has(>.systab)>.pg-hd{grid-column:1/-1}#main:has(>.systab)>.utabs{flex-direction:column;position:sticky;top:24px;margin:0}#main:has(>.systab)>.utabs button{text-align:left}
+@media(min-width:1024px){#main:has(>.utabs):has(>.systab){display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:36px;align-items:start}#main:has(>.utabs):has(>.systab)>.pg-hd{grid-column:1/-1}#main:has(>.utabs):has(>.systab)>.utabs{flex-direction:column;position:sticky;top:24px;margin:0}#main:has(>.utabs):has(>.systab)>.utabs button{text-align:left}
   #main>.systab .split{grid-template-columns:minmax(0,1fr)}#main>.systab>.split>div:first-child>h2.sec:first-child,#main>.systab>h2.sec:first-child{margin-top:0}}
 
 /* Glass (2026-12-23, "I like the semi transparent interface, incorporate that into LABS"): what floats over the page — the top
-   bar's buttons, the composer, menus, search, the phone's sidebar and Needs you — lets the page through, frosted. One recipe, in src/palette.js (the app's too):
+   bar's buttons, the composer, menus, search, the phone's sidebar — lets the page through, frosted. One recipe, in src/palette.js (the app's too):
    --glass (a control), --glass2 (something with words on it, thicker so they read), --frost, --rim. Someone who asks their
    device for less transparency gets it solid. A glass thing never sits inside another: the inner one would frost nothing. */
 .top>.sib,.top-r>.sib,.eh-needs,.eh-down,.eh-box,.pal .gsrch,.shm,.modal .box{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim)}
@@ -96,3 +96,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .shm button:hover,.shm button:focus,.gres .li:hover,.gres .li.at,.gall:hover,.gall.at{background:color-mix(in srgb,var(--tx) 9%,transparent)}
 @media(max-width:1023px){.side.open{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-right:1px solid var(--rim);border-radius:0 24px 24px 0}.side-x{background:var(--shade)}}
 @media(max-width:700px){.eh-needs{padding:0 12px}}
+
+/* The walk-through (2026-12-23, "there's certain buttons and features I think need to be fixed") */
+.top-r>.sib[hidden]{display:none}
+#toptitle{transition:opacity var(--mv-fast,.14s)}#toptitle.off{opacity:0}
+/* tiles fill their row: no grey hole, no tile on its own under the others */
+.stats:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.systab>.grid+:is(.split,.two,.rc){margin-top:12px}
+@media(max-width:759px){.grid.g2>.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:760px){.stats:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}.grid.g4:has(>.kpi:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}}
+#knowq{flex:1;min-width:160px}@media(min-width:1024px){#knowq{flex:0 1 240px;margin-left:auto}}
+/* on a phone every button is big enough for a thumb; a switch keeps its size and takes a tap round it */
+@media(max-width:1023px){.btn,.pill,.csvb,.ib,.seg button,.utabs button,.chip.tg{min-height:38px}.seg button{padding-left:14px;padding-right:14px}.ib{min-width:38px}.sw::before{content:"";position:absolute;inset:-10px}
+  .eh-side-h{height:60px}.eh-side-h .sib{width:44px;height:44px;margin-right:-6px;color:var(--tx)}.eh-copy{min-width:38px;min-height:38px}}

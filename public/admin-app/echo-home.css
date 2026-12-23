@@ -1,4 +1,4 @@
-/* LABS admin — Echo Home v2.1, 2026-12-23 (the conversation runs the full height of the screen, under the glass top bar and the glass composer — shell.css; --foot is the composer's height, ehFit). v2.0, 2026-12-23 (admin-app/2-echo-home.js). Laid out like Claude: the conversation is an open column
+/* LABS admin — Echo Home v2.2, 2026-12-23 (Needs you is solid on a phone). v2.1, 2026-12-23 (the conversation runs the full height of the screen, under the glass top bar and the glass composer — shell.css; --foot is the composer's height, ehFit). v2.0, 2026-12-23 (admin-app/2-echo-home.js). Laid out like Claude: the conversation is an open column
    down the middle of the page, no box; your words in a quiet bubble, Echo's answer as text; a floating composer; a new
    conversation opens on a greeting; Needs you is a panel on the right. v1.3, 2026-11-04 (Talk). v1.2 (the conversation scrolls
    in its own box, with a ↓ to the latest). Every colour is a palette variable (/palette.css). */
@@ -67,11 +67,11 @@
 .eh-qf img{width:120px;height:120px;object-fit:cover;border-radius:var(--rad-m,12px);display:block}
 .eh-pdf{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:var(--rad-m,12px);background:var(--card);border:1px solid var(--line);font-size:12.5px;text-decoration:none;max-width:200px}
 .eh-pdf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Needs you, the panel on the right (over the page on a phone) */
+/* Needs you, the panel on the right (a whole screen on a phone, so solid: glass is for what floats, and words over words can't be read) */
 .eh-side{width:380px;flex-shrink:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);padding:var(--bar) 16px 20px}
 .eh-side-h{display:flex;align-items:center;justify-content:space-between;height:48px;font-size:14px}.eh-side-h b{font-weight:600}
 .eh-side .rc{border:0;background:none;margin:0 -16px 12px;border-radius:0}.eh-side .rc>header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
-@media(max-width:1023px){.eh-side{position:fixed;inset:0;z-index:30;width:auto;border:0;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom))}}
+@media(max-width:1023px){.eh-side{position:fixed;inset:0;z-index:30;width:auto;border:0;background:var(--bg);padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom))}}
 @media(min-width:1024px) and (max-width:1240px){.eh-side{width:320px}}
 .mkt-tabs{margin:0 0 10px}
 /* Talk (2-echo-voice.js, 2026-11-04): the full screen voice conversation */
