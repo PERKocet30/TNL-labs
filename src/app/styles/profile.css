@@ -53,10 +53,10 @@ textarea.in{resize:vertical;line-height:1.5}
 .attach-x:hover{color:#F87171}
 .post-img{width:100%;max-height:520px;object-fit:contain;border-radius:0;margin-top:8px;border:1px solid var(--line);cursor:zoom-in;display:block;background:var(--el)}
 .work-img{width:100%;max-height:180px;object-fit:cover;border-radius:0;display:block}
-.enter{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center}
+.enter{position:fixed;inset:0;z-index:400;background:#FFFFFF;display:flex;align-items:center;justify-content:center}
 .enter-c{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 24px;text-align:center}
-.enter-m{height:40px;width:auto;filter:invert(1)}[data-theme="dark"] .enter-m{filter:none}
-.enter-b{background:var(--accent-fill);color:var(--on-accent);box-shadow:var(--lift);border:0;border-radius:999px;padding:15px 32px;font-weight:700;font-size:15px;letter-spacing:0;cursor:pointer}
+.enter-m{height:40px;width:auto;filter:invert(1)}
+.enter-b{background:var(--accent-fill,#98FC68);color:var(--on-accent,#152C09);border:0;border-radius:999px;padding:15px 32px;font-weight:700;font-size:15px;letter-spacing:0;cursor:pointer}
 .enter-b:active{transform:scale(.97)}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .lightbox img{max-width:100%;max-height:100%;object-fit:contain}

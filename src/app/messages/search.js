@@ -60,7 +60,6 @@ function searchPanelHTML(){return `<div class="sheet" id="sbg"><div class="sheet
    written — door.js reads it to pour the vial slowly once, then snap. */
 function enterHTML(){
   return `<div class="enter quick" id="enterOv">
-    <div class="enter-art" aria-hidden="true"></div><div class="enter-fr"></div>
     <div class="enter-c" id="enterC">
       <img class="enter-m" src="/labs-wordmark.png" alt="LABS">
       <button class="enter-b" id="enterBtn">Enter the lab</button>
@@ -68,30 +67,14 @@ function enterHTML(){
   </div>`;
 }
 
-/* What lights the door: the newest pictures in the Showroom, edge to edge behind the glass (2026-12-23). The small copies,
-   which the feed asks for anyway; none with Data saver on, and until they're here the glass is over the Showroom itself.
-   srPaint() calls it when the work arrives. */
-function doorLight(){
-  const box=$("#enterOv .enter-art");if(!box||box.firstChild||liteOn())return;
-  const pics=SRPOSTS.map(p=>pxImgs(p)[0]).filter(Boolean).map(im=>im.sm||im.thumb||im.url),n=isWide()?8:6;
-  if(pics.length<3)return;
-  for(let i=0;i<n;i++){const im=new Image();im.alt="";im.decoding="async";im.onload=()=>im.classList.add("lit");im.src=pics[i%pics.length];box.appendChild(im)}
-}
 function wireEnter(){
   if(!ENTER)return;
   const ov=$("#enterOv"); if(!ov)return;
-  doorLight();
   let gone=false;
   const done=()=>{
     if(gone)return; gone=true;
     try{ localStorage.setItem("tnl-intro-seen","1"); sessionStorage.setItem("tnl-in","1") }catch(e){}
-    /* the frost melts off the work behind it: a copy of the door fades over the screen that's already there and in use */
-    const out=ov.cloneNode(true);
     ENTER=false; render();
-    if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-    out.removeAttribute("id");out.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
-    out.classList.add("enter-out");out.setAttribute("aria-hidden","true");out.inert=true;
-    document.body.appendChild(out);setTimeout(()=>out.remove(),600);
   };
   /* Synchronous inside the gesture. An await here and iOS stops counting
      this as a tap, which is the whole reason the door exists. */

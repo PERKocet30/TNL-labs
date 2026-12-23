@@ -1,4 +1,4 @@
-/* ── MOTION v1.6 · 2026-12-23 (the door's frost melts away); v1.5 · 2026-12-23 (an arrival lets go when it ends — backwards, not both — so glass inside it keeps its frost); v1.4 · 2026-11-05 (the Labs: lab cards, a lab's head · tabs · body and its work rise in turn); v1.3 · 2026-11-05 (ARRIVE · ANSWER · LAND: the sign-up's motion, made the app's; sign-up block at the end); v1.1 · 2026-10-14 (unused selectors out); v1.0 · 2026-09-30 (app/nav/motion.js) ────────────────────────
+/* ── MOTION v1.5 · 2026-12-23 (an arrival lets go when it ends — backwards, not both — so glass inside it keeps its frost); v1.4 · 2026-11-05 (the Labs: lab cards, a lab's head · tabs · body and its work rise in turn); v1.3 · 2026-11-05 (ARRIVE · ANSWER · LAND: the sign-up's motion, made the app's; sign-up block at the end); v1.1 · 2026-10-14 (unused selectors out); v1.0 · 2026-09-30 (app/nav/motion.js) ────────────────────────
    Transform and opacity only — nothing here moves the layout. One curve
    for everything that arrives (fast out, soft landing), short durations,
    and none of it when the phone asks for reduced motion. */
@@ -88,8 +88,6 @@ button,a,[role=button],.lx,.trk,.sr-card,.chip{-webkit-tap-highlight-color:trans
 :root{--mv-fast:.14s;--mv-base:.28s;--mv-slow:.42s;--mv-step:.05s}
 @keyframes mvRise{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
 @keyframes mvPopIn{0%{transform:scale(1)}40%{transform:scale(1.1)}70%{transform:scale(.97)}100%{transform:scale(1)}}
-@keyframes mvMelt{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.03)}}
-.enter-out{pointer-events:none;animation:mvMelt var(--mv-slow) var(--mv-ease) forwards}   /* the door, after the tap (app/messages/search) */
 @keyframes mvBump{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes mvFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:no-preference){

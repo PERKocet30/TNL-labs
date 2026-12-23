@@ -157,16 +157,13 @@ console.log("\nNEW MEMBER · PHONE");
 {
   const d = await device("phone-new", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const p = d.page;
-  await step(d, "the door is glass, lit by the newest work — black mark by day, white by night — then opens into the Showroom", async () => {
+  await step(d, "the door is white with the black mark, then opens into the Showroom", async () => {
     await settledGoto(p, B + "/");
     await p.waitForSelector("#enterOv .enter-m", { timeout: 8000 });
-    const door = await p.evaluate(() => { const r = document.documentElement, was = r.dataset.theme, m = document.querySelector("#enterOv .enter-m"), o = getComputedStyle(document.querySelector("#enterOv .enter-fr"));
-      r.dataset.theme = "light"; const day = getComputedStyle(m).filter; r.dataset.theme = "dark"; const night = getComputedStyle(m).filter; r.dataset.theme = was || "light";
-      return { frost: o.backdropFilter, bg: o.backgroundColor, day, night }; });
-    ok(/blur/.test(door.frost) && /\/ 0\.\d/.test(door.bg) && door.day === "invert(1)" && door.night === "none", "door: " + JSON.stringify(door));
-    await p.waitForFunction(() => document.querySelectorAll("#enterOv .enter-art img.lit").length === 6, null, { timeout: 5000 });
+    const door = await p.evaluate(() => ({ bg: getComputedStyle(document.querySelector("#enterOv")).backgroundColor,
+      mark: getComputedStyle(document.querySelector("#enterOv .enter-m")).filter }));
+    ok(door.bg === "rgb(255, 255, 255)" && door.mark === "invert(1)", "door: " + JSON.stringify(door));
     await throughDoor(p);
-    await p.waitForFunction(() => !document.querySelector(".enter-out"), null, { timeout: 3000 });   // the melting copy takes itself away
     await fast(p, 4000, () => p.waitForSelector("#sr-grid .sr-card"), "Showroom cards");
   });
   await step(d, "night mode: the moon switches to night, the sun back to day, and it sticks", async () => {

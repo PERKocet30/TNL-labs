@@ -1,4 +1,4 @@
-/* GLASS v1.2 — 2026-12-23 (the door is glass). v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
+/* GLASS v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
    What FLOATS over a screen is glass: the page shows through it, frosted. What IS the page stays solid.
    One recipe, in src/palette.js, for the app and the admin:
      --glass   a control (a round button, the tab bar)
@@ -14,13 +14,6 @@
 .gal-nav,.c-jump{background:var(--glass)}
 .nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{background:var(--glass2)}
 .c-jump,.nowbar{box-shadow:var(--lift)}
-
-/* the door: the whole screen is one sheet of glass, lit by the newest work in the Showroom (doorLight, app/messages/search); the tap clears it */
-.enter-art,.enter-fr{position:absolute;inset:0}
-.enter-art{display:grid;grid-template:repeat(3,1fr)/repeat(2,1fr);overflow:hidden}
-.enter-art img{width:100%;height:100%;min-height:0;object-fit:cover;display:block;opacity:0;transition:opacity var(--mv-slow) var(--mv-ease)}.enter-art img.lit{opacity:1}
-@media(min-width:1024px){.enter-art{grid-template:repeat(2,1fr)/repeat(4,1fr)}}
-.enter-fr{background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 
 /* sheets from the bottom: round at the top, and a lighter shade behind so the page is there to see through */
 .pick,.c-mbg,.cs-bg,.ui-ov.ui-alertov{background:var(--shade)}
