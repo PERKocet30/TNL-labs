@@ -91,6 +91,7 @@ function srPaint(){
     :`<div class="empty">No work posted yet.<br><br>Be the first — post a piece and it lands here.</div>`;
   vRestore(g,vk);
   wireFeed();
+  if(ENTER&&window.doorLight)doorLight();   // door.js
 }
 function srMerge(fresh){
   const by=new Map(fresh.map(p=>[p.id,p]));

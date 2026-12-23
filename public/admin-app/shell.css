@@ -1,4 +1,4 @@
-/* LABS admin — the shell v1.4, 2026-12-23 (buttons are clearer glass). v1.3, 2026-12-23 (the walk-through: thumb-sized buttons on a phone, tiles that fill their row — the end). v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
+/* LABS admin — the shell v1.5, 2026-12-23 (small menus, pop-up words and drawers are glass). v1.4, 2026-12-23 (buttons are clearer glass). v1.3, 2026-12-23 (the walk-through: thumb-sized buttons on a phone, tiles that fill their row — the end). v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
    bar, search, small menus, and the calmer page underneath (quiet tabs and buttons, one hairline, more air). Loaded after
    ui.css, so what it says about a shared piece wins. Every colour is a palette variable (/palette.css). */
 :root{--ground:color-mix(in srgb,var(--el) 50%,var(--bg))}
@@ -88,7 +88,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .eh-box,.pal .gsrch,.shm,.modal .box,[data-theme="dark"] :is(.eh-box,.shm,.pal .gsrch){background:var(--glass2)}
 /* the top bar: no bar, only its buttons; the page blurs away behind them */
 .top{background:none;gap:8px;min-height:60px;pointer-events:none}.top>*,.top-r>*{pointer-events:auto}
-.top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 10%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
+.top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 88%,transparent) 40%,transparent);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
+/* a small menu, a word that pops up, a drawer on a computer (a member's record is a page: solid, only its bar is glass) */
+:is(.menu-b,.toast,.rec-bar){color:var(--tx);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}:is(.menu-b,.toast){border:1px solid var(--rim);box-shadow:var(--lift)}
+.scrim,.modal,.pal{background:var(--shade)}
+@media(min-width:1024px){.drawer:not(.rec){background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-left:1px solid var(--rim);border-radius:24px 0 0 24px}}
 .top-r{gap:8px}.top>.sib,.top-r>.sib{width:44px;height:44px;border-radius:50%;color:var(--tx)}
 .eh-needs{height:44px;border-radius:999px;padding:0 14px;color:var(--tx)}
 :is(.top>.sib,.top-r>.sib,.eh-needs,.eh-down):hover,.eh-needs.on{background:color-mix(in srgb,var(--tx) 10%,var(--glass))}
