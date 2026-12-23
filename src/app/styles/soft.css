@@ -67,11 +67,11 @@
 .bcard .bname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bcard>.mono{height:28px;line-height:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .brow{scrollbar-width:none}.brow::-webkit-scrollbar{display:none}
-.bcard{width:120px;padding:14px 10px 12px;background:var(--card)}
-.bcard .av{width:56px;height:56px;font-size:16px;margin:4px auto 10px}
+.bcard{width:92px;padding:6px 2px 4px;border:0;background:none}   /* a person, not a box (2026-12-23) */
+.bcard .av{width:60px;height:60px;font-size:16px;margin:6px auto 12px}
 
 /* the member's colour around their picture — a gap, then the ring */
 .av.ring{border-color:transparent;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ring)}
-.bcard .av.ring{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ring)}
+.bcard .av.ring{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ring)}
 .av.xs.ring,.pc-chip .av.ring,.c-gav .av.ring{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--ring)}
 .pav{border:0;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ring,var(--accent-fill))}   /* the profile owner's colour, not the viewer's */

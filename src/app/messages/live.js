@@ -69,7 +69,7 @@ function onChatEvent(d){
     if(!isMine(m)&&document.visibilityState==="visible")capi.read(CHAT.id).catch(()=>{});
     return;
   }
-  if(!isMine(m)){if(DMOPENPANEL&&!CHAT)loadInbox();else refreshBadges()}
+  if(!isMine(m)){if((DMOPENPANEL&&!CHAT)||isWide())loadInbox();else refreshBadges()}
 }
 function onChatUpdate(d){
   if(!CHAT||CHAT.id!==d.chatId||!CHAT.messages)return;

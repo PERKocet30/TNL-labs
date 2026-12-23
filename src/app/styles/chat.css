@@ -1,4 +1,5 @@
-/* v2026-10-20: the inbox head, search and tabs are the kit's (app/styles/kit.css).
+/* v2026-12-23: a conversation reads like Claude's — yours in a soft bubble, theirs as plain words; one reading column on a computer.
+   v2026-10-20: the inbox head, search and tabs are the kit's (app/styles/kit.css).
    ================================================================
    MESSAGES v2.0 — 2026-09-29. Inbox, chat, hold menu, sheets, and the
    lab-room chat pieces. Own bubbles are inverted like the primary
@@ -15,10 +16,10 @@ body.chat-on{overflow:hidden}
 .cx-ib:active{background:var(--el)}
 .c-jump b{background:var(--accent-fill);color:var(--on-accent);border-radius:999px;font-size:11px;min-width:18px;padding:1px 5px;text-align:center}
 .cx-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 20px}
-.cx-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;border:0;color:var(--tx);text-align:left;cursor:pointer}
+.cx-row{display:flex;align-items:center;gap:12px;width:calc(100% - 16px);margin:0 8px;padding:9px 8px;background:none;border:0;border-radius:var(--rad-m);color:var(--tx);text-align:left;cursor:pointer}
 .cx-row:active{background:var(--el)}
 .cx-av{position:relative;flex-shrink:0;display:flex}
-.cx-row .cx-av .av,.cx-row .c-gav{width:52px;height:52px;font-size:15px}
+.cx-row .cx-av .av,.cx-row .c-gav{width:46px;height:46px;font-size:14px}
 .cx-on{position:absolute;right:0;bottom:1px;width:13px;height:13px;border-radius:50%;background:var(--accent-fill);border:2.5px solid var(--bg)}
 .cx-rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cx-rb b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48,7 +49,7 @@ body.chat-on{overflow:hidden}
 .cx-who .mono{font-size:11px;color:var(--dim)}
 .cx-who .av{width:34px;height:34px}.cx-who .c-gav{width:36px;height:36px}
 .cx-feed>:first-child{margin-top:auto}
-.cx-feed{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 12px 6px;display:flex;flex-direction:column}
+.cx-feed{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 16px 6px;display:flex;flex-direction:column}
 .cx-hello{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 0 18px;text-align:center}
 .cx-hello b{font-size:17px;margin-top:6px}.cx-hello .mono{color:var(--dim);font-size:12px;margin-bottom:10px}
 .c-more{min-height:24px;text-align:center;color:var(--dim);font-size:12px}
@@ -56,24 +57,23 @@ body.chat-on{overflow:hidden}
 .c-day span{font-family:var(--mono,inherit);font-size:11px;color:var(--dim)}
 .c-sys{text-align:center;color:var(--dim);font-size:12px;padding:6px 24px;line-height:1.4}
 .c-m{display:flex;align-items:flex-end;gap:8px;margin-top:2px;transition:transform .12s}
-.c-m.first{margin-top:8px}.c-m.me{justify-content:flex-end}
+.c-m.first{margin-top:14px}.c-m.me{justify-content:flex-end}
 .c-mav{width:22px;flex-shrink:0;display:flex}
 .c-col{display:flex;flex-direction:column;max-width:78%;min-width:0}
 .c-m.me .c-col{align-items:flex-end}.c-m.them .c-col{align-items:flex-start}
-.c-who{font-size:11.5px;color:var(--dim);margin:0 12px 3px}
+.c-who{font-size:12.5px;font-weight:700;color:var(--tx);margin:0 0 1px}
 .c-bw{display:flex;flex-direction:column;gap:4px;align-items:inherit;max-width:100%}
 .c-b{padding:9px 13px;border-radius:20px;font-size:15px;line-height:1.38;word-break:break-word;white-space:pre-wrap;max-width:100%}
-.c-m.them .c-b{background:var(--el);color:var(--tx)}
-.c-m.me .c-b{background:var(--tx);color:var(--bg)}
+.c-m.them .c-b{padding:3px 0;color:var(--tx)}
+.c-m.me .c-b{background:color-mix(in srgb,var(--tx) 9%,transparent);color:var(--tx)}
 .c-m.me:not(.first) .c-b{border-top-right-radius:6px}.c-m.me:not(.last) .c-b{border-bottom-right-radius:6px}
-.c-m.them:not(.first) .c-b{border-top-left-radius:6px}.c-m.them:not(.last) .c-b{border-bottom-left-radius:6px}
 .c-b .lnk,.c-b .mention{color:inherit;text-decoration:underline;font-weight:600}
 .c-img{display:block;width:240px;max-width:100%;max-height:340px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;background:var(--el)}
 .c-vid{display:block;width:240px;max-width:100%;max-height:380px;background:#000;border:1px solid var(--line)}
 .c-vn{display:flex;align-items:center;gap:10px;width:228px;max-width:100%;padding:7px 14px 7px 7px;border-radius:999px}
-.c-m.them .c-vn{background:var(--el);color:var(--tx)}.c-m.me .c-vn{background:var(--tx);color:var(--bg)}
+.c-m.them .c-vn{background:var(--el);color:var(--tx)}.c-m.me .c-vn{background:var(--el);color:var(--tx)}
 .c-vnp{color:inherit;width:32px;height:32px;flex-shrink:0;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:currentColor}
-.c-vnp svg{color:var(--bg)}.c-m.me .c-vnp svg{color:var(--tx)}
+.c-vnp svg{color:var(--bg)}
 .c-vnw{flex:1;height:26px;display:flex;align-items:center;gap:2px}
 .c-vnw i{flex:1;min-height:3px;background:currentColor;opacity:.35}
 .c-vnw i.p{opacity:1}
@@ -199,7 +199,7 @@ textarea.c-in{resize:none;min-height:42px;max-height:120px;line-height:1.35;font
    on the left and the conversation on the right. Searching your chats; the button shows where you are. */
 .cx{background:var(--bg)}
 .cx-row[hidden]{display:none}
-#dmBtn.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.top #dmBtn.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .cx-none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:32px}
 .cx-none-ic{width:88px;height:88px;border-radius:50%;border:2px solid var(--tx);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 .cx-none-ic svg{width:40px;height:40px}

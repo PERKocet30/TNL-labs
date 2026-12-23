@@ -8,22 +8,15 @@ const R = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const w = R("src/app/compose/composer-walk.js"), src = w, comp = R("src/app/compose/composer.js"), back = R("src/app/nav/back.js"),
   mo = R("src/app/nav/motion.js"), q = R("src/app/compose/queue.js"), order = R("src/app/order.mjs"), css = R("src/app/styles/compose.css");
 
-console.log("\nTHE STEPS");
-t("two screens (2026-11-15): your work → a line and Post", /const PCW_STEPS=\["media","details"\]/.test(w));
-t("the lab & #tags are a side screen off the second (+ Add a lab), with Done back — not a step", comp.includes('if(!c.edit)return pcwGo(c,"place");') && w.includes('<button class="gx-btn" id="pcwnext">Done</button>') && /if\(pcwStep\(c\)==="place"\)\{pcwGo\(c,"details"\);return true\}/.test(w));
-t("people, music, products, location wait under Add more — open by itself when one is set", comp.includes('id="pcmore"') && /const more=c\.edit\|\|c\.more\|\|c\.collabs\.length\|\|c\.track/.test(comp) && comp.includes('<div class="pc-opts"${more?"":" hidden"}>'));
-t("a big Post at the bottom of the second screen, the same Post as the bar's", comp.includes('id="pcpost"') && comp.includes("if(go2)go2.onclick=()=>go&&go.onclick();"));
+console.log("\nONE SCREEN");
+t("a new post is one screen (2026-12-23); the lab & #tags are its one side screen, Done back", /const PCW_STEPS=\["compose","place"\]/.test(w) && comp.includes('if(!c.edit)return pcwGo(c,"place");') && w.includes('<button class="gx-btn" id="pcwnext">Done</button>'));
+t("nothing to step through: no Next, no 1 / 2, no progress bar", !/pcwwords|sw-prog|>Next</.test(w) && !comp.includes("pcwwords"));
 t("loaded right after the composer", order.indexOf('"compose/composer.js"') < order.indexOf('"compose/composer-walk.js"'));
-t("steps 1–2 take over a new post; Edit info keeps its one page", comp.includes('if(!c.edit&&pcwStep(c)!=="details")return pcwHTML(c,media);') && /pcwStep=c=>c&&!c\.edit/.test(w));
-t("the head: Cancel on the first step, Back after; N / 3; Post only on the last", /i\?\{id:"pcwback",back:true\}:\{id:"pccancel",label:"Cancel"\}/.test(w) && /last\?\{id:"pcgo",label:c\.busy\?"Posting…":"Post"/.test(w) && /\$\{i\+1\} \/ \$\{PCW_STEPS\.length\}/.test(w));
-t("a progress bar, the listing walkthrough's", /sw-prog pcw-prog/.test(w));
-t("Next sits at the bottom, a big button; off on step 1 until there's work", /<button class="gx-btn" id="pcwnext" \$\{has\?"":"disabled"\}>Next<\/button>/.test(w));
-t("no picture? words or a song skip ahead", w.includes('id="pcwwords">No picture — just words or a song') && w.includes('if(wd)wd.onclick=()=>pcwGo(c,"details")'));
-t("the phone's back goes a step back", back.includes("else if(PCOMPOSE&&pcwBack()){navRearm(d);return}") && /function pcwBack\(\)/.test(w));
-t("each step is a screen: Next moves forward, Back back (motion)", mo.includes('return "compose:"+pcwStep(PCOMPOSE)') && mo.includes("2+Math.max(0,PCW_STEPS.indexOf(pcwStep(PCOMPOSE)))"));
-t("a restored draft opens on its details", q.includes('draftId:it.d.id,idx:0,step:"details"'));
-t("step 3 on a phone shows the work as a thumbnail beside the caption", comp.includes('<div class="pc-cap">${pceThumb(c)}') && /@media\(max-width:1023px\)\{\.pc-det \.pc-media\{display:none\}\}/.test(css));
-t("…except while tagging people on it", comp.includes('" pcw-details"+(c.tagMode?"":" pc-det")'));
+t("Edit post is the same page and never opens the side screen", /pcwStep=c=>c&&!c\.edit&&c\.step==="place"/.test(w) && w.includes('c.edit?"Edit post":"New post"'));
+t("the head: Cancel · New post · your drafts while it's empty; Back on the side screen", /formHead\(\{id:"pcwback",back:true\}/.test(w) && /formHead\(\{id:"pccancel",label:"Cancel"\}/.test(w) && w.includes("pdRowHTML(c)"));
+t("the phone's back goes from the lab & #tags to the post", back.includes("else if(PCOMPOSE&&pcwBack()){navRearm(d);return}") && /function pcwBack\(\)/.test(w));
+t("the side screen moves in and back out (motion)", mo.includes('return "compose:"+pcwStep(PCOMPOSE)') && mo.includes("2+Math.max(0,PCW_STEPS.indexOf(pcwStep(PCOMPOSE)))"));
+t("a restored draft opens on the post", q.includes('draftId:it.d.id,idx:0,step:"compose"'));
 
 console.log("\nWHERE IT BELONGS");
 t("one tap picks its lab — your labs first, each with what it's for; tap again takes it out", /labsOrdered\(\)\.map/.test(w) && /LAB_ID\[l\.id\]\|\|\{\}\)\.for/.test(w) && /if\(pcwLabId\(c\)===l\.id\)c\.ch=null/.test(w) && /const h=labHome\(l\);c\.ch=\{id:h\.id,label:l\.name,lab:l\.name\}/.test(w));

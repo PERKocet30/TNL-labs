@@ -1,0 +1,64 @@
+/* ── MARKET · v3.0 — 2026-12-23 (app/market/browse.js): one search box, one row of categories, calm cards ── */
+.shop-head{padding:14px 16px 0}
+.shop-head .mk-tabs{margin:4px 0 14px}
+.shop-search{display:flex;align-items:center;gap:2px;min-height:52px;padding:0 6px 0 16px;border:1px solid var(--line2);border-radius:999px;background:var(--bg);transition:border-color var(--mv-fast)}
+.shop-search:focus-within{border-color:var(--dim)}
+.shop-qwrap{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:var(--dim)}
+.shop-qwrap svg{flex:none}
+.shop-q{flex:1;min-width:0;padding:12px 0;border:0;background:none;color:var(--tx);font:inherit;font-size:16px;outline:none}
+.shop-q::placeholder{color:var(--dim)}
+.shop-q::-webkit-search-cancel-button{-webkit-appearance:none}
+.shop-filt{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;min-width:40px;height:40px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--tx);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.shop-filt.on{background:var(--el)}
+.shop-cats{margin:14px -16px 0;padding:0 16px 3px}
+.shop-cats .chip,.ord-t .chip{min-height:38px;padding:0 15px;border-color:transparent;font-size:14px;font-weight:500}
+.shop-adv{display:flex;flex-direction:column;gap:14px;margin-top:14px;padding:16px;border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.mk-f{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mk-f b{font-size:13px;font-weight:600;color:var(--tx2)}
+.mk-f .fchips{flex-wrap:wrap;padding:0}
+.mk-f .chip{min-height:36px;padding:0 13px;font-size:13px;background:var(--bg)}
+.mk-f .chip.on{background:var(--tx)}
+.mk-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin-top:16px}
+.mk-bar h3,.mrec-h{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-sort{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0;border:0;background:none;color:var(--dim);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.mk-noic{display:inline-block;width:14px}
+.mk-on{align-items:center;padding-top:2px}
+.mk-on .chip{min-height:36px}
+.clearf{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;min-height:36px;padding:0 8px;white-space:nowrap;cursor:pointer}
+.mkt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;padding:12px 16px 30px}
+@media(min-width:760px){.mkt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.mkt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px}}
+.mkt-grid>.empty{grid-column:1/-1}
+.mcard{min-width:0;padding:0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.mcard .mimgwrap{aspect-ratio:4/5;border-radius:var(--rad)}
+.mcard .mlike{top:8px;bottom:auto;right:8px;min-width:36px;min-height:36px;justify-content:center;box-sizing:border-box}
+.mbody{padding:10px 2px 0}
+.mtitle{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mprice{margin-top:2px;font-size:15px;line-height:20px;font-weight:500}
+.mtype{margin-top:1px;font-size:13px;line-height:18px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrec{padding:0 16px 28px}
+.mrec-h{margin-bottom:12px}
+.simrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.simcard{flex:none;width:132px;padding:0;border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.simcard img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--rad-m);background:var(--el)}
+/* a listing: the words first, the facts as one soft list, who makes it */
+.dtitle{margin:0 0 4px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em}
+.dprice{font-size:18px;font-weight:500}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.dchip{padding:7px 13px;border-radius:999px;background:var(--el);color:var(--tx);font-size:13px}
+.lpage .dspecs{gap:0;border:0;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.lpage .dspecs div{background:none;padding:12px 16px}
+.dseller{display:flex;align-items:center;gap:12px;padding:14px;background:color-mix(in srgb,var(--tx) 4%,transparent);cursor:pointer}
+.dsel-n{font-size:15px;font-weight:600}
+.soldbar{margin:14px 0;padding:11px;background:var(--el);text-align:center;font-size:14px;font-weight:600}
+/* orders */
+.ord-t{margin:0 0 6px}
+.ord-t em{font-style:normal;opacity:.6}
+.ord-l{padding:4px 16px 30px}
+.ordrow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:14px;margin-top:10px;border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.ordrow .ordimg{width:64px;height:80px;border-radius:var(--rad-s)}
+.ordwho{font-size:13px;margin-top:2px}
+.ordstatus{margin-top:4px;font-size:13px;font-weight:500;color:var(--tx2)}
+/* selling: the walk's answers are soft cards */
+.st-opt{background:color-mix(in srgb,var(--tx) 4%,transparent);border-color:transparent;border-radius:var(--rad)}
+.sw-opt.on{border-color:var(--tx)}

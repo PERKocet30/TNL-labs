@@ -74,7 +74,7 @@ function detailHTML(){
         <div class="dprice">${money(l.price)}${priceHTML(l)}<span class="mono dim">${l.shipping?` + ${money(l.shipping)} shipping`:" · free shipping"}${!hasV&&l.quantity>1&&l.quantity<=10?` · ${l.quantity} left`:""}</span></div></div>
         <button class="mlike big ${l.likedByMe?"on":""}" data-mlike="${l.id}" aria-label="${l.likedByMe?"Saved":"Save"}">${MK_HEART(l.likedByMe)}<span>${l.likeCount||""}</span></button>
       </div>
-      ${l.status==="sold"?`<div class="soldbar">SOLD</div>`:""}
+      ${l.status==="sold"?`<div class="soldbar">Sold</div>`:""}
       ${lvPickHTML(l)}
       <div class="dchips">${[sellTypeTag(l)==="1 of 1"?"One of one":sellTypeTag(l),l.condition,!hasV&&l.size,l.brand,catLabel(l.category),!hasV&&l.colour,l.shipsFrom&&("Ships from "+l.shipsFrom)].filter(Boolean).map(v=>`<span class="dchip">${esc(v)}</span>`).join("")}</div>
       ${l.description?`<p class="ddesc">${esc(l.description)}</p>`:""}
@@ -82,7 +82,7 @@ function detailHTML(){
       <div class="dseller" data-u="${esc(l.seller.username)}">
         ${avHTML(l.seller,"sm")}
         <div style="flex:1;min-width:0">
-          <div style="font-weight:900;font-size:13px">${esc(l.seller.displayName)}</div>
+          <div class="dsel-n">${esc(l.seller.displayName)}</div>
           <div class="mono dim">@${esc(l.seller.username)} · L${l.seller.level}</div>
           ${MKTSELLER?`<div class="trust mono">
             ${MKTSELLER.rating!==null?`<span class="star">${DI.star} ${MKTSELLER.rating.toFixed(1)}</span> <span class="dim">(${MKTSELLER.reviews})</span>`:`<span class="dim">No reviews yet</span>`}
@@ -102,7 +102,7 @@ function detailHTML(){
         </div>`).join(""):`<div class="mono dim">No offers yet.</div>`}
         <div class="lown"><button type="button" class="ldel" data-mdup="${l.id}">Duplicate</button><button type="button" class="ldel" data-mdel="${l.id}">Delete listing</button></div>`
       :l.status==="active"?`
-        ${pend?`<div class="mono dim" style="margin-top:10px">YOUR OFFER: ${money(pend.amount_cents)} — pending</div>`:""}
+        ${pend?`<div class="mono dim" style="margin-top:10px">Your offer of ${money(pend.amount_cents)} is waiting for an answer</div>`:""}
         ${acc?`<div class="acceptbar">${DI.check} Your offer of ${money(acc.amount_cents)} was accepted — buy now to lock it in</div>`:""}
         ${!MKTMETA.paymentsEnabled?`<div class="mono dim" style="margin-top:12px;line-height:1.6">Card payments aren't switched on yet — buying reserves the item and connects you with the seller to settle up directly.</div>`:""}`:""}
       ${MKTSIMILAR.length?`<div class="simwrap">

@@ -59,10 +59,10 @@ function srBuildersHTML(){
   /* Until the list has arrived, hold its exact space with placeholder cards
      built from the same parts, so the feed below doesn't drop ~150px when
      the real strip lands (it did, on every first load). */
-  if(!SRBLOADED)return `<div class="mono sr-feedhead" style="padding-left:0"><span>Who's building</span></div>
+  if(!SRBLOADED)return `<div class="mono sr-feedhead" style="padding-left:0"><span>Creatives</span></div>
     <div class="brow" aria-hidden="true">${[0,1,2].map(()=>`<div class="bcard"><div class="av sk-shim"></div><div class="bname">&nbsp;</div><div class="mono dim">&nbsp;</div></div>`).join("")}</div>`;
   if(!SRB.length)return "";
-  return `<div class="mono sr-feedhead" style="padding-left:0"><span>Who's building</span></div>
+  return `<div class="mono sr-feedhead" style="padding-left:0"><span>Creatives</span></div>
     <div class="brow">${SRB.map(x=>`<button class="bcard" data-u="${esc(x.username)}">
       ${avHTML({avatarUrl:x.avatar_url,displayName:x.display_name,accentHex:x.accentHex})}
       <div class="bname">${esc(x.display_name)}</div>

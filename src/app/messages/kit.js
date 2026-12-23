@@ -133,6 +133,7 @@ function paintLayer(){
   document.body.classList.toggle("chat-on",!!DMOPENPANEL);
   /* the Messages button shows where you are (2026-10-14) */
   document.querySelectorAll("#dmBtn").forEach(b=>b.classList.toggle("on",!!DMOPENPANEL));
+  sdPaint();   // the sidebar marks the chat that's open
   paintPlayer();   // a chat covers the page: lab music and post sound pause (musicScope)
   wireLayer();
   glassFit();   // app/nav/glass

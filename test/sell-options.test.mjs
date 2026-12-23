@@ -125,7 +125,7 @@ t("create and edit both save who's selling; the Market filters by it", read("src
 t("a brand's stock can be New", read("src/server/admin/settings-payouts-market.js").includes('const CONDITIONS = ["New",'));
 const srv = read("src/server/admin/settings-payouts-market.js"), mk = read("src/app/market/market.js");
 t("create and edit both save it (not on sounds)", srv.includes("if (!isLoop) { setCompare(Number(info.lastInsertRowid), body.compareAt, cents);") && srv.includes("if (!isLoop) { setCompare(l.id, req.body?.compareAt, next.price_cents);"));
-t("the listing says when it's the seller's own sale", srv.includes("compareAt: r.compare_cents || null, sale: r.compare_cents > r.price_cents") && read("src/app/music/tracks.js").includes('l.sale?"Sale":"Price drop"'));
+t("the listing says when it's the seller's own sale", srv.includes("compareAt: r.compare_cents || null, sale: r.compare_cents > r.price_cents") && read("src/app/market/browse.js").includes('l.sale?"Sale":"Price drop"'));
 t("an edit sends it, and the form opens with it", mk.includes("compareAt:isLoop?undefined:(body.compareAt||0)") && mk.includes('compareAt:l.compareAt?(l.compareAt/100).toFixed(2):""'));
 t("publishing sends the rows, without never-sold zeros or the option lists", mk.includes("pvOut(SELLFORM.variants)") && mk.includes("delete body.optSizes;delete body.optColours;"));
 console.log(`\n  ${pass} passed, ${fail} failed`);

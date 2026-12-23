@@ -43,7 +43,7 @@ t("a member with a colour gets the ring, in their colour", /class="av sm ring" s
 t("no colour, no ring (and the letters still show)", avHTML({ displayName: "ben" }) === '<div class="av ">BE</div>');
 t("only a real #rrggbb goes into the style — nothing else can be injected", avRing({ accentHex: 'red;"><img src=x onerror=alert(1)>' })[0] === "" && avRing({ accentHex: "#12345" })[0] === "");
 t("the ring: a gap in the background colour, then theirs", /\.av\.ring\{border-color:transparent;box-shadow:0 0 0 2px var\(--bg\),0 0 0 4px var\(--ring\)\}/.test(soft));
-t("Who's building shows the person big, in their colour", /\.bcard \.av\{width:56px;height:56px/.test(soft) && read("src/app/showroom/showroom.js").includes("avHTML({avatarUrl:x.avatar_url,displayName:x.display_name,accentHex:x.accentHex})"));
+t("Who's building shows the person big, in their colour", /\.bcard \.av\{width:60px;height:60px/.test(soft) && read("src/app/showroom/showroom.js").includes("avHTML({avatarUrl:x.avatar_url,displayName:x.display_name,accentHex:x.accentHex})"));
 t("…and the server sends each builder's colour", read("src/server/posts/collabs-showroom.js").includes("accentHex: accentHex(u.accent) }))"));
 t("a profile picture wears the owner's colour, not the viewer's", read("src/app/profile/profile.js").includes('class="pav pig-av"${avRing(u)[1]}') && /\.pav\{border:0;box-shadow:0 0 0 3px var\(--bg\),0 0 0 6px var\(--ring,var\(--accent-fill\)\)\}/.test(soft));
 

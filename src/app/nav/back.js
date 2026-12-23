@@ -18,14 +18,14 @@
    do (they own their back: a draft asks first, the door steps back).
 ================================================================ */
 function navSnap(){return {TAB,PROFILE,PTAB,POSTOPEN,NOTIFOPEN,SEARCHOPEN,LAB,ROOMOPEN,LABVIEW,LABTAG,TAGVIEW,
-  MKTVIEW,MKTONE,MKTOFFERS,MKTSELLER,MKTSIMILAR,ORDTAB,EVSLUG,EVENTER,EVSHARE,REVIEWING,PFTOP,MUSVIEW,PLIST,NOWFULL,LB:!!LIGHTBOX,PK:!!PICKER}}
+  MKTVIEW,MKTONE,MKTOFFERS,MKTSELLER,MKTSIMILAR,ORDTAB,EVSLUG,EVENTER,EVSHARE,REVIEWING,PFTOP,MUSVIEW,PLIST,NOWFULL,LB:!!LIGHTBOX,PK:!!PICKER,SD:SIDEOPEN}}
 /* What makes one screen a different screen. Switching Work/Talk inside a
    lab, or a listing's details arriving, is the same screen. */
 function navKey(s){return [s.TAB,s.PROFILE&&s.PROFILE.user?s.PROFILE.user.username:"",s.POSTOPEN?s.POSTOPEN.id:"",
   s.NOTIFOPEN?1:"",s.SEARCHOPEN?1:"",
   s.TAB==="labs"?(s.TAGVIEW?"#"+s.TAGVIEW.tag:s.LAB&&s.ROOMOPEN?s.LAB.id+(s.PLIST?":pl"+s.PLIST.id:""):""):"",
   s.TAB==="market"||s.TAB==="buying"?s.MKTVIEW+(s.MKTVIEW==="detail"?":"+(s.MKTONE?s.MKTONE.id:"*"):""):"",
-  s.TAB==="event"?s.EVSLUG:"",s.EVENTER?1:"",s.EVSHARE?1:"",s.NOWFULL?"np":"",s.REVIEWING?1:"",s.LB?1:"",s.PK?1:""].map(String)}
+  s.TAB==="event"?s.EVSLUG:"",s.EVENTER?1:"",s.EVSHARE?1:"",s.NOWFULL?"np":"",s.REVIEWING?1:"",s.LB?1:"",s.PK?1:"",s.SD?1:""].map(String)}
 /* "detail:*" is a listing still loading — the same screen as the one it becomes. */
 const navSame=(a,b)=>a.every((v,i)=>v===b[i]||(/:\*$/.test(v)||/:\*$/.test(b[i]))&&v.split(":")[0]===b[i].split(":")[0]);
 const navUrl=s=>s.POSTOPEN?"/":s.PROFILE&&s.PROFILE.user?"/u/"+s.PROFILE.user.username
@@ -70,7 +70,7 @@ function navRestore(s){
   TAB=s.TAB;PROFILE=s.PROFILE;PTAB=s.PTAB;POSTOPEN=s.POSTOPEN;OPENCOMMENTS=s.POSTOPEN?s.POSTOPEN.id:null;
   NOTIFOPEN=s.NOTIFOPEN;SEARCHOPEN=s.SEARCHOPEN;LAB=s.LAB;ROOMOPEN=s.ROOMOPEN;LABVIEW=s.LABVIEW;LABTAG=s.LABTAG;TAGVIEW=s.TAGVIEW;
   MKTVIEW=s.MKTVIEW;MKTONE=s.MKTONE;MKTOFFERS=s.MKTOFFERS;MKTSELLER=s.MKTSELLER;MKTSIMILAR=s.MKTSIMILAR;ORDTAB=s.ORDTAB;
-  EVSLUG=s.EVSLUG;PFTOP=!!s.PFTOP;MUSVIEW=s.MUSVIEW||"songs";if((PLIST&&PLIST.id)!==(s.PLIST&&s.PLIST.id))PLADD=null;PLIST=s.PLIST;NOWFULL=!!s.NOWFULL;EVENTER=s.EVENTER;EVSHARE=s.EVSHARE;REVIEWING=s.REVIEWING;LIGHTBOX=null;PICKER=null;EDITING=false;EDITPF=null;
+  EVSLUG=s.EVSLUG;PFTOP=!!s.PFTOP;MUSVIEW=s.MUSVIEW||"songs";if((PLIST&&PLIST.id)!==(s.PLIST&&s.PLIST.id))PLADD=null;PLIST=s.PLIST;NOWFULL=!!s.NOWFULL;EVENTER=s.EVENTER;EVSHARE=s.EVSHARE;REVIEWING=s.REVIEWING;LIGHTBOX=null;PICKER=null;SIDEOPEN=false;EDITING=false;EDITPF=null;
   if(MKTEDIT&&MKTVIEW!=="edit"){MKTEDIT=null;SELLFORM=null;SELLIMGS=[];SELLAUDIO=null;SELLAUDIONAME=""}
   if(wasTab==="studio"&&TAB!=="studio"&&window.TNLStudio)TNLStudio.unmount();
   if(TAB==="labs"&&LAB&&ROOMOPEN&&(wasTab!=="labs"||LAB.id!==wasLab||LABVIEW!==wasView)){placeCH();setTimeout(loadPlace,0)}
@@ -84,7 +84,7 @@ function initHistory(){
   const now=navSnap(),path=location.pathname+location.search;
   /* Opened on a post, a profile or a listing from a link: the Showroom goes
      underneath, so back lands in the app instead of leaving it. */
-  const home=Object.assign({},now,{TAB:"showroom",PROFILE:null,POSTOPEN:null,NOTIFOPEN:false,SEARCHOPEN:false,LAB:null,ROOMOPEN:false,TAGVIEW:null,MKTVIEW:"browse",MKTONE:null,EVENTER:null,EVSHARE:null,REVIEWING:null,LB:false,PK:false});
+  const home=Object.assign({},now,{TAB:"showroom",PROFILE:null,POSTOPEN:null,NOTIFOPEN:false,SEARCHOPEN:false,LAB:null,ROOMOPEN:false,TAGVIEW:null,MKTVIEW:"browse",MKTONE:null,EVENTER:null,EVSHARE:null,REVIEWING:null,LB:false,PK:false,SD:false});
   if(!navSame(navKey(now),navKey(home))){
     NAVS=[home];NAVD=1;
     try{history.replaceState({nav:0},"","/");history.pushState({nav:1},"",path)}catch(e){NAVS=[];NAVD=0}
@@ -110,7 +110,7 @@ function initHistory(){
       const before=navKey(navSnap()),s=NAVS[d];
       NAVD=d;
       if(s)navRestore(s);
-      else if(!acted&&d===0){LIGHTBOX=null;PICKER=null;POSTOPEN=null;PROFILE=null;NOTIFOPEN=false;SEARCHOPEN=false}
+      else if(!acted&&d===0){LIGHTBOX=null;PICKER=null;SIDEOPEN=false;POSTOPEN=null;PROFILE=null;NOTIFOPEN=false;SEARCHOPEN=false}
       render();NAVPREV=navSnap();
       /* Nothing moved: this entry was for something already closed. Keep going. */
       if(!acted&&d>0&&navSame(before,navKey(NAVPREV))){POPPING=false;try{history.back()}catch(x){}}

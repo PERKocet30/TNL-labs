@@ -27,7 +27,7 @@
 .pig-theme{display:flex;gap:8px;margin:2px 0 14px}
 
 .pstat{flex:1;display:flex;flex-direction:column;gap:3px}
-.pstat b{font-size:17px;font-weight:900}
+.pstat b{font-size:17px;font-weight:700}
 .pactions{display:flex;gap:8px;margin-bottom:14px}
 .pactions .btn{flex:1;justify-content:center}
 .ptabs{display:flex;gap:6px;margin:14px 0 10px}
@@ -131,8 +131,8 @@ textarea.in{resize:vertical;line-height:1.5}
    no card frame, a hairline between posts. Wider screens keep the cards. */
 @media(max-width:600px){
 .sr-grid{padding:0 0 30px}
-.sr-card{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;margin-bottom:0}
-.sr-meta{padding:10px 14px 16px}
+.sr-card{border:0;border-radius:0;background:transparent;margin-bottom:0}
+.sr-meta{padding:10px 16px 26px}
 }
 .sr-acts{display:flex;align-items:center;gap:18px;margin-top:10px}
 /* beat maker */
@@ -181,7 +181,7 @@ video.work-img{width:100%;max-height:180px;border-radius:0;background:var(--el)}
 .ib.gly{font-size:17px}
 .ib:hover{border-color:var(--accent-fill)}
 .badge{position:absolute;top:-5px;right:-5px;background:var(--accent-fill);color:var(--on-accent);font-family:inherit;font-size:11px;font-weight:600;min-width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 3px}
-.nrow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+.nrow{display:flex;align-items:center;gap:12px;margin:0 -8px;padding:10px 8px;border-radius:var(--rad-m);cursor:pointer;position:relative}
 .nrow:hover{background:rgba(var(--fg-rgb),.03)}
 .nrow.unread{background:color-mix(in srgb, var(--accent-fill) 6%, transparent)}
 .nbody{flex:1;min-width:0;font-size:13px;line-height:1.4}
@@ -236,21 +236,5 @@ body.has-now .content{padding-bottom:56px}
 .now-meta{flex:1;min-width:0}
 .now-t{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now-x{flex:none;background:none;border:none;color:var(--dim);font-size:13px;cursor:pointer;padding:6px}
-.shop-head{padding:18px 16px 12px;border-bottom:1px solid var(--line)}
-.shop-qwrap{flex:1;display:flex;align-items:center;gap:8px;background:var(--el);border:1px solid var(--line);border-radius:999px;padding:0 14px;color:var(--dim)}
-.shop-qwrap .shop-q{flex:1;background:transparent;border:0;padding-left:0;padding-right:0;outline:none}
 .mloop-by{font-size:12px;margin-top:3px}
-.shop-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.shop-h{font-size:28px;font-weight:700;margin:0;letter-spacing:-.02em}
-.shop-sell{flex:none}
-.shop-search{display:flex;gap:8px;margin-top:14px}
-.shop-q{flex:1;font-size:13px}
-.shop-filt{flex:none;background:var(--el);border:1px solid var(--line2);color:var(--tx);border-radius:999px;padding:0 16px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-.shop-filt.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
-.shop-cats{margin-top:14px}
-.shop-adv{display:flex;flex-direction:column;gap:9px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.shop-flabel{align-self:center}
-.shop-links{display:flex;gap:18px;margin-top:14px}
-.shop-link{display:inline-flex;align-items:center;gap:5px;background:none;border:none;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;padding:0}
-.shop-link:active{color:var(--tx)}
 /* music on the profile: app/styles/music.css */

@@ -37,7 +37,7 @@ function timeAgo(t){const s=(Date.now()-t)/1000;
 function searchPanelHTML(){return `<div class="sheet" id="sbg"><div class="sheetc">
   ${screenHead({back:{id:"sx",label:"Close"},title:"Search"})}
   ${searchHTML("sq","Name, username, or bio",SEARCHQ)}
-  <div class="mono lbl">FILTER BY WHAT THEY MAKE</div>
+  <div class="mono lbl">What they make</div>
   <div class="roles">${ROLES.slice(0,12).map(r=>`<button class="chip ${SEARCHROLE===r?"on":""}" data-sr="${esc(r)}">${esc(r)}</button>`).join("")}</div>
   ${SEARCHING?`<div class="empty">Searching…</div>`:SEARCHRES?`
     ${SEARCHRES.people.length?`<div class="mono dim" style="margin:16px 0 8px">PEOPLE</div>

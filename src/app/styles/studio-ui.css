@@ -2,11 +2,6 @@
 .fchips::-webkit-scrollbar{display:none}
 .fchips .chip{flex-shrink:0;white-space:nowrap}
 .chip.sm{padding:5px 10px;font-size:11px}
-.mkt-grid{display:grid;grid-template-columns:repeat(2,1fr);column-gap:8px;row-gap:18px;padding:14px 12px 30px}
-@media(min-width:760px){.mkt-grid{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:1100px){.mkt-grid{grid-template-columns:repeat(4,1fr)}}
-.mcard{background:transparent;border:0;border-radius:0;overflow:hidden;cursor:pointer}
-.mcard:active{border-color:var(--line2)}
 .mimgwrap{position:relative;aspect-ratio:1/1;background:var(--el);overflow:hidden}
 .mimg{width:100%;height:100%;object-fit:cover;display:block}
 .soldtag{position:absolute;inset:0;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:12px;letter-spacing:.02em}
@@ -14,9 +9,6 @@
 .mlike.on{color:var(--green)}
 .mlike.big{position:static;padding:8px 14px;font-size:14px;background:var(--el)}
 .mlike.big.on{color:var(--green);border-color:var(--accent-fill)}
-.mbody{padding:8px 2px 4px}
-.mtitle{font-size:13px;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;letter-spacing:-.01em}
-.mprice{font-weight:700;font-size:15px;letter-spacing:-.01em}
 .msize{position:absolute;bottom:7px;left:7px;padding:3px 9px;font-size:11px;font-family:inherit}
 .dnav{padding:14px 20px 0}
 .backb2{background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;letter-spacing:.02em;padding:0}
@@ -24,11 +16,7 @@
 
 .dbody{padding:4px 20px 40px;max-width:640px}
 .dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.dtitle{font-size:20px;font-weight:900;margin-bottom:6px}
-.dprice{font-size:22px;font-weight:900}
 .dprice .mono{font-size:11px;font-weight:400}
-.dchips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.dchip{border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--tx);background:var(--el)}
 .climb{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .climbw{max-width:520px;margin:0 auto;padding:20px 20px 110px}
 .climb-x{position:sticky;top:12px;margin-left:auto;display:flex;width:38px;height:38px;align-items:center;justify-content:center;z-index:2}
@@ -36,10 +24,7 @@
 .crung{border:1px solid var(--line);border-radius:0;margin-top:9px;background:var(--card);overflow:hidden}
 .crung.here{border-color:var(--accent-fill)}
 
-.soldbar{background:var(--el);border:1px solid var(--line2);border-radius:0;padding:9px;text-align:center;font-family:inherit;font-size:11px;letter-spacing:.02em;margin:12px 0}
 .ddesc{font-size:14px;line-height:1.65;color:var(--tx2);white-space:pre-wrap;margin-bottom:16px}
-.dseller{display:flex;align-items:center;gap:9px;padding:11px;background:var(--el);border-radius:0;cursor:pointer}
-.dseller:hover{background:var(--el)}
 
 .acceptbar{margin-top:12px;background:color-mix(in srgb, var(--accent-fill) 12%, transparent);border:1px solid var(--accent-fill);color:var(--green);border-radius:0;padding:10px;font-size:12px;font-weight:700}
 .orow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -47,10 +32,8 @@
 .btn.sm{padding:6px 11px;font-size:11px}
 .spin{width:16px;height:16px;border:2px solid var(--line2);border-top-color:var(--accent-fill);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}.btn.wide{width:100%;justify-content:center;margin-top:18px}   /* .btn only: the body is .wide on a computer, and this gave every page an 18px scroll (fixed 2026-10-18) */
-.ordrow{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start;flex-wrap:wrap}
 .ordimg{width:58px;height:58px;object-fit:cover;border-radius:0;background:var(--el);flex-shrink:0}
 .ordbody{flex:1;min-width:120px}
-.ordstatus{font-family:inherit;font-size:11px;letter-spacing:.02em;margin-top:5px;color:var(--dim)}
 .unpaid{font-size:11px;line-height:1.5;color:#FBBF24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:999px;padding:6px 9px;margin-top:6px}
 .st-paid,.st-shipped{color:var(--green)}
 .st-complete{color:var(--dim)}
@@ -223,13 +206,8 @@ img.post-img,img.sr-img{height:auto}
 /* market: trust + filters + similar */
 .trust{font-size:11px;letter-spacing:.02em;margin-top:3px;color:var(--dim)}
 .star{color:#FBBF24}
-.clearf{background:none;border:none;color:var(--dim);font-size:11px;letter-spacing:.02em;padding:4px 0;text-align:left}
 .clearf:hover{color:var(--red)}
 .simwrap{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
 .sim-h{letter-spacing:.02em;margin-bottom:10px}
-.simrow{display:flex;gap:9px;overflow-x:auto;padding-bottom:6px}
-.simcard{flex-shrink:0;width:112px;background:var(--card);border:1px solid var(--line);border-radius:0;overflow:hidden;padding:0;text-align:left;color:var(--tx)}
-.simcard:hover{border-color:var(--accent-fill)}
-.simcard img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--el)}
 .simt{font-size:11px;font-weight:700;padding:7px 8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .simp{font-size:12px;font-weight:900;padding:2px 8px 8px}

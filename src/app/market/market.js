@@ -65,12 +65,6 @@ function wireMarket(){
   const fb=$("#mktfiltbtn");if(fb)fb.onclick=()=>{MKTFILTOPEN=!MKTFILTOPEN;render()};
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{MKTFILT.category=b.dataset.cat||undefined;loadMarket().then(render)});
   document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{MKTFILT.size=b.dataset.size||undefined;loadMarket().then(render)});
-  document.querySelectorAll("[data-mkind]").forEach(b=>b.onclick=()=>{
-    MKTFILT.kind=b.dataset.mkind||undefined;
-    if(MKTFILT.kind!=="loop")MKTFILT.free=undefined;
-    MKTFILT.category=undefined;   // the two category sets don't overlap
-    loadMarket().then(render)});
-  const mf=$("[data-mfree]");if(mf)mf.onclick=()=>{MKTFILT.free=MKTFILT.free?undefined:"1";loadMarket().then(render)};
   document.querySelectorAll("[data-cond]").forEach(b=>b.onclick=()=>{MKTFILT.condition=b.dataset.cond||undefined;loadMarket().then(render)});
   document.querySelectorAll("[data-mtype]").forEach(b=>b.onclick=()=>{MKTFILT.type=b.dataset.mtype||undefined;loadMarket().then(render)});
   document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{
@@ -78,8 +72,8 @@ function wireMarket(){
     if(v){const [lo,hi]=v.split("-");MKTFILT.min=lo||undefined;MKTFILT.max=hi||undefined}
     else{MKTFILT.min=undefined;MKTFILT.max=undefined}
     loadMarket().then(render)});
-  const cf=$("#clearfilt");if(cf)cf.onclick=()=>{MKTFILT={};loadMarket().then(render)};
-  document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{MKTFILT.sort=b.dataset.sort;loadMarket().then(render)});
+  const cf=$("#clearfilt");if(cf)cf.onclick=()=>{MKTFILT={q:MKTFILT.q,category:MKTFILT.category,sort:MKTFILT.sort};loadMarket().then(render)};
+  wireMktBrowse();   // the order, and taking a filter off (app/market/browse)
 
   // sell form
   document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{
@@ -346,7 +340,7 @@ async function loadMarket(){
   const rec=ME&&!MKTRECENT?api.recentlyViewed().then(d=>d.listings).catch(()=>[]):null;
   try{const d=await api.mkt(qs.toString());MKT=d.listings;if(rec)MKTRECENT=await rec;
     const g=$("#mktgrid"),r=$("#mktrecent");
-    if(g&&MKTVIEW==="browse"){g.innerHTML=MKT.length?MKT.map(mktCardHTML).join(""):`<div class="empty">Nothing matches.</div>`;
+    if(g&&MKTVIEW==="browse"){g.innerHTML=mktGridHTML();const h=$("#mkttitle");if(h)h.textContent=mkTitle();
       if(r&&rec)r.innerHTML=recentHTML();wireMarket()}
   }catch(e){}
 }

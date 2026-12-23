@@ -27,6 +27,7 @@ let SITE={};   // headline, tagline, announcement, feature switches — set by /
 let ACCENTS={lab:{name:"Lab",hex:"#98FC68"}};
 let ACCENTHEX = "#98FC68";
 let EDITID=null;
+let SIDEOPEN=false, SIDESHUT=localStorage.getItem("tnl-side")==="shut";   // nav/side.js: slid in on a phone; folded on a computer
 let TRACKS=null, TRKQ="", TRKUP=false, NOWPLAYING=null;
 let TRKEDIT=null;   // {id,title,artworkUrl,busy,fresh}
 let POSTOPEN=null;

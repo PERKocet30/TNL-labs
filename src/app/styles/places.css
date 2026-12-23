@@ -13,11 +13,8 @@
 .lx-sec span{font-weight:400;color:var(--dim)}
 .lx-sec:first-child{padding-top:2px}
 
-/* ── inside a lab: Work · Talk, underlined like a profile ── */
-.pl-tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px}
-.pl-tab{flex:1;position:relative;background:none;border:0;padding:12px 4px 11px;font-family:inherit;font-size:14px;line-height:18px;font-weight:700;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-.pl-tab.on{color:var(--tx);border-bottom-color:var(--tx)}
-.pl-tab .lr-dot{position:absolute;top:10px;margin-left:4px}
+/* ── inside a lab: Work · Talk, the kit's switch (kit.css) ── */
+.pl-tab .lr-dot{position:static}
 .pl-body{flex:1;display:flex;flex-direction:column;min-height:0}
 .pl-scroll{flex:1;overflow-y:auto;padding-bottom:110px}
 .pl-for{margin:0;padding:14px 16px 4px;font-size:15px;line-height:20px;font-weight:700}

@@ -7,25 +7,25 @@ let pass = 0, fail = 0;
 const t = (n, ok) => { ok ? pass++ : fail++; console.log("  " + (ok ? "✓" : "✗") + "  " + n); };
 const src = readFileSync(join(ROOT, "public/index.html"), "utf8");
 const fn = (name) => { const i = src.indexOf("function " + name + "("); const j = src.indexOf("\nfunction ", i + 1); return i < 0 ? "" : src.slice(i, j); };
-const html = fn("pcomposeHTML"), wire = fn("wirePCompose");
+const html = fn("pcTilesHTML") + fn("pcomposeHTML"), wire = fn("wirePCompose");
 
 console.log("\nPOST CREATOR — LAYOUT");
 t("large swipeable preview with a counter", html.includes('id="pctrack"') && html.includes('id="pccount"'));
-t("thumbnail strip with remove and add", html.includes('class="pc-strip"') && html.includes("data-pcrm") && html.includes('class="pc-th pc-add"'));
+t("the pictures are cards with remove, and + in the box adds more (2026-12-23)", html.includes('class="pc-strip') && html.includes("data-pcrm") && html.includes('class="pc-plus" data-pcpick'));
 t("drag a thumbnail to reorder (2026-09-30)", src.includes("function pcDragWire(c)") && wire.includes("pcDragWire(c);") && html.includes('data-pci="${i}"'));
 t("a photo still uploading holds its place in the strip, with a spinner (2026-10-25)", html.includes('${im.busy?`<span class="spin"></span>`') && src.includes(":{busy:true,thumb:local,url:local,local};c.imgs.push(im)"));
-t("rows: invite collaborators, add music — and no \"Share to a lab\" (2026-10-21: Share is for sending out)",
-  html.includes("Invite collaborators") && html.includes("Add music") && !html.includes("Share to a lab"));
+t("pills under the box: Music, Tag people, Collaborators, Products, Location, More (2026-12-23) — and no \"Share to a lab\" (Share is for sending out)",
+  ["Music", "Tag people", "Collaborators", "Products", "Location", "More"].every((x) => html.includes(`"${x}"`)) && !html.includes("Share to a lab"));
 // 2026-10-21 "make sharing into labs and posting on profiles cohesive": every post lives on your
 // profile; a lab is where you also show it. The row says so, and the button says Post.
-t("a Posting-to row: Your profile fixed, + Add a lab, the lab as a chip you can take out",
-  html.includes('class="pc-to"') && html.includes("Your profile") && html.includes("Add a lab") && html.includes("data-pclabrm") && html.includes('id="pclab"'));
-t("the main button says Post, not Share", html.includes('label:c.busy?"Posting…":"Post"') && !html.includes('"Sharing…"'));
+t("the lab sits at the foot of the box: Add a lab, then a chip you can change or take out", html.includes('id="pcto"') && html.includes("Add a lab") && html.includes("data-pclabrm") && html.includes('id="pclab"'));
+t("one main button, in the box's corner: Post (Save when editing), never Share", (html.match(/id="pcgo"/g) || []).length === 1 && !html.includes("pcpost") && html.includes('"Posting…":"Post"') && html.includes('"Saving…":"Save"') && !html.includes('"Sharing…"'));
+t("a phone keeps everything in the box; a computer shows the work large beside it", html.includes('const wide=isWide()') && html.includes('${wide&&media?`<div class="pc-media">'));
 t("the lab picker is called Add a lab and says it stays on your profile", wire.includes('title:"Add a lab"') && wire.includes("stays on your profile") && !wire.includes("Profile only"));
 // 2026-10-21 "Instagram level": tag people on the picture, Preview, Also share to your Story, Advanced settings (app/compose/composer-ig.js)
 const ig = readFileSync(join(ROOT, "src/app/compose/composer-ig.js"), "utf8");
 t("Tag people places them on the picture (pins drawn on the slide; the tap lands on the drawn picture, not the letterbox)", wire.includes("pcTagStart(c)") && html.includes("pcPinsHTML(c,i)") && ig.includes("function pcDrawn(img)") && ig.includes("tapped the letterbox"));
-t("Preview, Also share to your Story, Advanced settings rows", html.includes("pcIgRowsHTML(c)") && ig.includes('id="pcprev"') && ig.includes('id="pcstory"') && ig.includes('id="pcadv"'));
+t("Preview, Also share to your Story, Advanced settings wait under More", html.includes("pcIgRowsHTML(c)") && ig.includes('id="pcprev"') && ig.includes('id="pcstory"') && ig.includes('id="pcadv"'));
 t("Advanced: comments, hide like count, alt text (200)", ig.includes('id="pccoff"') && ig.includes('id="pchide"') && ig.includes('id="pcalt"') && ig.includes('maxlength="200"'));
 t("the preview is the Showroom's own card", ig.includes("srCardHTML(PCPREV,0)"));
 t("the post carries pins, alt and hideLikes; the Story sheet opens after if asked", readFileSync(join(ROOT, "src/app/compose/queue.js"), "utf8").includes("...pcIgExtras(c)") && readFileSync(join(ROOT, "src/app/compose/queue.js"), "utf8").includes("pcAfterPosted(c,pid)"));
@@ -65,7 +65,7 @@ t("while the song uploads → disabled", !pcCan({ body: "hi", imgs: [], musup: t
 console.log("\nTHE PHOTO PICKER — OUTSIDE THE SCREEN (2026-11-04: an iPhone lost picked photos to a repaint)");
 const pick = fn("pickFiles");
 t("no file input is drawn inside the composer any more", !html.includes('type="file"') && !html.includes("pcfile"));
-t("every place you add photos opens the picker", (html.match(/data-pcpick/g) || []).length === 3 && wire.includes('querySelectorAll("[data-pcpick]")') && wire.includes('pickFiles({accept:"image/*,video/*",multiple:true'));
+t("every place you add photos opens the picker", (html.match(/data-pcpick/g) || []).length === 2 && wire.includes('querySelectorAll("[data-pcpick]")') && wire.includes('pickFiles({accept:"image/*,video/*",multiple:true'));
 t("the picker's input lives on <body>, made once, never in a render", pick.includes('document.getElementById("filepick")') && pick.includes("document.body.appendChild(fi)"));
 t("the files are copied before the input is cleared", pick.includes("const files=[...(fi.files||[])];if(!files.length)return false;fi.value=\"\""));
 console.log("\nA CANCEL IS ONLY A MAYBE (2026-11-05: an iPhone video came back empty — iOS said cancel, then the video arrived)");

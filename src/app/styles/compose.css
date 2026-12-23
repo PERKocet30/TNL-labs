@@ -1,25 +1,39 @@
-/* v2026-10-30: the play mark on a video slide. v2026-10-21: the Posting-to row. v2026-10-20: the bar is the kit's formHead (app/styles/kit.css) */
-.pc-to{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:12px 16px 4px}
-.pc-to-l{font-size:13px;color:var(--dim);margin-right:2px}
-.pc-to .pc-chip{padding:4px 10px 4px 4px;font-weight:600}
-.pc-to .pc-me{border-color:transparent;background:var(--el)}
-.pc-to .pc-me .av{width:20px;height:20px;font-size:9px}
-.pc-to .pc-labchip .lg{margin:0 2px 0 4px}
-.pc-to .pc-labchip button{display:flex;background:none;border:0;color:var(--dim);padding:0 0 0 2px;cursor:pointer}
-.pc-to .pc-add2{background:none;border:1px dashed var(--line2);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 10px 4px 6px;gap:4px}
-.pc-to .pc-add2 svg{width:14px;height:14px}
+/* v2026-12-23: remade with the composer — one round box (pictures, words, + and the lab, Post in its corner), pills under it, a computer shows the work large beside it. v2026-10-30: the play mark on a video slide. v2026-10-20: the bar is the kit's formHead (app/styles/kit.css) */
+.pc-side{padding:14px 14px 28px}
+.pc-box{border:1px solid var(--line2);border-radius:26px;padding:10px;background:var(--bg);transition:border-color var(--mv-fast)}
+.pc-box:focus-within{border-color:var(--dim)}
+.pc-box .pc-ta{display:block;width:100%;box-sizing:border-box;padding:8px 8px 4px;min-height:84px}
+.pc-box .pc-stage{border:0;border-radius:18px;overflow:hidden;margin-bottom:6px}
+.pc-box .pc-stage.pc-busy{aspect-ratio:auto;min-height:190px}
+.pc-box .pc-cov{aspect-ratio:auto;height:min(38vh,300px);object-fit:cover}
+.pc-bar{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:4px}
+.pc-plus{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--el);color:var(--tx);cursor:pointer}
+.pc-plus svg{width:20px;height:20px}
+.pc-to{flex:1;min-width:0;display:flex}
+.pc-to .pc-chip{max-width:100%;min-height:40px;box-sizing:border-box;border:0;background:var(--el);color:var(--tx);font:inherit;font-size:14px;font-weight:600;padding:0 14px;cursor:pointer}
+.pc-to .pc-add2{background:none;color:var(--dim);padding:0 8px}
+.pc-to .pc-labchip{padding:0 6px 0 0;gap:0}
+.pc-to .lg{margin-right:4px}
+.pc-labn{display:inline-flex;align-items:center;gap:4px;min-width:0;min-height:36px;color:var(--tx)!important;font:inherit;font-weight:600;padding:0 4px 0 12px!important}
+.pc-labn svg{width:16px;height:16px}
+.pc-labchip [data-pclabrm]{padding:8px}
+.pc-go{flex:none;min-height:40px;padding:0 20px;font-size:15px}
+.pc-go:disabled{opacity:.3}
+/* what else it can carry: pills under the box */
+.pc-pills{display:flex;flex-wrap:wrap;gap:8px 6px;padding:14px 0 4px}
+.pc-pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 10px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--tx);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.pc-pill svg{width:18px;height:18px;flex:none}
+.pc-pill.on{background:var(--el);border-color:transparent;font-weight:600}
+.pc-pill .pc-v{font-size:13px;max-width:180px}
+.pc-pill .pc-covth{border-radius:6px;width:22px;height:22px}
+.pc-set{margin-top:12px;border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent)}
 /* ── POST CREATOR · v2.4 · 2026-10-18 (two panes on a computer: .pc-media, .pc-side); v2.3 · 2026-10-14 (unused rules out); v2.2 · 2026-10-09 (v2 2026-09-28) ── the work large, caption, three rows; v2.2: upload a song, its cover as the picture */
 .pc{background:var(--bg);width:100%;max-width:560px;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.pc-share{background:var(--tx);color:var(--bg);border:0;border-radius:999px;padding:8px 18px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.pc-share:disabled{opacity:.3;cursor:default}
 /* Never sideways: on iPhone the picker's aspect-ratio could size it wider
    than the screen, and the whole form slid left under your thumb. */
-.pc-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;display:flex;flex-direction:column;padding-bottom:24px}
-/* .pc-media (the picture) and .pc-side (caption, options) only shape the page on a computer
-   (app/styles/wide.css, 2026-10-18); on a phone they step aside and it's one column */
-.pc-media,.pc-side{display:contents}
-.pc-body>*,.pc-media>*,.pc-side>*{flex-shrink:0;max-width:100%;box-sizing:border-box}
-.pc-pick{margin:14px 16px 4px;height:min(62vw,340px);max-width:calc(100% - 32px);box-sizing:border-box;border:1px dashed var(--line2);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--tx2);cursor:pointer;text-align:center}
+.pc-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;flex:1;min-height:0}
+.pc-pick{width:100%;min-height:min(46vw,210px);box-sizing:border-box;border:0;border-radius:18px;background:var(--el);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--tx2);font:inherit;cursor:pointer;text-align:center}
+.pc-pick svg{width:34px;height:34px}
 .pc-pick b{font-size:16px;color:var(--tx)}
 .pc-pick span{font-size:13px;color:var(--dim)}
 .pc-stage{position:relative;background:var(--el);border-bottom:1px solid var(--line)}
@@ -38,25 +52,31 @@
 .pc-rm{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .pc-rm.sm{top:3px;right:3px;width:20px;height:20px}
 .pc-rm.sm svg{width:11px;height:11px}
-.pc-strip{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.pc-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .pc-strip::-webkit-scrollbar{display:none}
-.pc-th{position:relative;flex:0 0 64px;height:64px;background:var(--el);border:1px solid var(--line)}
-.pc-th.on{outline:2px solid var(--tx);outline-offset:1px}
+.pc-th{position:relative;flex:0 0 64px;height:64px;background:var(--el);overflow:hidden}
+.pc-media .pc-strip>.pc-th.on{outline:2px solid var(--tx);outline-offset:-2px}
+/* in the box: cards you can see your work on */
+.pc-box .pc-th{flex-basis:148px;height:185px;border-radius:18px;outline:0!important}
+/* one picture shows whole, at its own shape */
+.pc-box .one .pc-th{flex:0 1 auto;min-width:148px;height:min(38vh,300px)}
+.pc-box .one .pc-thb img{width:auto;min-width:100%;max-width:100%}
+.pc-the{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.pc-box .pc-rm.sm{top:8px;right:8px;width:30px;height:30px}
+.pc-box .pc-rm.sm svg{width:13px;height:13px}
+.pc-th>.spin{position:absolute;left:50%;top:50%;margin:-10px 0 0 -10px}
 .pc-thb{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
 .pc-thb img{width:100%;height:100%;object-fit:cover;display:block}
-.pc-add{display:flex;align-items:center;justify-content:center;border-style:dashed;border-color:var(--line2);color:var(--tx2);cursor:pointer}
-.pc-cap{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}
-.pc-cap .av{width:36px;height:36px;flex-shrink:0}
 .pc-ta{flex:1;background:none;border:0;color:var(--tx);font:inherit;font-size:16px;line-height:1.45;resize:none;min-height:66px;outline:none;padding:6px 0}
 .pc-ta::placeholder{color:var(--dim)}
-.pc-ment{margin:-6px 16px 10px 64px;border:1px solid var(--line);background:var(--card)}
+.pc-ment{margin:4px 0 8px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 .pc-mrow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .pc-mrow+.pc-mrow{border-top:1px solid var(--line)}
 .pc-mrow .av{width:30px;height:30px;font-size:10px}
 .pc-mrow b{display:block;font-size:14px}
 .pc-mrow .dim{font-size:12px}
-.pc-opts{border-top:1px solid var(--line)}
-.pc-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--tx);font:inherit;font-size:15px;text-align:left;cursor:pointer;box-sizing:border-box}
+.pc-opts{margin-top:12px;border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent);overflow:hidden}
+.pc-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;background:none;border:0;color:var(--tx);font:inherit;font-size:15px;text-align:left;cursor:pointer;box-sizing:border-box}
 .pc-ic{width:26px;display:flex;justify-content:center;color:var(--tx);flex-shrink:0;font-size:17px}
 .pc-ic svg{width:22px;height:22px}
 .pc-ic.lg{font-size:18px}
@@ -68,11 +88,12 @@
 .pc-pp{background:none;border:0;padding:0;cursor:pointer}
 .pc-on .pc-ic{color:var(--green)}
 .pc-x{background:none;border:0;color:var(--dim);padding:8px;display:flex;cursor:pointer}
-.pc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.pc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0 0}
 .pc-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:3px 4px 3px 3px;font-size:13px}
 .pc-chip .av{width:22px;height:22px;font-size:8px}
+.pc-chip .dim{font-size:12px}
 .pc-chip button{background:none;border:0;color:var(--dim);display:flex;padding:3px;cursor:pointer}
-.pc-mus{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.pc-mus{padding:12px 0 0;display:flex;flex-direction:column;gap:8px}
 /* which part of the song plays (2026-10-25): a bar for the song, a window you drag */
 .pc-part{padding:0 16px 14px 56px}
 .pc-part-l{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-bottom:8px}
@@ -88,8 +109,6 @@
 .pc-cov{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
 .pc-covtag{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;background:var(--bg);color:var(--tx);font-size:12px;line-height:16px;font-weight:700}
 .pc-covtag svg{width:15px;height:15px}
-.pc-pick.pc-pick-sm{height:auto;min-height:0;padding:14px;margin-top:10px}
-.pc-pick.pc-pick-sm b{font-size:14px}
 /* the track's name-and-cover sheet is a page of its own, over everything —
    it used to share the screen with whatever was under it (2026-10-09) */
 #trkeov{position:fixed;inset:0;z-index:150;background:var(--bg);padding-top:env(safe-area-inset-top)}
@@ -102,7 +121,7 @@
 /* 2026-10-21: Instagram-level parts (app/compose/composer-ig.js) */
 .pc-slide{position:relative}
 .pc-track.tagging .pc-slide{cursor:crosshair}
-.pc-taghint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.78);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.pc-taghint{position:absolute;border:0;font-family:inherit;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.78);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
 .pc-pinbox{position:absolute;pointer-events:none}
 .pc-pin{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;pointer-events:auto;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.82);color:#fff;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pc-pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:rgba(0,0,0,.82);transform:translateX(-50%) rotate(45deg)}
@@ -122,42 +141,22 @@
 .pc-th .pc-vmark{width:22px;height:22px}
 .pc-th .pc-vmark svg{width:11px;height:11px}
 
-/* ── POST WALKTHROUGH · v1.0 · 2026-11-05 (app/compose/composer-walk.js) ─
-   Your work → where it belongs → caption & details. The listing walkthrough's
-   kit (sw-q, sw-p, sw-opt, sw-prog, gx-btn, sw-skip), inside the composer. */
-.pcw .pc-body{flex:1;min-height:0}
-.pcw-prog{position:relative;top:auto;flex-shrink:0}
-.pcw .kform .sw-n{font-size:13px;color:var(--tx2);font-variant-numeric:tabular-nums;justify-self:end}
-.pcw-step{display:flex;flex-direction:column;min-height:100%}
+/* the lab & #tags (app/compose/composer-walk.js), in the listing walkthrough's kit */
 .pcw-in{padding:18px 16px 6px;display:flex;flex-direction:column;gap:12px}
-.pcw-media .pc-media{display:flex;flex-direction:column}
-.pcw-h{font-size:13px;font-weight:700;color:var(--tx2);margin:12px 0 -2px;letter-spacing:.02em}
+.pcw-h{font-size:13px;font-weight:700;color:var(--tx2);margin:12px 0 -2px}
 .pcw-labs .st-opt b .lg{font-style:normal;color:var(--tx2);font-weight:700}
-.pcw-labs .st-opt.on{border-color:var(--tx);box-shadow:inset 0 0 0 1px var(--tx)}
 .pcw-tags{display:flex;flex-wrap:wrap;gap:8px}
 .pcw-tags .chip{font-size:14px;padding:8px 14px}
 .pcw-sk{display:inline-block;width:76px;height:36px;border-radius:999px;background:var(--el)}
 .pcw-add{display:flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:4px 4px 4px 14px;margin-bottom:8px}
 .pcw-add .pc-hash{color:var(--tx2);font-weight:700}
 .pcw-add input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--tx);outline:none;padding:8px 0}
-.pcw-bar{position:relative;flex-shrink:0;max-width:none;background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-/* step 3 on a phone: the work is a thumbnail beside the caption, like Instagram (tagging people still shows it) */
-@media(max-width:1023px){.pc-det .pc-media{display:none}}
-/* 2026-11-15: two screens — the second's big Post sits at the bottom; the rest waits under Add more */
-.pcw-details .pc-body{flex:1;min-height:0}
-.pc-more .pc-l{display:flex;flex-direction:column;gap:2px}
-.pc-more .pc-l .dim{font-size:13px;font-weight:400}
+.pcw-bar{position:relative;flex-shrink:0;max-width:none;background:var(--bg)}
 @media(min-width:1024px){
-  .pc-det .pc-cap .pce-th{display:none}
-  .pcw:not(.pcw-details) .pc-body{display:block;overflow-y:auto}
   .pcw-step{max-width:720px;margin:0 auto;width:100%}
-  .pcw.pcw-media .pc-body{display:flex;flex-direction:column;overflow:hidden}
-  .pcw.pcw-media .pcw-step{max-width:none;flex:1;min-height:0}
-  .pcw.pcw-media .pc-media{flex:1;min-height:0;border-right:0}
   .pcw-in{padding:24px 28px 8px}
-  .pcw-bar{flex-direction:row;justify-content:flex-end;align-items:center;gap:12px;padding:12px 20px}
+  .pcw-bar{display:flex;justify-content:flex-end;padding:12px 20px}
   .pcw-bar .gx-btn{width:auto;min-width:180px}
-  .pcw-bar .sw-skip{width:auto}
   .pcw-place .sw-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 

@@ -95,8 +95,9 @@ for (let i = 0; ; i++) {
 /* The composer's picker opens from pickFiles (app/media/pick, 2026-11-04): tap where you add photos, then choose. */
 const pcFiles = async (p, files) => { const [fc] = await Promise.all([p.waitForEvent("filechooser", { timeout: 8000 }), p.locator("#pcov [data-pcpick]").first().click()]); await fc.setFiles(files); };
 /* 2026-11-05: a new post walks through steps (app/compose/composer-walk): straight to its last, caption & details */
-const toDetails = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "details"; PCOMPOSE.more = true; render(); } }); await p.waitForSelector("#pcbody"); };   // more: the rows under Add more (2026-11-15)
-const toFirst = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "media"; render(); } }); await p.waitForSelector("#pccancel"); };
+/* one screen since 2026-12-23: toDetails opens More (Preview, Story, Advanced); toFirst comes back from the lab & #tags */
+const toDetails = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "compose"; PCOMPOSE.more = true; render(); } }); await p.waitForSelector("#pcbody"); };
+const toFirst = async (p) => { await p.evaluate(() => { if (PCOMPOSE && !PCOMPOSE.edit) { PCOMPOSE.step = "compose"; render(); } }); await p.waitForSelector("#pccancel"); };
 const api = async (path, token, body) => (await fetch(B + path, {
   method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) },
   body: body ? JSON.stringify(body) : undefined })).json();
@@ -130,8 +131,9 @@ const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 /* The app's ✕ and ‹ are a back (app/nav/back): the step lands a moment
    later. A page load fired in that moment is cut short (net::ERR_ABORTED),
    so every load here waits for the back to land first. */
+const settled = (p) => p.waitForFunction(() => typeof NAVGO === "undefined" || (!NAVGO && !NAVBUSY), null, { timeout: 3000 }).catch(() => {});
 async function settledGoto(p, url) {
-  await p.waitForFunction(() => typeof NAVGO === "undefined" || (!NAVGO && !NAVBUSY), null, { timeout: 3000 }).catch(() => {});
+  await settled(p);
   return p.goto(url);
 }
 async function throughDoor(p) {
@@ -327,6 +329,22 @@ console.log("\nMEMBER · PHONE");
   const serverPost = async (id) => (await api("/api/feed/showroom", token)).posts.find((x) => String(x.id) === id);
 
   /* 2026-12-23 glass: "add the glass design into our design language and update the whole app" */
+  // 2026-12-23 "update the whole app to match Claude's user interface": a phone's menu slides in beside the tab bar
+  await step(d, "the menu button slides the sidebar in: New post, Search, the sections and you; a tap beside it, or back, closes it; a row goes there", async () => {
+    const shut = () => p.waitForFunction(() => !SIDEOPEN && !document.querySelector("#sdbg"), null, { timeout: 3000 });
+    ok(await p.locator(".side").count() === 0 && await p.locator(".app > .nav").count() === 1, "the sidebar is up by itself, or the tab bar is gone");
+    await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg .side");
+    const rows = await p.locator("#sdbg .sd").evaluateAll((e) => e.map((x) => x.getAttribute("aria-label")));
+    ok(["New post", "Search", "Showroom", "Labs", "Messages", "Notifications", "Profile"].every((r) => rows.includes(r)), "rows missing: " + rows.join());
+    ok(await p.evaluate(() => document.querySelectorAll("#searchBtn").length === 1 && document.querySelectorAll("#dmBtn").length === 1), "two of the same button");
+    await p.waitForTimeout(400); await p.touchscreen.tap(380, 400); await shut(); await settled(p);
+    await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg"); await settled(p); await p.goBack(); await shut();
+    await p.locator("#sideopen").tap(); await p.waitForSelector("#sdbg"); await p.locator('#sdbg .sd[aria-label="Labs"]').tap(); await shut();
+    ok(await p.evaluate(() => TAB === "labs"), "the Labs row didn't open Labs");
+    await settled(p); await p.goBack();   // a script can press back before the browser has noted the new screen (under 80ms; a thumb can't)
+    await p.waitForFunction(() => TAB === "showroom", null, { timeout: 3000 });
+    ok(await p.evaluate(() => !SIDEOPEN), "back from Labs opened the menu again instead of the Showroom");
+  });
   await step(d, "glass: the feed runs under the top bar and the tab bar, starts and ends clear of both; nothing above switches the frost off", async () => {
     await p.evaluate(() => { TAB = "showroom"; PROFILE = null; render(); }); await p.waitForSelector("#sr-grid [data-like]"); await p.waitForTimeout(900);
     const look = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), s = document.querySelector("#showroom"), kids = [...s.children].filter((e) => e.offsetHeight);
@@ -933,7 +951,7 @@ console.log("\nMEMBER · PHONE");
     await p.evaluate(() => { bagPut([]); MKTVIEW = "browse"; render(); });
   });
   /* 2026-10-25: "These profiles don't actually work. I click them and nothing happens." — Who's building arrives after the page is wired */
-  await step(d, "Who's building: tapping a person opens their profile, even when the strip arrives after the page", async () => {
+  await step(d, "Creatives: tapping a person opens their profile, even when the strip arrives after the page", async () => {
     await p.evaluate(() => { TAB = "showroom"; POSTOPEN = null; PROFILE = null; render(); });
     await p.waitForSelector("#sr-builders", { timeout: 6000 });
     const who = await p.evaluate(async () => {   // the strip filled in late, as it is on a real first load
@@ -972,7 +990,7 @@ console.log("\nMEMBER · PHONE");
     await toMarket();
     await p.waitForSelector("#mktrecent .simcard", { timeout: 5000 });
     ok(await p.locator(`#mktrecent [data-mopen="${dropId}"]`).count() === 1, "the tee isn't in Recently viewed");
-    await p.locator('.shop-link[data-mv="saved"]').tap();
+    await p.locator('.mk-tabs [data-mv="saved"]').tap();
     await p.waitForSelector(".mkt-grid .mcard", { timeout: 5000 });
     ok(await p.locator(`.mkt-grid [data-mopen="${dropId}"]`).count() === 1, "the saved tee isn't on Saved");
   });
@@ -986,7 +1004,7 @@ console.log("\nMEMBER · PHONE");
     ok(await card.locator(".mdrop").count() === 1 && /\$50\.00/.test(await card.locator(".mwas").textContent()), "card isn't tagged");
   });
   await step(d, "seller tools: shop stats on Selling, Duplicate prefills a new listing, the sell form keeps a draft", async () => {
-    await p.locator('.shop-link[data-mv="orders"]').tap();
+    await p.locator('.mk-tabs [data-mv="orders"]').tap();
     await p.locator('[data-ot="selling"]').tap();
     await p.waitForFunction(() => SHOPSTATS && document.querySelectorAll("#shopstats .sst b").length === 6, null, { timeout: 5000 });
     const mine = (await api("/api/market?seller=tester", token)).listings.find((l) => l.title === "E2E Tee");   // (the one of one listed after it has no sizes)
@@ -1100,7 +1118,7 @@ console.log("\nMEMBER · PHONE");
   });
   await step(d, "photo editor: square crop + a filter make a new square image", async () => {
     await p.evaluate(() => { PCOMPOSE.idx = 0; render(); });
-    await p.locator("[data-pcedit]").tap();
+    await p.locator("[data-pcedit]").first().tap();
     await p.waitForSelector(".ped #pedc");
     await p.locator('[data-pedf="mono"]').tap();
     await p.locator('[data-pedt="crop"]').tap(); await p.locator('[data-peda="1:1"]').tap();
@@ -1111,7 +1129,7 @@ console.log("\nMEMBER · PHONE");
     await p.waitForFunction((u) => !PED && PCOMPOSE.imgs[0].url !== u && !PCOMPOSE.upN, before, { timeout: 8000 });
     const im = await p.evaluate(() => PCOMPOSE.imgs[0]);
     ok(im.w === im.h && im.edit.filter === "mono" && im.edit.aspect === "1:1" && im.edit.b === 40 && im.orig === before, "edit: " + JSON.stringify(im));
-    await p.locator("[data-pcedit]").tap(); await p.waitForSelector(".ped");
+    await p.locator("[data-pcedit]").first().tap(); await p.waitForSelector(".ped");
     ok(await p.locator('[data-pedf="mono"].on').count() === 1, "reopening forgot the edit");
     await p.locator("#pedx").tap();
     ok(await p.evaluate(() => !document.querySelector(".ped")), "Cancel didn't close the editor");
@@ -1133,7 +1151,7 @@ console.log("\nMEMBER · PHONE");
   await step(d, "share closes at once and posts in the background; tags, place and comments-off land", async () => {
     const before = (await myPosts()).length;
     await p.evaluate(() => { PCOMPOSE.tags = [{ username: "friend", displayName: "Friend" }]; PCOMPOSE.location = "Brooklyn"; render(); });
-    await p.locator("#pcadv").tap(); await p.waitForSelector("#pccoff");   // 2026-10-21: commenting lives in Advanced settings
+    await toDetails(p); await p.locator("#pcadv").tap(); await p.waitForSelector("#pccoff");   // 2026-10-21: commenting lives in Advanced settings
     await p.locator("#pccoff").check(); await p.locator("#pcadvdone").tap(); await p.waitForTimeout(200);
     await p.locator("#pcgo").tap();
     ok(await p.evaluate(() => !PCOMPOSE), "the creator didn't close straight away");
@@ -1171,31 +1189,49 @@ console.log("\nMEMBER · PHONE");
   });
   /* 2026-11-05 "make the post composer walk you through the posting process like Instagram and the onboarding or the listing" */
   /* 2026-11-15, the fix list's number 1: "Pick the picture, add a line, done" — 89 posts started, 11 finished in 30 days */
-  await step(d, "New post is two screens: your work → a line and Post; the rest waits under Add more; + Add a lab opens the lab & #tags and Done comes back; the phone's back goes a step back; the post lands in the lab with its #tag", async () => {
+  /* 2026-12-23 "Remake the post composer": one screen, one box, Post in its corner */
+  await step(d, "New post is one screen: the picture, the words, the lab and Post in one box; the rest is pills; + Add a lab opens the lab & #tags and Done or the phone's back returns; the post lands in the lab with its #tag", async () => {
     await p.evaluate(() => { PCOMPOSE = null; PICKER = null; LAB = null; TAB = "showroom"; render(); });
     await openCreator();
-    ok(await p.locator("#pcwnext[disabled]").count() === 1 && /1 \/ 2/.test(await p.locator(".pc .kform").innerText()), "screen 1 isn't 1 / 2 with Next off until there's work");
+    ok(await p.locator(".pc-box #pcgo[disabled]").count() === 1 && await p.locator("#pcwnext").count() === 0 && !/1 \/ 2/.test(await p.locator(".pc .kform").innerText()), "New post isn't one screen with Post off until there's work");
     await pcFiles(p, [UPLOAD_PNG2]);
     await p.waitForFunction(() => PCOMPOSE && PCOMPOSE.imgs.length === 1 && !PCOMPOSE.upN, null, { timeout: 10000 });
-    await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
-    ok(await p.locator("#pcpost").isVisible() && await p.locator("#pcmore").isVisible() && !(await p.locator("#pccollab").isVisible()) && !(await p.locator("#pcmusadd, [data-pcmusadd]").first().isVisible()),
-      "screen 2 should be the line and a big Post, with people and music waiting under Add more");
+    ok(await p.locator(".pc-box .pc-th img").isVisible() && await p.locator(".pc-box #pcbody").isVisible() && await p.locator(".pc-box #pcgo:not([disabled])").isVisible(), "the picture, the words and Post aren't in the one box");
+    const box = await p.locator(".pc-box").boundingBox();
+    ok(box.y + box.height < 640, "the box runs under the tab bar: Post needs a scroll (" + Math.round(box.y + box.height) + ")");
+    for (const id of ["[data-pcmusadd]", "#pctag", "#pccollab", "#pcshop", "#pcloc", "#pcmore"]) ok(await p.locator(".pc-pills " + id).isVisible(), id + " isn't a pill under the box");
     await p.locator("#pclab").tap(); await p.waitForSelector("[data-pcwlab]");
     await p.locator('[data-pcwlab="pharmacy"]').tap();
     ok(await p.locator('[data-pcwlab="pharmacy"].on').count() === 1, "picking // Visual didn't take");
     await p.locator("#pcwtagq").fill("e2ewalk"); await p.locator("#pcwtagf button").tap();
     ok(await p.locator('[data-pcwtag="e2ewalk"].on').count() === 1, "my own #tag didn't land");
     await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
-    ok(/#e2ewalk/.test(await p.locator("#pcbody").inputValue()) && /Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "the caption or Posting to doesn't carry the lab and the #tag");
-    await p.goBack(); await p.waitForSelector("[data-pcpick]", { timeout: 4000 });
-    ok(await p.evaluate(() => PCOMPOSE && PCOMPOSE.step === "media"), "the phone's back didn't go back to screen 1");
-    await p.locator("#pcwnext").tap(); await p.waitForSelector("#pcbody");
-    await p.locator("#pcmore").tap(); await p.waitForSelector("#pccollab", { state: "visible" });
+    ok(/#e2ewalk/.test(await p.locator("#pcbody").inputValue()) && /Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "the box doesn't carry the lab and the #tag");
+    await p.locator("#pclab").tap(); await p.waitForSelector("[data-pcwlab]");
+    await p.goBack(); await p.waitForSelector("#pcbody", { timeout: 4000 });
+    ok(await p.evaluate(() => PCOMPOSE && PCOMPOSE.imgs.length === 1), "the phone's back lost the post");
     await p.locator("#pcbody").fill("walked through #e2ewalk");
-    await p.locator("#pcpost").tap();
+    await p.locator("#pcgo").tap();
     await p.waitForFunction(() => !PCOMPOSE && PQ.length && PQ.every((c) => c.state === "done"), null, { timeout: 10000 });
     const np = (await myPosts())[0];
     ok(np && /#e2ewalk/.test(np.body) && np.channel !== "profile", "the post didn't land in the lab with its #tag: " + JSON.stringify(np && { b: np.body, c: np.channel }));
+  });
+  /* 2026-12-23 "Remake … the market" */
+  await step(d, "Market: Browse · Saved · Orders is one switch; filters sit in the search box and come off as chips; the order is one word", async () => {
+    await p.evaluate(() => { TAB = "market"; MKTVIEW = "browse"; MKTFILT = {}; MKTFILTOPEN = false; render(); }); await p.waitForSelector("#mktgrid [data-mopen]"); await p.waitForTimeout(700);   // measured once it has arrived
+    const y0 = (await p.locator(".mk-tabs").boundingBox()).y;
+    await p.locator("#mktfiltbtn").tap(); await p.locator('[data-range="100-"]').tap();
+    await p.waitForSelector('[data-mkoff="range"]', { timeout: 5000 });
+    ok(await p.evaluate(() => MKT.every((l) => l.price >= 10000)) && /1/.test(await p.locator("#mktfiltbtn").innerText()), "the price filter didn't take, or the button doesn't count it");
+    await p.locator('[data-mkoff="range"]').tap(); await p.waitForSelector("[data-mkoff]", { state: "detached", timeout: 5000 });
+    ok(await p.evaluate(() => !MKTFILT.min && !MKTFILT.max && !MKTFILT.range), "taking the chip off left the price behind");
+    await p.locator("#mktfiltbtn").tap();
+    await p.locator("#mktsort").tap(); await p.locator(".c-ma", { hasText: "Price: low to high" }).tap();
+    await p.waitForFunction(() => /low to high/.test(document.querySelector("#mktsort").textContent), null, { timeout: 5000 });
+    ok(await p.evaluate(() => MKT.every((l, i) => !i || MKT[i - 1].price <= l.price)), "the pieces aren't cheapest first");
+    for (const v of ["saved", "orders", "browse"]) { await p.locator(`.mk-tabs [data-mv="${v}"]`).tap(); await p.waitForSelector(`.mk-tabs .on[data-mv="${v}"]`);
+      await p.waitForTimeout(500); ok(Math.abs((await p.locator(".mk-tabs").boundingBox()).y - y0) < 2, "the switch moved under the finger on " + v); }
+    await p.evaluate(() => { MKTFILT = {}; MKT = null; TAB = "showroom"; render(); });
   });
   /* "When someone likes your work it doesn't take you directly to the post" (2026-10-12) */
   await step(d, "notifications: Friend liked your post — its picture on the row, a tap opens that post", async () => {
@@ -1246,7 +1282,7 @@ console.log("\nMEMBER · PHONE");
     w = await back();
     ok(w.tab === "showroom", "back from the Market didn't return to the Showroom: " + JSON.stringify(w));
     const d0 = await p.evaluate(() => history.state && history.state.nav);
-    await p.evaluate(() => openProfile(SRPOSTS[0].author.username)); await p.waitForSelector("#sheetx");
+    await p.evaluate(() => openProfile(SRPOSTS.find((x) => x.author.username !== ME.username).author.username)); await p.waitForSelector("#sheetx");
     await p.locator("#sheetx").tap(); await p.waitForTimeout(450);
     const cl = await p.evaluate(() => ({ prof: !!PROFILE, nav: history.state && history.state.nav }));
     ok(!cl.prof && cl.nav === d0, "closing a profile with ✕ left its back step behind (back would do nothing): " + JSON.stringify(cl) + " vs " + d0);
@@ -1394,7 +1430,7 @@ console.log("\nMEMBER · PHONE");
     await p.locator(".ui-ov .ui-cancel").tap();
     ok(await asked === false && await p.locator(".ui-ov").count() === 0, "Cancel didn't close the sheet");
   });
-  await step(d, "⋯ → Edit opens Edit info like Instagram (✕ · Edit info · ✓, the cover beside the caption): the pictures stay, the caption saves in place", async () => {
+  await step(d, "⋯ → Edit opens Edit post, the same page as New post with Save: the pictures stay, the caption saves in place", async () => {
     const mine = (await myPosts()).find((x) => x.images && x.images.length || x.imageUrl);
     ok(mine, "no post of mine with a picture to edit");
     await p.evaluate((x) => { POSTOPEN = x; render(); postMenu(x.id); }, mine);
@@ -1402,9 +1438,9 @@ console.log("\nMEMBER · PHONE");
     ok(await p.locator(".c-ma").filter({ hasText: /^\s*Edit\s*$/ }).count() === 1, "⋯ on my own post has no Edit: " + JSON.stringify(await p.evaluate(() => [...document.querySelectorAll(".c-ma")].map((e) => e.textContent.trim()))));
     await p.locator(".c-ma").filter({ hasText: /^\s*Edit\s*$/ }).first().tap();
     await p.waitForSelector("#pcov", { timeout: 4000 });
-    const head = await p.evaluate(() => ({ t: document.querySelector("#pcov").textContent, go: document.querySelector("#pcgo").getAttribute("aria-label"), th: !!document.querySelector("#pcov .pc-cap .pce-th img"),
-      add: document.querySelectorAll("#pcov .pc-add,#pcov .pc-rm,#pcov .pc-pick,#pcstory").length, imgs: document.querySelectorAll("#pcov .pc-slide img").length, cap: document.querySelector("#pcbody").value }));
-    ok(head.t.includes("Edit info") && head.go === "Done" && head.th && head.add === 0 && head.imgs >= 1 && head.cap === (mine.body || ""), "the post maker didn't open on the post as Edit info: " + JSON.stringify(head));
+    const head = await p.evaluate(() => ({ t: document.querySelector("#pcov").textContent, go: document.querySelector("#pcgo").textContent.trim(), th: !!document.querySelector("#pcov .pc-box .pc-th img"),
+      add: document.querySelectorAll("#pcov .pc-plus,#pcov .pc-rm,#pcov .pc-the,#pcov .pc-pick,#pcstory").length, imgs: document.querySelectorAll("#pcov .pc-th img").length, cap: document.querySelector("#pcbody").value }));
+    ok(head.t.includes("Edit post") && head.go === "Save" && head.th && head.add === 0 && head.imgs >= 1 && head.cap === (mine.body || ""), "the post maker didn't open on the post as Edit post: " + JSON.stringify(head));
     await p.locator("#pccancel").tap(); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !PCOMPOSE), "Cancel with nothing changed should just close");
     await p.evaluate((x) => { postMenu(x.id); }, mine); await p.locator(".c-ma").filter({ hasText: /^\s*Edit\s*$/ }).first().tap(); await p.waitForSelector("#pcbody");
@@ -1661,14 +1697,14 @@ console.log("\nMEMBER · PHONE");
     ok(JSON.stringify(await api("/api/chats", ft)).includes("hey from e2e") || JSON.stringify(await api("/api/dm", ft)).includes("hey from e2e"), "friend's inbox doesn't have it");
   });
   /* 2026-10-20 one kit: the top bar is search · messages · bell; day/night lives in the profile menu */
-  await step(d, "signed in, the top bar has no moon; Night mode in the profile menu switches night on, Day mode brings day back", async () => {
+  await step(d, "signed in, the top bar has no moon; Dark mode in the profile menu switches night on, Light mode brings day back", async () => {
     await p.evaluate(() => { DMOPENPANEL = false; CHAT = null; paintLayer(); PROFILE = null; TAB = "showroom"; render(); });
     ok(await p.locator(".top [data-theme-set]").count() === 0, "the signed-in top bar still has a day/night button");
     const viaMenu = async (label) => { await p.locator('.nav [data-tab="profile"]').tap(); await p.waitForSelector("#profmenu"); await p.locator("#profmenu").tap();
       await p.locator(".c-ma", { hasText: label }).first().tap(); await p.waitForTimeout(200); };
-    await viaMenu("Night mode");
+    await viaMenu("Dark mode");
     ok(await p.evaluate(() => document.documentElement.dataset.theme === "dark" && localStorage.getItem("tnl-theme") === "dark"), "night didn't switch on");
-    await viaMenu("Day mode");
+    await viaMenu("Light mode");
     ok(await p.evaluate(() => document.documentElement.dataset.theme) === "light", "day didn't come back");
     await p.evaluate(() => { PROFILE = null; TAB = "showroom"; render(); });
   });
@@ -1710,7 +1746,7 @@ console.log("\nMEMBER · PHONE");
     await openCreator();
     await pcFiles(p, [UPLOAD_PNG2]);
     await p.waitForFunction(() => PCOMPOSE && PCOMPOSE.imgs.length === 1 && !PCOMPOSE.upN, null, { timeout: 10000 });
-    await p.waitForSelector("#pctrack .pc-slide img"); await toDetails(p); await p.waitForTimeout(400);
+    await p.waitForSelector(".pc-box .pc-th img"); await toDetails(p); await p.waitForTimeout(400);
     await p.locator("#pctag").tap(); await p.waitForSelector(".pc-taghint");
     const img = p.locator("#pctrack .pc-slide img").first();
     await p.waitForFunction(() => { const im = document.querySelector("#pctrack .pc-slide img"); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 8000 });   // Tag people repaints the stage: the picture is a new element, measured only once it has loaded (2026-11-15: measured too soon once on GitHub, and every step after it fell over)
@@ -1720,6 +1756,7 @@ console.log("\nMEMBER · PHONE");
     await p.locator(".pickrow", { hasText: "friend" }).first().tap(); await p.waitForTimeout(400);
     const pin = await p.evaluate(() => (PCOMPOSE.tags || []).find((u) => u.username === "friend"));
     ok(pin && Math.abs(pin.x - 0.5) < 0.05 && Math.abs(pin.y - 0.25) < 0.05 && await p.locator("#pctrack .pc-pin").count() === 1, "the tap didn't become a pin where the tap was: " + JSON.stringify(pin));
+    ok(/Done/.test(await p.locator(".pc-taghint").innerText()), "no Done after placing a pin"); await p.locator(".pc-taghint").tap(); await p.waitForSelector(".pc-box .pc-th img");
     await p.locator("#pcadv").tap(); await p.waitForSelector("#pchide");
     await p.locator("#pchide").check(); await p.locator("#pcalt").fill("A blue test picture"); await p.locator("#pcadvdone").tap(); await p.waitForTimeout(200);
     ok(await p.evaluate(() => PCOMPOSE.hideLikes === true && PCOMPOSE.alt === "A blue test picture"), "Advanced settings didn't stick");
@@ -1767,7 +1804,7 @@ console.log("\nMEMBER · PHONE");
     await p.evaluate(() => openLab("pharmacy")); await p.waitForSelector("#labshare");
     ok((await p.locator("#labshare").innerText()).trim() === "Invite", "the lab's head doesn't say Invite");
     await p.locator('.nav [data-tab="post"]').tap(); await p.waitForSelector("#pcov"); await toDetails(p);
-    ok(await p.locator("#pcto .pc-me").count() === 1 && /Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "New post from inside the lab isn't posting to Your profile · // Visual");
+    ok(/Visual/.test(await p.locator("#pcto .pc-labchip").innerText()), "New post from inside the lab isn't posting to // Visual");
     ok((await p.locator("#pcgo").innerText()).trim() === "Post" && await p.locator("#pclab").count() === 1 && await p.locator(".pc-opt", { hasText: "Share to a lab" }).count() === 0, "the composer still says Share for posting");
     await p.locator("#pcto [data-pclabrm]").tap(); await p.waitForTimeout(200);
     ok(await p.locator("#pcto .pc-labchip").count() === 0 && /Add a lab/.test(await p.locator("#pclab").innerText()), "taking the lab out didn't leave + Add a lab");
@@ -1782,11 +1819,10 @@ console.log("\nMEMBER · PHONE");
     await p.evaluate(() => { TAB = "showroom"; render(); });
   });
   /* 2026-10-20 one kit, part 3: New post and New listing share the form bar (Cancel · title · the one action) */
-  await step(d, "one kit: New post's bar is Cancel · New post · Share (black pill, off until there's something to share); New listing's is Cancel · New listing", async () => {
+  await step(d, "one kit: New post's bar is Cancel · New post, with Post in the box (off until there's something to post); New listing's is Cancel · New listing", async () => {
     await p.locator('.nav [data-tab="post"]').tap(); await p.waitForSelector("#pccancel");
-    ok(await p.locator(".pc > .kform #pccancel.kf-b").count() === 1 && await p.locator(".pcw-bar #pcwnext[disabled]").count() === 1 && await p.locator(".pc-top").count() === 0, "New post's bar isn't the kit's form bar (Cancel · New post, Next off until there's work)");
+    ok(await p.locator(".pc > .kform #pccancel.kf-b").count() === 1 && await p.locator(".pc-box #pcgo[disabled]").count() === 1 && await p.locator(".pc-top").count() === 0, "New post's bar isn't the kit's form bar (Cancel · New post, Post in the box, off until there's work)");
     await toDetails(p);
-    ok(await p.locator(".pc > .kform #pcgo.btn[disabled]").count() === 1 && await p.locator(".pc > .kform #pcwback.kf-b").count() === 1, "the last step's bar isn't Back · New post · Post");
     await toFirst(p);
     await p.locator("#pccancel").tap(); await p.waitForTimeout(300);
     await p.evaluate(() => { PCOMPOSE = false; TAB = "market"; MKTVIEW = "sell"; render(); }); await p.waitForSelector(".kform");
@@ -1854,13 +1890,13 @@ console.log("\nMEMBER · PHONE");
     ok((await p.locator(".pig .plink").textContent()).includes("Site") && (await p.locator(".pig-pro").textContent()) === "he/him", "the profile doesn't show them");
     ok(await p.locator('.pbio .mention[data-u="friend"]').count() === 1, "the @mention isn't a link (or took the full stop)");
   });
-  await step(d, "profile: no level bar or ladder on the page; ≡ has Night mode; the level pill opens the short Levels sheet", async () => {
+  await step(d, "profile: no level bar or ladder on the page; ≡ has Dark mode; the level pill opens the short Levels sheet", async () => {
     ok(await p.locator(".plvl, .ladder, [data-ptab=ladder], #logoutb, #blockb").count() === 0, "old clutter still on the profile");
     await p.locator("#profmenu").tap();
-    await p.locator(".c-ma", { hasText: "Night mode" }).tap(); await p.waitForTimeout(200);
+    await p.locator(".c-ma", { hasText: "Dark mode" }).tap(); await p.waitForTimeout(200);
     ok(await p.evaluate(() => document.documentElement.dataset.theme) === "dark", "Night didn't switch from ≡");
     await p.locator("#profmenu").tap();
-    await p.locator(".c-ma", { hasText: "Day mode" }).tap(); await p.waitForTimeout(200);
+    await p.locator(".c-ma", { hasText: "Light mode" }).tap(); await p.waitForTimeout(200);
     ok(await p.evaluate(() => document.documentElement.dataset.theme) === "light", "Day didn't come back");
     await p.locator("#lvlpill").tap();
     await p.waitForSelector(".lv2");
@@ -2133,14 +2169,14 @@ console.log("\nMEMBER · PHONE");
     };
     await p.evaluate(() => { LAB = null; TAB = "labs"; render(); }); await p.waitForSelector(".lx-list"); await head("Labs");
     await p.evaluate(() => openLab("pharmacy")); await p.waitForSelector("#labshare");
-    ok((await head("a lab")).share === 1 && await p.locator(".content .ktabs .ktab, .content .pl-tabs .pl-tab").count() >= 2, "a lab has no Share pill or underline tabs");
+    ok((await head("a lab")).share === 1 && await p.locator(".content .ktabs .ktab, .content .pl-tabs .pl-tab").count() >= 2, "a lab has no Share pill or tabs");
     await p.evaluate(() => { LAB = null; ROOMOPEN = false; TAB = "market"; MKTVIEW = "browse"; render(); }); await p.waitForSelector("#mktscroll");
     ok((await head("Market")).share === 1 && await p.locator(".content .sh-acts .shop-sell").count() === 1, "Market's head lacks Share · bag · Sell");
     await p.locator("#mktscroll [data-mopen]").first().tap(); await p.waitForSelector(".lpage");
     ok((await head("a listing")).share === 1 && await p.locator(".content .sh-back").count() === 1, "a listing has no back and Share in its head");
     await p.evaluate(() => { MKTVIEW = "bag"; render(); }); await head("the bag");
     await p.evaluate(async () => { MKTVIEW = "orders"; ORDERS = await api.orders(); ORDTAB = "buying"; render(); });
-    ok(await p.locator(".content .ktabs [data-ot]").count() === 2, "Orders' Bought / Sold aren't underline tabs"); await head("orders");
+    ok(await p.locator(".content .ord-t [data-ot]").count() === 2, "Orders lacks Purchases · Sales"); await head("orders");
     await p.evaluate(() => { MKTVIEW = "saved"; render(); }); await head("saved");
     await p.evaluate(() => { MKTVIEW = "browse"; TAB = "showroom"; render(); });
   });
@@ -2437,7 +2473,7 @@ console.log("\nMEMBER · COMPUTER");
   });
   // 2026-10-27: the watch's "#sr-grid moved 0.15", 50+ times on computers — "Graphic Designer" wrapped to a second
   // line in Who's building that the placeholder didn't have, and the grid dropped 14px when the people landed
-  await step(d, "Who's building is the same height before and after the people land, whatever their names and roles", async () => {
+  await step(d, "Creatives is the same height before and after the people land, whatever their names and roles", async () => {
     await p.waitForFunction(() => SRBLOADED && SRB.length, null, { timeout: 6000 });
     const h = () => p.evaluate(() => Math.round(document.getElementById("sr-builders").getBoundingClientRect().height));
     const real = await h();
@@ -2548,6 +2584,22 @@ console.log("\nMEMBER · COMPUTER");
     await p.locator('.side [data-tab="labs"]').click();
     await fast(p, 3000, () => p.waitForSelector(".lx-list"), "Labs from the side menu");
     ok(await p.evaluate(() => !DMOPENPANEL && !document.querySelector("#chatlayer .cx")), "Messages stayed open over Labs");
+  });
+  await step(d, "the sidebar: Search is a box over the page (Ctrl K), it folds to icons and stays folded, your chats open from it", async () => {
+    await p.keyboard.press("Control+k"); await p.waitForSelector("#sbg #sq"); await p.waitForTimeout(400);
+    const s = await p.evaluate(() => { const r = document.querySelector("#sbg .sheetc").getBoundingClientRect(), e = document.querySelector(".side").getBoundingClientRect().right; return { off: Math.abs(r.left + r.width / 2 - (e + innerWidth) / 2), top: r.top, w: r.width }; });
+    ok(s.off < 3 && s.top > 40 && s.w <= 641, "Search isn't a box in the middle: " + JSON.stringify(s));
+    await p.locator("#sx").click(); await p.waitForFunction(() => !SEARCHOPEN);
+    const w = () => p.evaluate(() => [document.querySelector(".side").getBoundingClientRect().width, Math.round(document.querySelector(".content").getBoundingClientRect().left)]);
+    const open = await w(); await p.locator("#sidefold").click(); const shut = await w();
+    ok(open[0] > 240 && shut[0] < 60 && shut[1] < 60, "it didn't fold, or the page didn't take the room: " + open + " → " + shut);
+    await p.evaluate(() => render()); ok((await w())[0] < 60, "a repaint unfolded it");
+    await p.locator("#sidefold").click(); ok((await w())[0] === open[0], "it didn't open again");
+    await fast(p, 4000, () => p.locator("#sdchats [data-schat]").first().waitFor(), "your chats in the sidebar");
+    await p.locator("#sdchats [data-schat]").first().click();
+    await fast(p, 4000, () => p.locator("#chatlayer .cx-pane #cxdraft").waitFor(), "the conversation");
+    ok(await p.locator("#sdchats [data-schat].on").count() === 1, "the open chat isn't marked in the sidebar");
+    await p.locator('.side [data-tab="labs"]').click(); await fast(p, 3000, () => p.waitForSelector(".lx-list"), "Labs");
   });
   // 2026-11-04: the admin opens on Echo (Echo Home) — the chat beside what needs you; without a key it says so and still shows the queue
   await step(d, "admin → opens on Echo: the conversation beside Needs you; no key, so it says how to wake it; Home is one tap away", async () => {

@@ -99,12 +99,9 @@
 .dspecs div{background:var(--bg);padding:10px 12px;min-width:0}
 .dspecs dt{font-size:12px;color:var(--tx2);margin:0 0 2px}
 .dspecs dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.mtype{font-size:12px;color:var(--tx2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ── the bag, recently viewed, price drops, the shop at a glance (app/market/bag.js) ── */
 .shop-acts{display:flex;align-items:center;gap:8px}
-/* what the Market is for, under its name (2026-10-20, like a lab's line) */
-.shop-for{margin:6px 0 14px;font-size:15px;line-height:20px;font-weight:700}
 .shop-bag,.shop-share{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .shop-bag svg,.shop-share svg{width:20px;height:20px}
 .shop-bag span{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:var(--accent-fill);color:var(--on-accent);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box}
@@ -132,8 +129,6 @@
 .bag-tot{font-size:16px}
 .bag-tot span{color:var(--tx)}
 .bag-co{width:100%;justify-content:center;height:46px;font-size:15px;margin-top:12px}
-.mrec{margin:8px 16px 28px}
-.mrec-h{margin-bottom:8px}
 .mwas{font-size:.8em;font-weight:500;color:var(--dim);margin-left:6px}
 .mdrop{position:absolute;left:7px;top:7px;background:var(--accent-fill);color:var(--on-accent);font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px}
 .sstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 16px}

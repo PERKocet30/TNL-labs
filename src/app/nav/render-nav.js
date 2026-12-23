@@ -1,7 +1,7 @@
-/* TOP BAR v1.2 — 2026-11-04 (render() ends with uiTick(): the UI signals see every screen change). v1.1 — 2026-10-20: search · messages · bell, no emoji; day/night lives in the profile menu */
+/* TOP BAR v1.3 — 2026-12-23 (a computer gets the sidebar, app/nav/side.js; a phone's bar gets its menu button). v1.2 — 2026-11-04 (render() ends with uiTick(): the UI signals see every screen change). v1.1 — 2026-10-20: search · messages · bell, no emoji; day/night lives in the profile menu */
 /* HISTORY → app/nav/back.js (one trail of screens, 2026-10-12) */
 /* COMPUTER LAYOUT v1.0 — 2026-09-29. From 1024px wide the top bar and the
-   bottom nav move into one left sidebar (styles: app/styles/wide.css).
+   bottom nav are one left sidebar (app/nav/side.js, app/styles/side.css).
    Phones get exactly the markup they always had. Crossing the line (a window
    resized, a tablet rotated) repaints into the other layout. */
 const WIDEQ=typeof window!=="undefined"&&window.matchMedia?window.matchMedia("(min-width:1024px)"):null;
@@ -21,7 +21,7 @@ function render(){
   const W=isWide();
   document.body.classList.toggle("wide",W);
   app.innerHTML=`
-    ${W?`<aside class="side">${topHTML()}${navHTML()}</aside>`:topHTML()}
+    ${W?sideHTML():topHTML()}
     ${SITE.announcement?`<div class="announce">${rich(SITE.announcement)}</div>`:""}
     ${(ME&&ME.fixEmail)?`<div class="verifybar"><span>Your email is a temporary inbox. Add a real one to post, vote and like.</span>
       <input class="vb-in" id="fixemail" type="email" placeholder="you@email.com" autocomplete="email"><button class="vb-btn" id="fixemailb">Save</button></div>`
@@ -33,6 +33,7 @@ function render(){
     <div class="content">${PCOMPOSE?pcomposeHTML():MYPAGE()?sheetHTML():TAB==="showroom"?showroomHTML():TAB==="labs"?labsHTML():TAB==="market"?marketHTML():TAB==="event"?eventHTML():studioHTML()}</div>
     ${W?"":navHTML()}
     ${(PROFILE&&!MYPAGE())?sheetHTML():""}
+    ${SIDEOPEN&&ME&&!W?slideHTML():""}
     ${NOTIFOPEN?notifPanelHTML():""}
     ${SEARCHOPEN?searchPanelHTML():""}
     ${PICKER?pickerHTML():""}
@@ -45,7 +46,7 @@ function render(){
     ${ENTER?enterHTML():""}`;
   vRestore(app,vk);
   mvAfter(mvb);mvLanded();   // app/nav/motion-live: loading gave way to the real thing → its parts arrive
-  wire();
+  wire();wireSide();
   wireEnter();
   if(TAB==="labs")loadFeed();
   if(TAB==="showroom")loadShowroom();
@@ -70,9 +71,9 @@ function topHTML(){
       <button class="btn sm green" id="joinBtn">Join</button>
     </div>
   </div>`;
-  const l=levelFor(ME.rep);return `
+  return `
   <div class="top">
-    <div class="brand"><img class="mark wm" src="/labs-wordmark.png" alt="LABS"></div>
+    <div class="brand">${PCOMPOSE||EDITING?"":`<button class="ib" id="sideopen" aria-label="Menu">${SD_I.menu}</button>`}<img class="mark wm" src="/labs-wordmark.png" alt="LABS"></div>
     <div class="topact">
       <button class="ib" id="searchBtn" aria-label="Search">${UI_IC.search}</button>
       ${/* Glyphs, matching the nav and the lab list. Kept SEMANTIC rather than
