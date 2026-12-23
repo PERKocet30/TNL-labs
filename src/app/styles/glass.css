@@ -1,4 +1,4 @@
-/* GLASS v1.3 — 2026-12-23 (the door is glass, and everything else that floats: messages that pop up, pills, badges and buttons on pictures). v1.2 — 2026-12-23 ("it's not really glass": controls take --clear, a light blur, so what passes under them is there to see). v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
+/* GLASS v1.4 — 2026-12-23 (Search on a computer is a box over the page). v1.3 — 2026-12-23 (the door is glass, and everything else that floats: messages that pop up, pills, badges and buttons on pictures). v1.2 — 2026-12-23 ("it's not really glass": controls take --clear, a light blur, so what passes under them is there to see). v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
    What FLOATS over a screen is glass: the page shows through it, frosted. What IS the page stays solid.
    One recipe, in src/palette.js, for the app and the admin:
      --glass   a control (a round button, the tab bar)
@@ -71,6 +71,7 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
   .app>.top{position:relative;z-index:20;height:60px;flex:none;padding:8px 12px 8px 16px;border-bottom:0;pointer-events:none}
   .app>.top>*{pointer-events:auto}
   .app>.top .topact{gap:8px}
+  .app>.top .brand{gap:10px}
   .app>.top .ib{width:42px;height:42px;background:var(--glass);border-color:var(--rim);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
   .app>.top #dmBtn.on{background:var(--tx)}
   .app>.nav{position:absolute;left:12px;right:12px;bottom:var(--navb);z-index:30;height:58px;padding:0 6px;border:1px solid var(--rim);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear);box-shadow:var(--lift)}
@@ -100,6 +101,10 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
   .sheet:not(.astab){background:var(--shade)}
   .sheet:not(.astab)>.sheetc{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-left:1px solid var(--rim);border-radius:24px 0 0 24px}
   .lpage .lbar{border-color:var(--rim)}
+  /* Search (⌘K) is a box over the page, not a drawer */
+  #sbg{justify-content:center;align-items:flex-start;padding:11vh 24px 24px calc(var(--side) + 24px)}
+  #sbg>.sheetc{max-width:640px;height:auto;max-height:76vh;padding:14px 20px 20px;border:1px solid var(--rim);border-radius:24px;box-shadow:var(--lift)}
+  #sbg.mv-in .sheetc{animation-name:mvRise}
   /* a menu or a chat's sheet is a card in the middle of the page, not a phone's sheet stuck to the bottom edge */
   .c-mbg,.cs-bg{align-items:center;padding:24px 24px 24px calc(var(--side) + 24px)}
   .c-menu,.cs{border:1px solid var(--rim);border-radius:24px;max-width:400px;box-shadow:var(--lift)}

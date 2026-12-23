@@ -9,7 +9,7 @@
    between them and no border. (Not in app/styles/soft: photo grids never round, soft.test.) */
 .pig{--pgx:20px}
 .sheet.astab .pig{--pgx:16px}
-.pig .ptabs,.pig .worklist.asgrid{margin-left:calc(-1 * var(--pgx));margin-right:calc(-1 * var(--pgx))}
+.pig .worklist.asgrid{margin-left:calc(-1 * var(--pgx));margin-right:calc(-1 * var(--pgx))}
 .pig .worklist.asgrid .work{border:0;border-radius:0;background:var(--el)}
 .pig .worklist.asgrid .work-img{aspect-ratio:3/4}
 @media(min-width:1024px){.sheet.astab .pig{--pgx:28px}}

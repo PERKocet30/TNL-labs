@@ -51,7 +51,7 @@ try {
   t("listings say who sells and link the policy", app.includes("Sold by @${esc(l.seller.username)}") && app.includes('href="/policies"'));
   t("sign-up agrees to the terms", app.includes("By creating an account you agree to the"));
   t("the Market's foot links all four", ['/policies', '/terms', '/privacy', '/contact'].every((h) => app.includes(`<a href="${h}" target="_blank"`)));
-  t("settings menu reaches them", app.includes('"Terms, privacy & help"'));
+  t("settings menu reaches them", app.includes('"Help & legal"'));
   t("no 'Paid through TNL' box — the seller line says it quietly", !app.includes('class="dtrust"') && !app.includes("Paid through TNL") && app.includes("Checkout by Stripe"));
   /* 2026-11-20: the company is named where the law and the platforms look for it */
   console.log("\nTHE COMPANY BEHIND LABS");

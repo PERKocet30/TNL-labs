@@ -1,0 +1,58 @@
+/* THE SIDEBAR v1.0 — 2026-12-23 (app/nav/side.js): laid out like Claude's, in LABS' colours. On a computer it is part of the
+   page, so it's solid; on a phone it floats over the page, so it's glass. */
+.side{display:flex;flex-direction:column;box-sizing:border-box;min-height:0}
+.sd-top{display:flex;align-items:center;justify-content:space-between;flex:none;height:56px;padding:0 10px 0 18px}
+.sd-top .wm{height:17px;width:auto}
+.sd-b{flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--rad-s);background:none;color:var(--dim);cursor:pointer}
+.sd-act,.sd-nav{padding:0 8px}
+.sd-act{flex:none;padding-bottom:10px}
+.sd-nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sd{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:var(--rad-s);background:none;color:var(--tx);font:inherit;font-size:14px;line-height:20px;text-align:left;cursor:pointer}
+.sd i{flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.sd i svg{width:18px;height:18px}
+.sd>span:not(.av,.badge){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd.on,.sd:active{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+.sd.on{font-weight:700}
+.chat-on .side [data-tab].on{background:none;font-weight:400}   /* Messages is what's open, not the tab under it */
+.sd-new{font-weight:700}
+.sd-new i{border-radius:50%;background:var(--accent-fill);color:var(--on-accent)}
+.sd-new i svg{width:13px;height:13px}
+.sd kbd{font:inherit;font-size:12px;color:var(--dim)}
+.sd .badge{position:static;flex:none;min-width:18px;height:18px}
+.sd-h{padding:20px 10px 6px;font-size:12px;line-height:16px;color:var(--dim)}
+.sd-chat{color:var(--tx2)}
+.sd-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent-fill)}
+.sd-ft{flex:none;display:flex;align-items:center;gap:4px;padding:8px;border-top:1px solid var(--line)}
+.sd-me{flex:1;min-width:0;min-height:44px;padding:4px 8px}
+.sd-me .av{flex:none;width:30px;height:30px;margin:2px}
+.sd-me b,.sd-me em{display:block;font-size:13px;line-height:17px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-me em{font-size:12px;color:var(--dim);font-weight:400}
+.sd-guest .btn{flex:1;justify-content:center}
+@media(hover:hover) and (pointer:fine){.sd:not(.on):hover,.sd-b:hover{background:color-mix(in srgb,var(--tx) 5%,transparent);color:var(--tx)}}
+
+/* a phone: over the page */
+@media(max-width:1023px){
+  .sd-bg{position:fixed;inset:0;z-index:62;background:var(--shade)}
+  .sd-bg .side{width:min(310px,84vw);height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-right:1px solid var(--rim);border-radius:0 24px 24px 0;box-shadow:var(--lift)}
+  .sd-bg .sd{min-height:46px;font-size:16px;gap:14px}
+  .sd-bg .sd-b{width:44px;height:44px}
+  .sd-bg .sd-chat{min-height:42px;font-size:15px}
+}
+@keyframes mvSide{from{transform:translate3d(-100%,0,0)}to{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .sd-bg.mv-in{animation:mvFade .22s ease;animation-delay:var(--mvd,0s)}
+  .sd-bg.mv-in .side{animation:mvSide .32s var(--mv-ease) backwards;animation-delay:var(--mvd,0s)}
+}
+
+/* a computer: beside the page, and it folds to its icons */
+@media(min-width:1024px){
+  :root{--side:260px}
+  body.side-shut{--side:56px}
+  .app{padding-left:var(--side)}
+  .side{position:fixed;left:0;top:0;bottom:0;width:var(--side);z-index:50;background:var(--card);border-right:1px solid var(--line)}
+  .side-shut .sd-top{padding:0 10px}
+  .side-shut .side :is(.wm,.sd>span:not(.av,.badge),kbd,#sdchats,#sdmenu,.sd-guest .btn){display:none}
+  .side-shut .sd{justify-content:center;padding:6px 0}
+  .side-shut .sd .badge{position:absolute;top:-1px;right:0}
+  .side-shut .sd-ft{justify-content:center;padding:8px 4px}
+}

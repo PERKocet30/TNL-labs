@@ -27,7 +27,7 @@ function bagBtnHTML(){const n=bagList().length;
 
 function bagHTML(){
   const items=bagList();
-  const head=screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Your bag"});
+  const head=screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Bag"});
   if(!items.length)return `<div class="scroll">${head}<div class="empty">Your bag is empty.<br><br>Tap the bag on anything in the Market.</div></div>`;
   if(!MKTBAG)return `<div class="scroll">${head}${skel()}</div>`;
   const byId=new Map(MKTBAG.map(l=>[l.id,l])),groups=new Map();
@@ -80,7 +80,7 @@ function bagPaid(){try{const k=JSON.parse(sessionStorage.getItem("tnl-bag-paying
 /* ── recently viewed, under the Market's grid (above it, arriving late, it pushed the grid down) ── */
 function recentHTML(){
   if(!MKTRECENT||!MKTRECENT.length)return "";
-  return `<div class="mrec"><div class="mono dim mrec-h">RECENTLY VIEWED</div><div class="simrow">${MKTRECENT.map(x=>`<button class="simcard" data-mopen="${x.id}">
+  return `<div class="mrec"><h3 class="mrec-h">Recently viewed</h3><div class="simrow">${MKTRECENT.map(x=>`<button class="simcard" data-mopen="${x.id}">
     <img src="${esc(x.images[0]||"")}" alt="" loading="lazy"><div class="simt">${esc(x.title)}</div><div class="simp">${money(x.price)}</div></button>`).join("")}</div></div>`}
 const priceHTML=l=>l.wasPrice?`<s class="mwas">${money(l.wasPrice)}</s>`:"";
 

@@ -9,7 +9,7 @@ function openMessages(){
   DMOPENPANEL=true;CHAT=null;CHATSHEET=null;CMENU=null;ECHOOPEN=false;paintLayer();loadInbox();
 }
 async function loadInbox(){
-  try{INBOX=await capi.inbox();DMUNREAD=INBOX.unreadTotal;paintBadges();
+  try{INBOX=await capi.inbox();DMUNREAD=INBOX.unreadTotal;paintBadges();sdPaint();
     if(INBOXTAB==="requests"&&!INBOX.requests.length&&!INBOX.threads.length)INBOXTAB="chats";
     if(DMOPENPANEL&&!CHAT&&!CHATSHEET)paintLayer()}catch(e){}
 }

@@ -155,7 +155,7 @@ db.prepare(`UPDATE orders SET refund_checked_at = ? WHERE payment_ref = 'cs_sock
 t("…then again: that one is refunded too, and it gave no rep, so none is taken", db.prepare(`SELECT status FROM orders WHERE payment_ref='cs_sock2'`).get().status === "refunded" && took.length === 0);
 
 console.log("\nIN THE APP");
-const app = read("app/market/order-done.js"), boot = read("app/feed/feed-boot.js"), router = read("app/music/tracks.js");
+const app = read("app/market/order-done.js"), boot = read("app/feed/feed-boot.js"), router = read("app/market/browse.js");
 t("the return opens Order confirmed for that order", boot.includes('if(p.get("o"))orderDoneOpen(p.get("o"),st)') && router.includes('if(MKTVIEW==="confirmed")return orderDoneHTML();'));
 t("it shows what was bought, the total, where it's going and what's next", ["Subtotal", "Shipping", "Total", "Shipping to", "What happens next", "View order", "Keep shopping"].every((w) => app.includes(w)));
 t("a bag shows every item (orders carry their bag id)", app.includes("o.cart===DONEID") && os.includes("cart: r.cart_id || r.id"));

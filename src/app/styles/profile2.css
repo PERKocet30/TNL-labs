@@ -20,8 +20,9 @@
 .pe-av{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 16px 16px}
 .pe-av .pav{width:96px;height:96px;font-size:26px}
 .pe-photo{background:none;border:0;font:inherit;font-size:14px;font-weight:700;color:var(--green);cursor:pointer}
-.pe-rows{border-top:1px solid var(--line)}
-.pe-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
+.pe-rows{border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent);overflow:hidden}
+.pig .kform{background:var(--card)}
+.pe-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 16px;border:0;background:none;color:var(--tx);font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
 .pe-row>span{width:112px;flex-shrink:0;font-size:15px}
 .pe-row em{flex:1;min-width:0;font-style:normal;color:var(--dim);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pe-row svg{color:var(--dim);flex-shrink:0}

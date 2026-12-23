@@ -1,9 +1,9 @@
 /* NOTIFICATIONS v2 · 2026-10-12 — the rows (app/notifications/notifs.js):
    sections, a picture, one line with the time, the thing it's about. */
-.nf-sec{font-size:16px;font-weight:700;margin:18px 0 6px}
+.nf-sec{font-size:13px;color:var(--dim);margin:18px 0 6px}
 .sheeth+.nf-sec{margin-top:6px}
-.nf-row{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.nf-row:active{opacity:.6}
+.nf-row{display:flex;align-items:center;gap:12px;margin:0 -8px;padding:8px;border-radius:var(--rad-m);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nf-row:active{background:color-mix(in srgb,var(--tx) 8%,transparent)}
 .nf-av{position:relative;width:44px;height:44px;flex-shrink:0;display:block}
 .nf-av .av{width:44px;height:44px;font-size:13px;border-radius:50%;object-fit:cover}
 

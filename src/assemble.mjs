@@ -39,13 +39,18 @@ export const TARGETS = [
        ~12KB gzipped). Only the run of block comments at the very START of a .js or .css part goes,
        because a file boundary is the one place a comment can be dropped without parsing anything:
        everything after the first line of code stays byte for byte. */
-    part: (f, text) => /\.(js|css)$/.test(f) ? text.replace(/^(\s*\/\*[\s\S]*?\*\/)+\s*/, "") : text,
+    /* …and in a .css part every other comment too (v2.2, 2026-12-23, ~9KB gzipped): CSS has only one kind, so with
+       quoted text stepped over they come out safely. The palette's marker stays; .js keeps its own. */
+    part: (f, text) => /\.(js|css)$/.test(f) ? cssBare(f, text.replace(/^(\s*\/\*[\s\S]*?\*\/)+\s*/, "")) : text,
     fill: (body) => {
       if (!body.includes("/*@palette*/")) throw new Error("[assemble] the app's CSS lost its /*@palette*/ marker — no colours");
       return body.replace("/*@palette*/", paletteCss());
     } },
   { name: "src/server.runtime.js", out: join(SRC, "server.runtime.js"), dir: join(SRC, "server"), order: SERVER, ext: /\.js$/ },
 ];
+
+const cssBare = (f, text) => f.endsWith(".css")
+  ? text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\//g, (m) => (m[0] !== "/" || m === "/*@palette*/" ? m : "")).replace(/^\s*\n/gm, "") : text;
 
 /* every part file under a group's folder, as "feature/name.ext" */
 function onDisk(dir, ext) {

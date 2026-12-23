@@ -13,7 +13,8 @@ https://tnllabs.com. README.md is the full reference; this file is the rules.
   `src/server/<feature>/*.js` → `src/server.runtime.js` on every boot, byte
   for byte, in the order `src/app/order.mjs` / `src/server/order.mjs` say.
   One exception: a part's opening comment block (its version history) is
-  left out of the page members download. The built files are gitignored
+  left out of the page members download, and so is every
+  other comment in a `.css` part (2026-12-23). The built files are gitignored
   and overwritten.
 - **A new file goes in its feature folder and in that group's `order.mjs`**,
   at the right place: the parts share one scope, so a `const` must come
@@ -109,7 +110,7 @@ anywhere else: the app gets it through the `/*@palette*/` marker in
 card read `PALETTE`. `test/palette.test.mjs` fails if anything drifts. Icons are drawn,
 2px stroke, square caps. Mobile-first — check it at phone width, and at
 1440px: from 1024px the app switches to the computer frame (left sidebar,
-`src/app/styles/wide.css`, `isWide()` in `app/nav/render-nav.js`).
+`src/app/styles/side.css` + `wide.css`, `isWide()` in `app/nav/render-nav.js`).
 **Glass is part of the design language** (2026-12-23, "add the glass design into
 our design language and update the whole app"): what *floats* over a screen is
 see-through and frosted; what *is* the screen stays solid. One recipe, in
@@ -124,6 +125,19 @@ the top bar and the tab bar by itself. An arrival animation fills `backwards`,
 never `both` — one that holds its last frame switches off the frost inside it.
 Solid for someone who asks for less transparency — written as an override, never `@media not (…)`: Safari doesn't
 know the question, and `not` unknown is false (every iPhone got solid bars, 2026-12-23). `test/glass.test.mjs`.
+**Laid out like Claude, in LABS' own look** (2026-12-23, "update the whole app to match
+Claude's user interface while still maintaining our design language"): one sidebar
+(`app/nav/side.js` + `styles/side.css`) — New post · Search ⌘K · Showroom · Labs · Market ·
+Messages · Notifications · your chats (names only) · you at the foot. A computer has it always
+and it folds to icons (⌘.); a phone slides it in from the menu button and keeps the glass tab
+bar. One of each real button: the slide-in's rows press it (`data-side`). Heads are quiet (bold,
+not black), a screen's sections are one soft switch (`tabsHTML`), rows have no ruled lines and
+light up under the finger, writing happens in one round box, and a conversation reads like
+text: yours in a soft bubble, theirs as plain words. A new post is that box too (`compose/composer.js`): pictures, words, +, the lab
+and Post in one place, everything else a pill under it; the Market (`market/browse.js`) is one switch, one search box with the
+filters inside it, and calm cards. Labels are plain and short (Edit post, Dark mode, Purchases · Sales). Put these in the kit (`styles/kit.css`),
+never on one screen. Keep the wordmark, Helvetica, the palette and glass — never Claude's logo,
+typeface or colours.
 **Motion is part of the design language** (2026-11-05, "make everything more
 dynamic and interactive"): `app/nav/motion.js` + `app/nav/motion-live.js` +
 `app/styles/motion.css`. Three rules, and every screen gets them without

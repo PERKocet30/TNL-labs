@@ -88,17 +88,7 @@ function wireProfileV2(){
     return;
   }
   /* ── ≡ your settings, ⋯ someone else's ── */
-  const pm=$("#profmenu");if(pm)pm.onclick=()=>openMenu({react:false,actions:[
-    {icon:PF_I.theme,label:THEME==="dark"?"Day mode":"Night mode",run:()=>{setTheme(THEME==="dark"?"light":"dark");render()}},
-    {icon:PF_I.level,label:"Your level",run:()=>{CLIMB=true;render()}},
-    {icon:PF_I.link,label:"How LABS works",run:openTour},   // the walkthrough new members see (app/gate/tour)
-    {icon:PF_I.saver,label:liteOn()?"Data saver: on":"Data saver: off",run:()=>{setLite(!liteOn());
-      toast(liteOn()?"Data saver on — videos and music wait for a tap":"Data saver off");render()}},
-    {icon:PF_I.share,label:"Share profile",run:()=>shareProfile(myName())},
-    ...(ME&&ME.isAdmin?[{icon:PF_I.admin,label:"Admin dashboard",run:()=>{location.href="/admin"}}]:[]),
-    {icon:PF_I.flag,label:"Report a problem",run:()=>reportProblem()},   // the app itself (app/posts/report)
-    {icon:PF_I.link,label:"Terms, privacy & help",run:()=>window.open("/contact","_blank","noopener")},
-    {icon:PF_I.out,label:"Log out",danger:true,run:logOut}]});
+  const pm=$("#profmenu");if(pm)pm.onclick=myMenu;
   const mo=$("#profmore");if(mo)mo.onclick=()=>{const u=PROFILE.user;openMenu({react:false,preview:"@"+u.username,actions:[
     {icon:PF_I.share,label:"Share profile",run:()=>shareProfile(u.username)},
     {icon:PF_I.link,label:"Copy profile link",run:()=>copyText(profileLink(u.username))},
@@ -125,8 +115,20 @@ async function shareProfile(un){
   if(un===myName())gsMark("share");   // Get started: share your page
   shareMenu({title:"@"+un+" on LABS",link:profileLink(un),story:"/u/"+encodeURIComponent(un)+"/story.jpg"});
 }
+/* your settings: from your profile and from the sidebar (app/nav/side) */
+function myMenu(){openMenu({react:false,actions:[
+    {icon:PF_I.theme,label:THEME==="dark"?"Light mode":"Dark mode",run:()=>{setTheme(THEME==="dark"?"light":"dark");render()}},
+    {icon:PF_I.level,label:"Your level",run:()=>{CLIMB=true;render()}},
+    {icon:PF_I.link,label:"How LABS works",run:openTour},   // the walkthrough new members see (app/gate/tour)
+    {icon:PF_I.saver,label:liteOn()?"Data saver: on":"Data saver: off",run:()=>{setLite(!liteOn());
+      toast(liteOn()?"Data saver on — videos and music wait for a tap":"Data saver off");render()}},
+    {icon:PF_I.share,label:"Share profile",run:()=>shareProfile(myName())},
+    ...(ME&&ME.isAdmin?[{icon:PF_I.admin,label:"Admin dashboard",run:()=>{location.href="/admin"}}]:[]),
+    {icon:PF_I.flag,label:"Report a problem",run:()=>reportProblem()},   // the app itself (app/posts/report)
+    {icon:PF_I.link,label:"Help & legal",run:()=>window.open("/contact","_blank","noopener")},
+    {icon:PF_I.out,label:"Log out",danger:true,run:logOut}]})}
 function logOut(){
-  TOKEN=null;ME=null;PROFILE=null;UNREADS={};UNREAD=0;DMUNREAD=0;applyAccent((ACCENTS.lab||{}).hex);
+  TOKEN=null;ME=null;PROFILE=null;INBOX=null;UNREADS={};UNREAD=0;DMUNREAD=0;applyAccent((ACCENTS.lab||{}).hex);
   localStorage.removeItem("tnl-token");if(typeof es!=="undefined"&&es)es.close();
   TAB="showroom";GATE=null;render();toast("Signed out");
 }

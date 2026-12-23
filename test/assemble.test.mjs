@@ -13,6 +13,7 @@ const t = (n, ok) => { ok ? pass++ : fail++; console.log("  " + (ok ? "✓" : "�
 
 const { TARGETS, partsFor, assemble } = await import("../src/assemble.mjs");
 const { APP } = await import("../src/app/order.mjs");
+const { paletteCss } = await import("../src/palette.js");
 const { SERVER } = await import("../src/server/order.mjs");
 
 console.log("\nTHE REAL THING");
@@ -31,6 +32,10 @@ const opener = (f) => { const m = /^\s*(\/\*[\s\S]*?\*\/)/.exec(readFileSync(joi
 const openers = APP.filter((f) => /\.(js|css)$/.test(f)).map(opener).filter((x) => x && x.length > 40 && !x.includes("@palette"));
 t("the parts' opening doc blocks are not in the page (" + openers.length + " of them)", openers.length > 50 && !openers.some((o) => html.includes(o)));
 t("…but the first line of code after them is", html.includes("function uiModal(") && html.includes(".ui-ov .ui-btn{"));
+/* v2.2: every comment in the styles stays out too; quoted text that looks like one doesn't */
+const css = html.slice(html.indexOf("<style"), html.lastIndexOf("</style>"));
+t("no comment from the styles is in the page, and the rules after them are", css.length > 100000 && !css.replace(paletteCss(), "").includes("/*") && css.includes(".sd-bg .side{") && css.includes(".app>.nav{"));
+t("quoted text in the styles is left as it was", APP.filter((f) => f.endsWith(".css")).every((f) => (readFileSync(join(ROOT, "src/app", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/content:"[^"]*"/g) || []).every((q) => css.includes(q))));
 /* 245KB at the flatten (2026-11-02); 265KB from 2026-11-04 — Echo's brain screen (streamed answers, photos, the mic, the picker), Knowledge and the UI signals brought it to ~250KB. 270KB from 2026-11-06: main sat 0.5KB under 265KB and uploads in pieces (app/media/upload.js) add 0.8KB. A guard against bloat, not a target. */
 t("the page is well under its gzipped budget", (await import("node:zlib")).gzipSync(html, { level: 9 }).length < 275 * 1024);   // 275KB from 2026-11-15: the fix list (the vote wait, an opened post that leads on, Not this time, a picture's second try) brought it to 270.5KB. The real fix is the audit's: the app's code in its own file the phone keeps.
 

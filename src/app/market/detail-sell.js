@@ -2,9 +2,9 @@
    The listing page itself lives in app/market/listing.js. */
 function savedHTML(){
   return `<div class="scroll">
-    ${screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Saved",sub:"Everything you've hearted. Sold items stay so you can see what went."})}
+    <div class="shop-head">${mktHead("saved")}</div>
     <div class="mkt-grid">${!SAVED?`${skel("tiles")}`
-      :!SAVED.length?`<div class="empty">Nothing saved yet.<br><br>Tap the heart on anything in the Market.</div>`
+      :!SAVED.length?`<div class="empty">Nothing saved yet.<br><br>Tap the heart on a piece and it waits here.</div>`
       :SAVED.map(mktCardHTML).join("")}</div>
   </div>`}
 
@@ -179,18 +179,19 @@ function reviewHTML(){
 function ordersHTML(){
   const list=ORDERS?(ORDTAB==="buying"?ORDERS.buying:ORDERS.selling):[];
   return `<div class="scroll">
-    ${screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Orders"})}
-    ${tabsHTML([["buying","Bought",ORDERS?`<em>${ORDERS.buying.length}</em>`:""],["selling","Sold",ORDERS?`<em>${ORDERS.selling.length}</em>`:""]],ORDTAB,"data-ot")}
-    ${ORDTAB==="selling"?`<div style="padding:12px 20px 0">${payoutBannerHTML()}${shopStatsHTML()}</div>`:""}
-    <div style="padding:0 20px 30px">
-      ${!ORDERS?`${skel()}`:!list.length?`<div class="empty">Nothing here yet.</div>`
+    <div class="shop-head">${mktHead("orders")}
+      <div class="fchips ord-t" role="tablist">${[["buying","Purchases"],["selling","Sales"]].map(([k,t])=>`<button class="chip ${ORDTAB===k?"on":""}" role="tab" aria-selected="${ORDTAB===k}" data-ot="${k}">${t}${ORDERS&&ORDERS[k].length?` <em>${ORDERS[k].length}</em>`:""}</button>`).join("")}</div>
+      ${ORDTAB==="selling"?`${payoutBannerHTML()}${shopStatsHTML()}`:""}
+    </div>
+    <div class="ord-l">
+      ${!ORDERS?`${skel()}`:!list.length?`<div class="empty">${ORDTAB==="buying"?"No purchases yet.":"No sales yet."}</div>`
       :list.map(o=>`<div class="ordrow">
         <img class="ordimg" src="${esc(o.listing.images[0]||"")}" alt="">
         <div class="ordbody">
           <div class="mtitle">${esc(o.listing.title)}</div>
           ${o.variant?`<div class="ordvar">${esc(o.variant)}</div>`:""}
-          <div class="mono dim">${money(o.amount+o.shipping)} · ${ORDTAB==="buying"?"from":"to"} ${esc(o.other.displayName)}</div>
-          <div class="ordstatus st-${o.status}">${o.status.toUpperCase()}${o.tracking?` · ${esc(o.tracking)}`:""}</div>
+          <div class="dim ordwho">${money(o.amount+o.shipping)} · ${ORDTAB==="buying"?"from":"to"} ${esc(o.other.displayName)}</div>
+          <div class="ordstatus st-${o.status}">${esc(o.status.charAt(0).toUpperCase()+o.status.slice(1))}${o.tracking?` · ${esc(o.tracking)}`:""}</div>
           ${o.status==="refunded"?`<div class="mono dim">${ORDTAB==="buying"?"The seller refunded this order.":"You refunded this order — it no longer counts as a sale."}</div>`:!o.paid&&o.status!=="complete"?`<div class="unpaid">⚠ No payment taken — ${ORDTAB==="buying"?"pay the seller directly":"collect from the buyer directly"}</div>`:""}
           ${ORDTAB==="selling"&&o.status!=="complete"&&(o.shipName||o.shipAddress)?`<div class="mono dim ordaddr">${[o.shipName,o.shipAddress].filter(Boolean).map(esc).join(" — ")}</div>`:""}
         </div>

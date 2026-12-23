@@ -32,10 +32,12 @@ export const APP = [
   "styles/profile2.css",
   "styles/sell.css",
   "styles/shop.css",
+  "styles/market.css",
   "styles/sizes.css",
   "styles/soft.css",
   "styles/updating.css",
   "styles/echo.css",
+  "styles/side.css",
   "styles/wide.css",
   "styles/glass.css",      // what floats is see-through and frosted (design language, 2026-12-23) — last, so it wins ties
 
@@ -75,6 +77,7 @@ export const APP = [
   "nav/glass.js",          // a conversation ends above its glass composer
   "nav/back.js",
   "nav/render-nav.js",
+  "nav/side.js",
 
   // messages
   "messages/kit.js",
@@ -141,6 +144,7 @@ export const APP = [
 
   // market
   "market/share.js",
+  "market/browse.js",
   "market/market.js",
 
   // notifications
