@@ -63,6 +63,9 @@ function pxNames(p){
 }
 /* The line under the name: the song if there is one, else the place. */
 const pxSub=p=>musChipHTML(p)||(p.location?`<div class="post-loc">${esc(p.location)}</div>`:"");
+/* under the name: when, then the song or the place */
+const pxWhen=p=>`<div class="post-sub">${p.pending||p.failed?"":`<span class="post-when">${igAgo(p.createdAt)}${p.editedAt?", edited":""}</span>`}${pxSub(p)}</div>`;
+const pxHasMedia=p=>!!(p.imageUrl||p.videoUrl||(p.images&&p.images.length)||p.beat);
 /* the like count, unless the maker hid it (they still see it) */
 const pxLikeN=p=>(p.hideLikes&&p.author&&p.author.username!==myName())?"":(p.likeCount||"");
 const PX_PERSON=`<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>`;

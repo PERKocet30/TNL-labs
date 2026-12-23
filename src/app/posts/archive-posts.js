@@ -107,7 +107,6 @@ const IG_HEART=`<i class="igi igi-h" aria-hidden="true"><svg viewBox="0 0 24 24"
 const IG_COMMENT=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i>`;
 const IG_SEND=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 14v6h14v-6"/></svg></i>`;
 const IG_COLLAB=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></i>`;
-const IG_FLAG=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></i>`;
 const MK_HEART=on=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg>`;
 const IC_REMIX_SM=`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/></svg>`;
 
@@ -126,17 +125,17 @@ const IC_REMIX_SM=`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" s
    words, so they stay on top. Helpers: app/posts/extras.js. */
 function postHTML(p){const mine=p.author.username===myName();
   const myPending=p.collaborators.find(c=>c.username===myName()&&c.status==="pending");
-  const media=!!(p.imageUrl||p.videoUrl||(p.images&&p.images.length)||p.beat);
-  const cap=!p.body?"":media?`<div class="post-cap"><b class="post-capu" data-u="${esc(p.author.username)}">${esc(p.author.username)}</b> ${capHTML(p.body)}</div>`:`<div class="post-body">${rich(p.body)}</div>`;
+  const media=pxHasMedia(p);
+  const cap=!p.body?"":media?`<div class="post-cap">${capHTML(p.body)}</div>`:`<div class="post-body">${rich(p.body)}</div>`;
   return `<div class="post ${p.pending?"pending":""} ${p.failed?"failed":""}">
   ${p.pending?`<div class="mono sending">${UPPROG!==null&&UPPROG<1?`UPLOADING ${Math.round(UPPROG*100)}%`:"SENDING…"}</div>${UPPROG!==null&&UPPROG<1?`<div class="uptrack"><div class="upbar" id="upbar" style="width:${Math.round(UPPROG*100)}%"></div></div>`:""}`:""}
   ${p.failed?`<div class="failbar"><span>Didn't send.</span><button class="retryb" data-retry="${p.id}">Retry</button><button class="retryb ghost" data-discard="${p.id}">Discard</button><button class="retryb ghost" data-repfail="${p.id}">Report a problem</button></div>`:""}
   ${p.sharedFrom?`<div class="shared-tag">${IC_REMIX_SM} Shared</div>`:""}
   <div class="post-h">${avHTML(p.author)}
-    <div class="post-hw"><div class="post-names">${pxNames(p)}</div>${pxSub(p)}</div>
+    <div class="post-hw"><div class="post-names">${pxNames(p)}</div>${pxWhen(p)}</div>
     ${ME&&!p.pending&&!p.failed?`<div class="post-menu"><button class="pm pmore" data-pmore="${p.id}" aria-label="More">${DI.more}</button></div>`:""}
   </div>
-  ${media?"":cap}
+  ${cap}
   ${(!p.imageUrl&&!p.videoUrl&&!p.beat&&firstUrl(p.body))?linkCard(firstUrl(p.body)):""}
   ${media?`<div class="post-media">`:""}
   ${(p.images&&p.images.length>1)?(p.isWork
@@ -166,11 +165,8 @@ function postHTML(p){const mine=p.author.username===myName();
     <button class="igact" data-share="${p.id}" aria-label="Send">${IG_SEND}<span class="igact-n">${p.shareCount||""}</span></button>
     ${mine?`<button class="igact" data-collab="${p.id}" aria-label="Invite a collaborator" title="Invite a collaborator">${IG_COLLAB}</button>`:""}
     ${myPending?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Not this time</button>`:""}
-    ${!mine?`<button class="igact igflag" data-report="${p.id}" aria-label="Report" title="Report">${IG_FLAG}</button>`:""}
+    ${pxLikersHTML(p)}
   </div>
-  ${pxLikersHTML(p)}
-  ${media?cap:""}
-  ${p.pending||p.failed?"":`<div class="post-when">${igAgo(p.createdAt)}${p.editedAt?" · Edited":""}</div>`}
   <div class="cslot" data-cslot="${p.id}">${cslotHTML(p)}</div>
   </div>`}
 
@@ -179,21 +175,20 @@ function commentsHTML(p){return `<div class="cwrap">
     ${avHTML(c.author,"sm")}
     <div class="cbody">
       <span class="cby" data-u="${esc(c.author.username)}">${esc(c.author.displayName)}</span>
-      <span class="mono dim">${timeAgo(c.createdAt)}${c.editedAt?" · EDITED":""}</span>
+      <span class="cwhen">${igAgo(c.createdAt)}${c.editedAt?", edited":""}</span>
       <div class="ctext">${rich(c.body)}</div>
     </div>
-    ${!guest()&&!c.pending&&(c.author.username===myName()||p.author.username===myName()||curates(p))?`<div class="post-menu">
-      ${c.author.username===myName()?`<button class="pm" data-cedit="${c.id}" aria-label="Edit">${DI.edit}</button>`:""}
-      ${c.author.username!==myName()?`<button class="pm" data-crep="${c.id}" data-crepu="${esc(c.author.username)}" aria-label="Report">${DI.flag}</button>`:""}
-      <button class="pm" data-cdel="${c.id}" aria-label="Delete">${DI.trash}</button></div>`
-    :ME&&!c.pending&&c.author.username!==myName()?`<div class="post-menu"><button class="pm" data-crep="${c.id}" data-crepu="${esc(c.author.username)}" aria-label="Report">${DI.flag}</button></div>`:""}
+    ${ME&&!c.pending?`<button class="pm cmore" data-cmore="${c.id}" aria-label="More">${DI.more}</button>`:""}
   </div>`).join("")}
-  ${guest()
+  ${CSLOTPO?(p.commentCount||COMMENTS.length?"":`<div class="c-none">No comments yet.</div>`):cformHTML()}
+</div>`}
+/* the box you write a comment in: under the comments in the feed; on an opened post it floats at the
+   bottom (.po-foot), like the box in a conversation. The emoji come up while you're writing. */
+function cformHTML(){return `${guest()
     ?`<button class="cjoin" id="cjoinb">Join to comment</button>`
     :`${CEDIT?"":`<div class="c-quick">${["❤️","🙌","🔥","👏","😢","😍","😮","😂"].map(e=>`<button type="button" data-cq="${e}" aria-label="Add ${e}">${e}</button>`).join("")}</div>`}<div class="cform">
       <input class="in" id="cdraft" placeholder="${CEDIT?"Edit comment…":"Add a comment…"}" value="${CEDIT?esc(COMMENTS.find(x=>x.id===CEDIT)?.body||""):""}">
       <button class="send" id="csend" aria-label="Send">${CEDIT?DI.check:UI_IC.arrow}</button>
       ${CEDIT?`<button class="send ghostsend" id="ccancel" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}
-    </div>`}
-</div>`}
+    </div>`}`}
 

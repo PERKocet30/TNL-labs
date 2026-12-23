@@ -98,8 +98,8 @@ accent; each member can pick their own, and their profile — in the app, on
 `/u/:name`, `/p/:id` and the share card — wears it.
 Soft, not boxy (2026-10-18): cards, panels and banners round to `--rad` (16px),
 pictures inside them `--rad-m`, small thumbnails `--rad-s` (`app/styles/soft.css`);
-photo grids, edge-to-edge feed media and an opened post (frame and
-picture) stay square — a post is a post. Every avatar wears its
+photo grids and an opened post (frame and picture) stay square, shown whole;
+in the Showroom the work is a soft card (2026-12-23). Every avatar wears its
 member's colour as a ring (`avHTML` → `.ring`).
 
 **Every colour lives in `src/palette.js`** — both themes, the accent, the
@@ -134,7 +134,7 @@ bar. One of each real button: the slide-in's rows press it (`data-side`). Heads 
 not black), a screen's sections are one soft switch (`tabsHTML`), rows have no ruled lines and
 light up under the finger, writing happens in one round box, and a conversation reads like
 text: yours in a soft bubble, theirs as plain words. A new post is that box too (`compose/composer.js`): pictures, words, +, the lab
-and Post in one place, everything else a pill under it; the Market (`market/browse.js`) is one switch, one search box with the
+and Post in one place, everything else a pill under it; a post (`styles/post.css`, "remake how posts show up") reads like a message: name, then time, the words, the work, quiet buttons — opened, comments are plain replies with one ⋯ each and the box floats at the bottom (`.po-foot`); along the computer's wall the work comes first; the Market (`market/browse.js`) is one switch, one search box with the
 filters inside it, and calm cards. Labels are plain and short (Edit post, Dark mode, Purchases · Sales). Put these in the kit (`styles/kit.css`),
 never on one screen. Keep the wordmark, Helvetica, the palette and glass — never Claude's logo,
 typeface or colours.

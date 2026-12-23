@@ -271,6 +271,7 @@ function postOpenHTML(){
       <div class="po-ttl">Post</div><span class="po-sp"></span>
     </header>
     <div class="po-body">${(CSLOTPO=true,postHTML(p))}${(CSLOTPO=false,"")}${poNextHTML(p)}</div>
+    ${cfootHTML(p)}
   </div>`;
 }
 /* Any post currently in memory, wherever it came from. */

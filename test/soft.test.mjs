@@ -20,7 +20,7 @@ const rounded = (sel, v) => new RegExp("(^|[,}\\n])\\s*[^{}]*" + sel.replace(/[.
 for (const s of [".ev-banner", ".bcard", ".lx", ".ev-invite", ".ui-card", ".c-post", ".pf-card"]) t(`${s} is a soft card`, rounded(s, "rad"));
 for (const s of [".ev-th", ".msg-i", ".lx-media"]) t(`${s} pictures round a little`, rounded(s, "rad-m"));
 for (const s of [".trk-art", ".ordimg", ".pc-th"]) t(`${s} thumbnails round a little less`, rounded(s, "rad-s"));
-t("the phone feed stays edge to edge (Showroom cards round only from 601px)", /@media\(min-width:601px\)\{\.sr-card\{border-radius:var\(--rad\)\}\}/.test(soft) && !/(^|[,}\n])\s*\.sr-card\s*\{[^}]*--rad/.test(soft.replace(/@media\(min-width:601px\)\{[^}]*\}\}/, "")));
+t("a phone's feed has no card frames (Showroom cards round only from 601px; the work itself is the soft card, post.css)", /@media\(min-width:601px\)\{\.sr-card\{border-radius:var\(--rad\)\}\}/.test(soft) && !/(^|[,}\n])\s*\.sr-card\s*\{[^}]*--rad/.test(soft.replace(/@media\(min-width:601px\)\{[^}]*\}\}/, "")));
 t("photo grids stay square (lab Work, the archive, profile grids)", !/\.pl-tile|\.archcard|\.cell\b|\.work\b/.test(soft));
 // v1.2 (2026-10-18, "errors in market and post on profiles"): a post is a post; the Market gallery shows its whole photo
 t("an opened post and its picture stay square", !/(^|[,\s])\.post(-img|-vid)?[,{\s]/.test(soft.replace(/\/\*[\s\S]*?\*\//g, "")));

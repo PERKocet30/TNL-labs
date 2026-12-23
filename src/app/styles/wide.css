@@ -16,6 +16,10 @@
   #showroom .sr-grid.sr-wall{columns:auto;display:flex;align-items:flex-start;gap:32px;max-width:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;
     padding:12px calc(50% - 180px) 48px;overscroll-behavior-x:contain}
   #showroom .sr-grid.sr-wall::-webkit-scrollbar{display:none}
+  /* along the wall the work comes first and the words sit under it, so every piece hangs at one height */
+  .sr-wall>.sr-card{display:flex;flex-direction:column}
+  .sr-wall .sr-body{order:1;margin:12px 16px 0}
+  .sr-wall .sr-meta{order:2}
   #showroom .sr-grid.sr-wall .sr-card{flex:0 0 var(--galw,min(520px,46vw));margin:0;scroll-snap-align:center;scroll-snap-stop:always;border:1px solid var(--line);background:var(--card);
     transform:scale(.84);transform-origin:50% 0;opacity:.38;transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s;cursor:pointer}
   #showroom .sr-grid.sr-wall .sr-card.on{transform:none;opacity:1;cursor:auto;box-shadow:0 34px 60px -44px var(--tx)}
@@ -84,7 +88,9 @@
   /* a conversation is one reading column, like the page it's modelled on */
   .cx-pane .cx-feed{padding-left:max(20px,calc((100% - 740px) / 2));padding-right:max(20px,calc((100% - 740px) / 2))}
   .cx-pane .c-foot>*{max-width:760px;margin-left:auto!important;margin-right:auto!important}
-  .po-body{border-top:1px solid var(--line)}
+  .po-foot>*{max-width:680px;margin-left:auto;margin-right:auto}
+  .po-body .post-img,.po-body .caro-t{max-height:calc(100vh - 230px)}
+  .po-body .post-img{width:auto;max-width:100%;margin:0 auto;background:none}
 
   /* no bottom nav: bars and toasts come down to the edge, clear of the sidebar */
   .nowbar{left:var(--side);bottom:0}

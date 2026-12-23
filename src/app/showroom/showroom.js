@@ -11,7 +11,7 @@ function showroomHTML(){return `<div class="scroll" id="showroom">
   <div class="sr-gridwrap">${galNavHTML()}<div class="sr-grid${galOn()?" sr-wall":""}" id="sr-grid">${SRPOSTS.length?SRPOSTS.map(srCardHTML).join(""):skel("cards")}</div></div>
 </div>`}
 
-/* SHOWROOM CARD v1.4 — 2026-11-04: "Liked by <someone> and N others" under the buttons, with their faces — a tap shows everyone (like Instagram / X). v1.3 — 2026-11-04: a ··· on every card (Report, Send to…, and your own post's Edit / Delete), like Instagram. v1.2 — 2026-10-28: no loops — a card with no picture or video shows its words (the server keeps those off the wall anyway); v1.1 — 2026-10-14: the first card's picture loads right away
+/* SHOWROOM CARD v2.0 — 2026-12-23 ("remake how posts show up to match Claude's user interface"): a post reads like a message — who and when, what they said, then the work as a soft card, and quiet buttons under it. v1.4 — 2026-11-04: "Liked by <someone> and N others" under the buttons, with their faces — a tap shows everyone (like Instagram / X). v1.3 — 2026-11-04: a ··· on every card (Report, Send to…, and your own post's Edit / Delete), like Instagram. v1.2 — 2026-10-28: no loops — a card with no picture or video shows its words (the server keeps those off the wall anyway); v1.1 — 2026-10-14: the first card's picture loads right away
    (it's the first thing anyone sees); every other picture waits until it's near. */
 function srCardHTML(p,i){
   const ld=i===0?'loading="eager" fetchpriority="high"':'loading="lazy"';
@@ -19,10 +19,11 @@ function srCardHTML(p,i){
     <div class="sr-head">
       <div class="sr-who" data-u="${esc(p.author.username)}">
         ${avHTML(p.author,"sm")}
-        <div class="post-hw"><div class="post-names sr-name">${pxNames(p)}</div>${pxSub(p)}</div>
+        <div class="post-hw"><div class="post-names sr-name">${pxNames(p)}</div>${pxWhen(p)}</div>
       </div>
       ${ME?`<button class="pm pmore sr-more" data-pmore="${p.id}" aria-label="More">${DI.more}</button>`:""}
     </div>
+    ${p.body&&pxHasMedia(p)?`<div class="sr-body">${capHTML(p.body)}</div>`:""}
     <div class="post-media">${pxTagBtn(p)}
     ${(p.images&&p.images.length>1)?`<div class="caro" data-caro="s${p.id}">
       <div class="caro-t" style="aspect-ratio:${caroRatio(p.images)}">${p.images.map((im,k)=>caroSlide(im,`${imgAttrs(im)} data-u="${esc(p.author.username)}" alt="" ${k===0?ld:'loading="lazy"'} decoding="async"`)).join("")}</div>
@@ -47,8 +48,6 @@ function srCardHTML(p,i){
         ${p.collaborators.find(c=>c.username===myName()&&c.status==="pending")?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Not this time</button>`:""}
       </div>
       ${pxLikedByHTML(p)}
-      ${p.body?`<div class="sr-body"><b data-u="${esc(p.author.username)}">${esc(p.author.username)}</b> ${capHTML(p.body)}</div>`:""}
-      <div class="post-when">${igAgo(p.createdAt)}${p.editedAt?" · Edited":""}</div>
       <div class="cslot" data-cslot="${p.id}">${cslotHTML(p)}</div>
     </div>
   </div>`}
