@@ -1,5 +1,5 @@
 /* ================================================================
-   ECHO · the brain v2.3 — 2026-12-23 ("function more like Claude": every conversation is kept under its own number — conv — so the admin's Recents can list them and open an old one again; GET /api/echo/conversations, POST /api/echo/open). v2.2 — 2026-12-23 (Echo reads and leaves notes for the other AIs, and hears when one is waiting — knowledge/shared.js). v2.1 — 2026-12-22 (Echo opens the files kept in Knowledge — knowledge_file, knowledge/files.js). v2.0 — 2026-11-22 ("Gemini in the model picker": a fourth pick, there while GEMINI_API_KEY is set — Google's model answers as Echo with the same instructions, memory, tools and Confirm cards; the conversation stays in one shape on disk, so a switch either way keeps the thread; echo/gemini.js does the translating). v1.9 — 2026-11-15 ("the same way Claude already works": Echo carries Knowledge's core in full and a one-line index of the rest — knowBrief, server/knowledge — and opens an entry by its id when the question needs it, so every conversation stops carrying every feature and every finished audit). v1.8 — 2026-11-14 ("integrate Echo with Gemini": one more tool, ask_gemini, offered only when GEMINI_API_KEY is set — Echo asks Google's model for a second opinion or a Google-grounded answer; it lives in admin/assist.js). v1.7 — 2026-11-04 ("my message keeps getting deleted": a phone drops a request that sits silent for the 10–60s Claude takes; the answer's headers now go out at once and a space every 10s until the JSON — brainHold; JSON allows leading whitespace, so the page reads it as before). v1.6 — 2026-11-04 (the brief: POST /api/echo/brief asks Echo for the day in five lines — what moved, what needs Jorge, what it would do first; a labelled question, shown as "Brief" not as the prompt; briefToday on the hello so Echo Home asks once a day). v1.5 — 2026-11-04 (hands: the tools in echo/hands.js propose, a card with Confirm runs — see that file; what was confirmed rides on the next question). v1.4 — 2026-11-04 (what Claude's own app has: photos and PDFs in a message — POST /api/echo/attach, kept on the volume, sent to Claude as the bytes; the web — web_search, a server-side tool, so Echo can see outside LABS and says when it did; pause_turn resumed). v1.3 — 2026-11-04 (switch models in the app: tap the model's name under the composer — Opus 5.5 the default, Sonnet 5.5 for speed, Fable 5.1 for the hard ones; the echoModel setting; every answer says which one wrote it). v1.2 — 2026-11-04 ("I like option 2" → "Invalid signature in thinking block": Echo's instructions carried Knowledge and the date, so a Knowledge write — or midnight — changed them mid-conversation, and Claude refuses reasoning sealed to other instructions. Now the instructions are frozen per conversation (a "system" row; the date rides on each question), the API is told to drop stale reasoning rather than refuse (thinking-binding-controls), and a refusal of that kind is retried once without the old reasoning). v1.1 — 2026-11-04 (modelled on Claude: the answer streams in word by word over the live stream, with "Thinking…" / "Looking at orders…" while it works; light markdown). v1.0 — 2026-11-04. "I want my own AI, like Jarvis."
+   ECHO · the brain v2.4 — 2026-12-23 (Stop: POST /api/echo/stop ends the answer being written). v2.3 — 2026-12-23 ("function more like Claude": every conversation is kept under its own number — conv — so the admin's Recents can list them and open an old one again; GET /api/echo/conversations, POST /api/echo/open). v2.2 — 2026-12-23 (Echo reads and leaves notes for the other AIs, and hears when one is waiting — knowledge/shared.js). v2.1 — 2026-12-22 (Echo opens the files kept in Knowledge — knowledge_file, knowledge/files.js). v2.0 — 2026-11-22 ("Gemini in the model picker": a fourth pick, there while GEMINI_API_KEY is set — Google's model answers as Echo with the same instructions, memory, tools and Confirm cards; the conversation stays in one shape on disk, so a switch either way keeps the thread; echo/gemini.js does the translating). v1.9 — 2026-11-15 ("the same way Claude already works": Echo carries Knowledge's core in full and a one-line index of the rest — knowBrief, server/knowledge — and opens an entry by its id when the question needs it, so every conversation stops carrying every feature and every finished audit). v1.8 — 2026-11-14 ("integrate Echo with Gemini": one more tool, ask_gemini, offered only when GEMINI_API_KEY is set — Echo asks Google's model for a second opinion or a Google-grounded answer; it lives in admin/assist.js). v1.7 — 2026-11-04 ("my message keeps getting deleted": a phone drops a request that sits silent for the 10–60s Claude takes; the answer's headers now go out at once and a space every 10s until the JSON — brainHold; JSON allows leading whitespace, so the page reads it as before). v1.6 — 2026-11-04 (the brief: POST /api/echo/brief asks Echo for the day in five lines — what moved, what needs Jorge, what it would do first; a labelled question, shown as "Brief" not as the prompt; briefToday on the hello so Echo Home asks once a day). v1.5 — 2026-11-04 (hands: the tools in echo/hands.js propose, a card with Confirm runs — see that file; what was confirmed rides on the next question). v1.4 — 2026-11-04 (what Claude's own app has: photos and PDFs in a message — POST /api/echo/attach, kept on the volume, sent to Claude as the bytes; the web — web_search, a server-side tool, so Echo can see outside LABS and says when it did; pause_turn resumed). v1.3 — 2026-11-04 (switch models in the app: tap the model's name under the composer — Opus 5.5 the default, Sonnet 5.5 for speed, Fable 5.1 for the hard ones; the echoModel setting; every answer says which one wrote it). v1.2 — 2026-11-04 ("I like option 2" → "Invalid signature in thinking block": Echo's instructions carried Knowledge and the date, so a Knowledge write — or midnight — changed them mid-conversation, and Claude refuses reasoning sealed to other instructions. Now the instructions are frozen per conversation (a "system" row; the date rides on each question), the API is told to drop stale reasoning rather than refuse (thinking-binding-controls), and a refusal of that kind is retried once without the old reasoning). v1.1 — 2026-11-04 (modelled on Claude: the answer streams in word by word over the live stream, with "Thinking…" / "Looking at orders…" while it works; light markdown). v1.0 — 2026-11-04. "I want my own AI, like Jarvis."
    Echo for the founder: a model that reasons (Claude, through a key kept in
    Railway — ECHO_AI_KEY), with the connector's tools as its eyes (live
    numbers, never saved copies) and Knowledge as its memory (the creed, the
@@ -15,6 +15,7 @@
    (echo_brain) so Echo remembers the thread; Start fresh puts it away.
      GET   /api/echo              (admin, brain on) hello + this admin's turns   → else next()
      POST  /api/echo/ask { q }    (admin, brain on) one question → thinks, looks, answers → else next()
+     POST  /api/echo/stop         (admin) stop the answer being written; the question stays, marked Stopped
      POST  /api/echo/reset        (admin) start a fresh conversation
      GET   /api/echo/conversations (admin) this admin's own conversations, newest first
      POST  /api/echo/open { id }  (admin) put the open one away and carry on with that one
@@ -182,8 +183,8 @@ function brainTurns(userId, rows = brainRows(userId)) {
    message shape a plain call returns ({ content, stop_reason, usage }), and every
    piece of text is handed to onText as it arrives, so the admin watches the answer
    being written the way Claude's own app shows it. */
-async function brainCall(body, onText, onBlock) {
-  const r = await fetch(`${BRAIN_API}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(180000),
+async function brainCall(body, onText, onBlock, halt) {
+  const r = await fetch(`${BRAIN_API}/v1/messages`, { method: "POST", signal: AbortSignal.any([AbortSignal.timeout(180000), halt]),
     headers: { "content-type": "application/json", "x-api-key": BRAIN_KEY, "anthropic-version": "2023-06-01", "anthropic-beta": BRAIN_BETA },
     body: JSON.stringify({ ...body, thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } }, stream: true }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error((j.error && j.error.message) || `Claude said ${r.status}`); e.status = r.status; throw e; }
@@ -223,6 +224,8 @@ async function brainCall(body, onText, onBlock) {
 const BRAIN_SAYS = { web_search: "Searching the web", ask_gemini: "Asking Gemini", knowledge_add: "Writing to Knowledge", knowledge_edit: "Editing Knowledge", knowledge: "Reading Knowledge", knowledge_file: "Opening a file", knowledge_file_add: "Keeping a file", ai_notes: "Reading the other AIs' notes", ai_note_send: "Leaving a note", overview: "Looking at the big picture", members: "Looking at members", member: "Looking at a member", orders: "Looking at orders", sellers: "Looking at sellers", listings: "Looking at listings", market: "Looking at the Market", events: "Looking at the tournament", event: "Looking at the tournament", posts: "Looking at posts", errors: "Looking at errors", health: "Checking the server", systems: "Checking Railway and GitHub" };
 const brainTell = (userId, data) => { try { sendTo([userId], "echo", data); } catch {} };
 const BRAIN_SORRY = { 401: "The key in Railway isn't working — Claude turned it away. Check ECHO_AI_KEY in Railway → Variables.", 402: "Claude's account is out of credit. Top it up at console.anthropic.com → Billing.", 429: "Claude is busy right now. Give it a minute and ask again.", 529: "Claude is overloaded right now. Give it a minute and ask again." };
+/* Stop, as in Claude: each answer being written holds a switch here, by member. Flipping it lets go of the model at once. */
+const brainHalts = new Map();
 async function brainAsk(user, token, q, files = [], label = "") {
   const asked = String(q || "").trim().slice(0, 4000);
   const attach = (Array.isArray(files) ? files : []).slice(0, BRAIN_FILES_PER_ASK).map((f) => {
@@ -237,27 +240,31 @@ async function brainAsk(user, token, q, files = [], label = "") {
   const askId = brainKeep(user.id, "user", "ask", [{ type: "text", text: asked || (attach.some((a) => a.kind === "pdf") ? "Have a look at this." : "Have a look at this photo.") }, ...attach, ...(news ? [{ type: "text", text: news }] : []), { type: "text", text: brainToday() }], "", label, conv);
   let messages = brainHistory(user.id, gem);
   let stripped = false;
+  const halt = new AbortController(), halted = new Promise((_, no) => halt.signal.addEventListener("abort", () => no(Object.assign(new Error("stopped"), { stopped: true })), { once: true }));
+  halted.catch(() => {});
+  const mine = brainHalts.get(user.id) || new Set(); mine.add(halt); brainHalts.set(user.id, mine);
   /* Last resort (once per question): if Claude still refuses old reasoning, send the history without
      it — every word and tool call stays, only the sealed reasoning goes. Stored rows are untouched. */
   const call = async () => {
     if (gem) return gemCall({ model, system, tools, messages }, onText, (text) => brainTell(user.id, { kind: "status", askId, text }));
-    try { return await brainCall({ model, max_tokens: 8192, system, tools, messages }, onText, onBlock); }
+    try { return await brainCall({ model, max_tokens: 8192, system, tools, messages }, onText, onBlock, halt.signal); }
     catch (e) {
       if (stripped || e.status !== 400 || !/thinking|signature/i.test(e.message)) throw e;
       stripped = true;
       console.warn("[echo] brain: Claude refused old reasoning; retrying without it —", e.message.slice(0, 160));
       messages = messages.map((m) => (m.role === "assistant" && Array.isArray(m.content) ? { ...m, content: m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking") } : m)).filter((m) => !Array.isArray(m.content) || m.content.length);
-      return brainCall({ model, max_tokens: 8192, system, tools, messages }, onText, onBlock);
+      return brainCall({ model, max_tokens: 8192, system, tools, messages }, onText, onBlock, halt.signal);
     }
   };
   let used = 0;
   let pending = "", flush = null;
-  const onText = (t) => { pending += t; if (!flush) flush = setTimeout(() => { brainTell(user.id, { kind: "text", askId, text: pending }); pending = ""; flush = null; }, 90); };
+  const onText = (t) => { if (halt.signal.aborted) return; pending += t; if (!flush) flush = setTimeout(() => { brainTell(user.id, { kind: "text", askId, text: pending }); pending = ""; flush = null; }, 90); };
   const onBlock = (b) => { if (b.type === "server_tool_use") brainTell(user.id, { kind: "status", askId, text: BRAIN_SAYS[b.name] || "Looking outside" }); };
   brainTell(user.id, { kind: "status", askId, text: "Thinking" });
   try {
     for (let round = 0; round <= BRAIN_ROUNDS; round++) {
-      const res = await call();
+      if (halt.signal.aborted) await halted;   // stopped while it was looking something up
+      const res = await Promise.race([call(), halted]);
       if (flush) { clearTimeout(flush); flush = null; } if (pending) { brainTell(user.id, { kind: "text", askId, text: pending }); pending = ""; }
       used += (res.usage && res.usage.output_tokens) || 0;
       brainKeep(user.id, "assistant", "reply", res.content, model, "", conv);
@@ -279,15 +286,16 @@ async function brainAsk(user, token, q, files = [], label = "") {
       if (round === BRAIN_ROUNDS) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "I looked at a lot and lost the thread — ask me that in two parts." }], "", "", conv);
     }
   } catch (e) {
-    const text = e.plain || (!gem && BRAIN_SORRY[e.status]) || (e.name === "TimeoutError" ? `${who} took too long. Ask again.` : e.status === 400 ? `${who} turned that message down. Ask again — if it keeps happening, tap the pen for a new conversation.` : e.status ? `${who} had a problem on its side. Ask again in a moment.` : `I couldn't reach ${who} just now. Ask again in a moment.`);
-    console.error("[echo] brain:", e.status || "", e.message, e.cause ? "— " + e.cause.message : "");
-    try { logError("echo", `Echo: ${who} ${e.status || "unreachable"}`, String(e.message || "").slice(0, 1500), "/api/echo/ask", user.username); } catch {}
+    const text = halt.signal.aborted ? "Stopped." : e.plain || (!gem && BRAIN_SORRY[e.status]) || (e.name === "TimeoutError" ? `${who} took too long. Ask again.` : e.status === 400 ? `${who} turned that message down. Ask again — if it keeps happening, tap the pen for a new conversation.` : e.status ? `${who} had a problem on its side. Ask again in a moment.` : `I couldn't reach ${who} just now. Ask again in a moment.`);
+    if (!halt.signal.aborted) console.error("[echo] brain:", e.status || "", e.message, e.cause ? "— " + e.cause.message : "");
+    if (!halt.signal.aborted) try { logError("echo", `Echo: ${who} ${e.status || "unreachable"}`, String(e.message || "").slice(0, 1500), "/api/echo/ask", user.username); } catch {}
     /* an unanswered question must not leave a dangling tool_use for the next replay */
     const rows = brainConvRows(user.id, conv); const last = rows[rows.length - 1];
     if (last && last.kind === "reply" && JSON.parse(last.content).some((b) => b.type === "tool_use")) db.prepare(`UPDATE echo_brain SET archived = 2 WHERE id = ?`).run(last.id);
     brainKeep(user.id, "assistant", "error", [{ type: "text", text }], "", "", conv);
   }
   if (flush) { clearTimeout(flush); flush = null; }
+  mine.delete(halt); if (!mine.size) brainHalts.delete(user.id);
   const turn = brainTurns(user.id, brainConvRows(user.id, conv)).find((t) => t.id === askId);
   brainTell(user.id, { kind: "done", askId });
   return { ...turn, outputTokens: used };
@@ -354,6 +362,10 @@ app.post("/api/echo/model", auth, admin, (req, res) => {
   setSetting("echoModel", id, req.user.id);
   console.log(`[echo] @${req.user.username} switched the brain to ${id}`);
   res.json({ ok: true, model: id, name: brainModelOf(id).name });
+});
+app.post("/api/echo/stop", auth, admin, (req, res) => {
+  const mine = [...(brainHalts.get(req.user.id) || [])]; for (const h of mine) h.abort();
+  res.json({ ok: true, stopped: mine.length });
 });
 app.post("/api/echo/reset", auth, admin, (req, res) => {
   const n = db.prepare(`UPDATE echo_brain SET archived = 1 WHERE user_id = ? AND archived = 0`).run(req.user.id).changes;

@@ -1,4 +1,4 @@
-/* LABS admin v4.2 — 2026-11-15 (Took part and Joined, the dictionary's words). v4.1 — 2026-11-03 (group chats members started, counts only, under "How people take part"). v4.0 — 2026-10-20. Home: what needs you first (the work queue), then
+/* LABS admin v4.3 — 2026-12-23 (Say hi works wherever it shows, not just here). v4.2 — 2026-11-15 (Took part and Joined, the dictionary's words). v4.1 — 2026-11-03 (group chats members started, counts only, under "How people take part"). v4.0 — 2026-10-20. Home: what needs you first (the work queue), then
    this period's numbers with their share, the activity line with last period behind,
    the pieces that did best, the tournament, the labs. v3.1 — 2026-10-14 (page header; the chart's choices sit in its card). Today, for the app's direction: labs
    are places (genres explained by #tags), the tournament is the centre,
@@ -116,6 +116,9 @@ WIRES.home = () => {
   $$("[data-ev-open]").forEach((b) => b.onclick = () => { EVID = +b.dataset.evOpen; EVFORM = null; D.event = null; go("events"); });
   $$("[data-labf]").forEach((r) => r.onclick = () => { CLAB = r.dataset.labf; CTAG = ""; CKIND = ""; CQ = ""; D.posts = null; go("content"); });
   $$("[data-tagf]").forEach((b) => b.onclick = () => { CTAG = b.dataset.tagf; CLAB = ""; CKIND = ""; CQ = ""; D.posts = null; go("content"); });
+};
+/* Say hi: on Home, in Needs you and in Analytics, so wireCommon() (1-core.js) wires it everywhere */
+function wireWelcome() {
   $$("[data-welcome]").forEach((b) => b.onclick = async () => {
     const who = b.dataset.welcome.split(",");
     const text = await promptIt(`Say hi to ${who.length} member${who.length === 1 ? "" : "s"}`, { multi: true, ok: "Send",
@@ -125,4 +128,4 @@ WIRES.home = () => {
     for (const u of who) { try { await req("/api/chats/with/" + encodeURIComponent(u), { method: "POST", body: { body: text.trim() } }); sent++; } catch (e) {} }
     toast(`Sent to ${sent} of ${who.length}`);
   });
-};
+}

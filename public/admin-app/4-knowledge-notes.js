@@ -30,10 +30,10 @@ function notesWire() {
   $$("[data-notedone]").forEach((b) => b.onclick = () => send({ replyTo: +b.dataset.notedone, done: true, body: $("#nt-reply").value.trim() }, "Done"));
 }
 /* The export, with the admin's own session: the plain links opened a page that said "no token" (fixed 2026-12-23). */
-async function knowExport(b) {
+async function knowExport(b, kind) {
   b.disabled = true;
   try {
-    const text = b.dataset.knowexport === "text", r = await fetch(`${API}/api/admin/knowledge/export${text ? "?format=text" : ""}`, { headers: { Authorization: "Bearer " + TOKEN } });
+    const text = kind === "text", r = await fetch(`${API}/api/admin/knowledge/export${text ? "?format=text" : ""}`, { headers: { Authorization: "Bearer " + TOKEN } });
     if (!r.ok) throw new Error("Couldn't make the export");
     const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `LABS-Knowledge-${new Date().toISOString().slice(0, 16).replace(":", "-")}.${text ? "txt" : "json"}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   } catch (e) { toast(e.message); } finally { b.disabled = false; }

@@ -1,4 +1,4 @@
-/* LABS admin — Echo v1.1, 2026-11-04 (Answered from Knowledge). v1.0, 2026-11-04. Echo is the help desk inside Messages
+/* LABS admin — Echo v1.2, 2026-12-23 (its heading says Help desk, as the menu does). v1.1, 2026-11-04 (Answered from Knowledge). v1.0, 2026-11-04. Echo is the help desk inside Messages
    (server/echo). This page is where you teach it: what people asked that it
    couldn't answer (teach one in a tap), how its answers are rated, every
    answer it knows (edit, switch off, forget what it learned), the
@@ -9,7 +9,7 @@ LOADERS.echo = async () => { D.echo = await req("/api/admin/echo?days=" + RANGE)
 const echoWhen = (t) => (t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 VIEWS.echo = () => {
   const d = D.echo;
-  if (!d) return `${pageHead("Echo", "The help desk inside Messages. Teach it here.")}${askel()}`;
+  if (!d) return `${pageHead("Help desk", "Echo, the help desk inside Messages. Teach it here.")}${askel()}`;
   const n = d.numbers, pc = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
   const open = d.handoffs.filter((h) => h.status === "open");
   const sw = `<div class="set" style="border:0;padding:0"><div class="t"><b>Open to everyone</b><span>${d.open ? "Every member sees Echo at the top of Messages." : "Admins only, while you perfect it. Members don't see it."}</span></div>
@@ -32,7 +32,7 @@ VIEWS.echo = () => {
   const hand = d.handoffs.length ? `<div class="list">${d.handoffs.map((h) => `<div class="li"><div class="b"><b>@${esc(h.username)} <span class="mono">${esc(h.email)}</span>${h.status === "open" ? `<span class="tag on">open</span>` : `<span class="tag">done</span>`}</b>
       ${h.note ? `<span><i>${esc(h.note)}</i></span>` : ""}<pre class="mono" style="white-space:pre-wrap;font-size:11.5px;margin:4px 0 0;color:var(--tx2)">${esc(h.transcript)}</pre><span class="mono">${echoWhen(h.created_at)}</span></div>
       ${h.status === "open" ? `<div class="row" style="gap:6px"><a class="btn ghost sm" href="mailto:${esc(h.email)}?subject=${encodeURIComponent("Your LABS question")}">Reply ${I.out}</a><button class="btn ghost sm" data-echodone="${h.id}">Done</button></div>` : ""}</div>`).join("")}</div>` : `<div class="empty">Nobody has asked for a person yet.</div>`;
-  return `${pageHead("Echo", "The help desk inside Messages. Answers from what it's been taught, looks up the asking member's own account, learns from thumbs and from what people pick, and hands the rest to you.")}
+  return `${pageHead("Help desk", "Echo, the help desk inside Messages. Answers from what it's been taught, looks up the asking member's own account, learns from thumbs and from what people pick, and hands the rest to you.")}
     <div class="panel" style="margin-bottom:14px">${sw}</div>
     <div class="stats">${[["Questions", num(n.asked)], ["People", num(n.people)], ["Answered", pc(n.answered, n.asked)], ["Rated helpful", pc(n.liked, n.rated)]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
     <h2 class="sec">What it missed <span class="mono">${d.missed.length ? d.missed.length + " to teach" : ""}</span></h2>${ECHOTEACH ? form(ECHOTEACH, "Teach Echo this one", "ef-go", "ef-x2") : ""}${missed}

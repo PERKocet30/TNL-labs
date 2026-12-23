@@ -1,4 +1,4 @@
-/* LABS admin — Echo Home, the composer's tools v1.3, 2026-12-23 (New conversation, and opening an old one from Recents). v1.2, 2026-11-04 (ehPlain, shared with Talk — 2-echo-voice.js). v1.1, 2026-11-04 (a send that fails is recovered from the server, or said plainly with the words back — ehRecover; the page re-reads the conversation when it comes back into view — ehRefresh; failures land in the errors log — ehReport). v1.0, 2026-11-04 ("Echo is more limited in the admin
+/* LABS admin — Echo Home, the composer's tools v1.4, 2026-12-23 (New conversation keeps what you were typing). v1.3, 2026-12-23 (New conversation, and opening an old one from Recents). v1.2, 2026-11-04 (ehPlain, shared with Talk — 2-echo-voice.js). v1.1, 2026-11-04 (a send that fails is recovered from the server, or said plainly with the words back — ehRecover; the page re-reads the conversation when it comes back into view — ehRefresh; failures land in the errors log — ehReport). v1.0, 2026-11-04 ("Echo is more limited in the admin
    dashboard than in my messages"). What Messages → Echo has, here too: photos and PDFs on a message
    (shrunk in the browser, POST /api/echo/attach, thumbnails over the box), dictation with the mic (the
    browser's own speech recognition), answers read aloud (the speaker, remembered on this device), the
@@ -71,15 +71,15 @@ async function ehLeave() {
   if (waiting && !(await modal({ title: "Leave this conversation?", body: `${waiting === 1 ? "A card is" : waiting + " cards are"} still waiting for you here and will be marked Not now. The conversation stays in Recents.`, ok: "Leave it" }))) return false;
   return !EH.busy;
 }
-function ehShow(turns) {
+function ehShow(turns, keep = false) {
   try { speechSynthesis.cancel(); } catch (e) {}
-  EH.seq = (EH.seq || 0) + 1; EH.att = []; EH.draft = ""; EH.stick = true; EH.briefAsked = true; EH.data.turns = turns;   // the day's brief doesn't walk into a conversation you just opened
+  EH.seq = (EH.seq || 0) + 1; if (!keep) { EH.att = []; EH.draft = ""; } EH.stick = true; EH.briefAsked = true; EH.data.turns = turns;   // the day's brief doesn't walk into a conversation you just opened
   go("echohome"); if (shWide() || !turns.length) { const d = $("#ehdraft"); if (d) d.focus({ preventScroll: true }); }
 }
 async function ehNew() {
   if (!(await ehLeave())) return;
   if (EH.data.turns.length) try { await req("/api/echo/reset", { method: "POST", body: {} }); } catch (e) { return toast(e.message); }
-  ehShow([]);
+  ehShow([], true);   // half a message comes with you
 }
 async function ehOpenConv(id) {
   const c = (D.convs || []).find((x) => x.id === id); if (c && c.open) return go("echohome");

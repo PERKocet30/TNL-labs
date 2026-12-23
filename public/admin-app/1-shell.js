@@ -1,10 +1,11 @@
-/* LABS admin — the shell v5.0, 2026-12-23 ("I want the admin dashboard to look and function more like Claude. Use the same
+/* LABS admin — the shell v5.1, 2026-12-23 (the walk-through: the button at the top right is Search on every page and New conversation
+   only inside one; a page's name isn't said twice). v5.0, 2026-12-23 ("I want the admin dashboard to look and function more like Claude. Use the same
    user interface. Just maintain the branding."). The frame round every page, laid out the way Claude's app is:
      · one sidebar — New conversation, Search, the twelve sections, Recents (Echo's conversations, a tap opens one again)
        and your account at the foot. On a computer it folds to a strip of icons (⌘. does it too); on a phone it slides in
        from the left behind the menu button, in place of the old bottom bar and More sheet
-     · a thin top bar: on a phone the menu, the page's name and New conversation; on Echo the conversation's name and
-       Needs you (2-echo-home.js writes those)
+     · a thin top bar: on a phone the menu, the page's name once its heading has scrolled away, and Search; on Echo the
+       conversation's name, Needs you and, once there's a conversation, New conversation (2-echo-home.js writes those)
      · Search is a box over the page (⌘K), the same finder as before (1-find.js), with recent conversations when it's empty
      · small menus (your account, the conversation's name, the model) are all shMenu()
    The look is LABS: the wordmark, Helvetica, white, black and green — every colour from /palette.css. Styles: shell.css. */
@@ -12,6 +13,7 @@ let SHUT = false; try { SHUT = localStorage.getItem("tnl-admin-side") === "shut"
 const SI = {
   side: di('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/>', 18), plus: di('<path d="M12 5v14M5 12h14"/>', 18), search: di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18),
   menu: di('<path d="M4 8h16M4 16h11"/>', 20), pen: di('<path d="M12 5H5v14h14v-7M10 14l1-4 8-8 3 3-8 8z"/>', 18), caret: di('<path d="M7 10l5 5 5-5"/>', 14), updown: di('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>', 14),
+  stop: di('<rect x="8" y="8" width="8" height="8" fill="currentColor"/>', 18), dots: di('<path d="M5 12h.01M12 12h.01M19 12h.01"/>', 18),
   up: di('<path d="M12 19V6M6 11l6-6 6 6"/>', 18), needs: di('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>', 18), chat: di('<path d="M4 5h16v11H9l-5 4z"/>', 16),
 };
 const shWide = () => matchMedia("(min-width:1024px)").matches;
@@ -38,15 +40,16 @@ function sideHTML(badge) {
 const tabName = (k) => (TABS.find(([id]) => id === k) || [k, k === "studio" ? "Studio" : "Admin"])[1];
 function topHTML() {
   const echo = TAB === "echohome";
-  return `<header class="top ${echo ? "echo" : ""}"><button class="sib ph" data-more aria-label="Menu">${SI.menu}</button><div class="top-t">${echo ? ehTitleHTML() : `<b class="ph">${tabName(TAB)}</b>`}</div>
-    <div class="top-r">${echo ? ehTopHTML() : ""}${ACCESS === "owner" ? `<button class="sib ph" data-ehnew aria-label="New conversation">${SI.pen}</button>` : ""}</div></header>`;
+  return `<header class="top ${echo ? "echo" : ""}"><button class="sib ph" data-more aria-label="Menu">${SI.menu}</button><div class="top-t">${echo ? ehTitleHTML() : `<b class="ph" id="toptitle">${tabName(TAB)}</b>`}</div>
+    <div class="top-r">${echo ? `${ehTopHTML()}<button class="sib ph" data-ehnew aria-label="New conversation" ${ehHasTalk() ? "" : "hidden"}>${SI.pen}</button>` : `<button class="sib ph" data-gopen aria-label="Search">${SI.search}</button>`}</div></header>`;
 }
 function shellWire() {
   $$("[data-more]").forEach((b) => b.onclick = () => { MORE = true; paint(); });
   $$("[data-more-x]").forEach((b) => b.onclick = shShut);
   const t = $("#sidetog"); if (t) t.onclick = shToggle;
   $$("#ehnew,[data-ehnew]").forEach((b) => b.onclick = () => ehNew());
-  const g = $("#gopen"); if (g) g.onclick = openSearch;
+  $$("#gopen,[data-gopen]").forEach((b) => b.onclick = openSearch);
+  shTitle();
   const a = $("#acct"); if (a) a.onclick = () => shMenu(a, [
     { head: "@" + ME.username },
     { icon: document.documentElement.dataset.theme === "dark" ? I.sun : I.moon, label: document.documentElement.dataset.theme === "dark" ? "Light" : "Dark", run: shTheme },
@@ -54,6 +57,13 @@ function shellWire() {
     { icon: I.out, label: "Open the app", run: () => { location.href = "/"; } }]);
   const r = $("#recents"); if (r) recWire(r);
 }
+/* a phone's top bar names the page only once the page's own heading (the same words) has gone up behind it */
+function shTitle() {
+  const t = $("#toptitle"); if (!t) return;
+  const h = $("#main .pg-hd h1"), same = h && h.textContent.trim() === t.textContent;
+  t.classList.toggle("off", !!same && h.getBoundingClientRect().bottom > 56);
+}
+addEventListener("scroll", shTitle, { passive: true });
 const shShut = () => { MORE = false; paint(); };
 function shToggle() { if (!shWide()) return shShut(); SHUT = !SHUT; try { localStorage.setItem("tnl-admin-side", SHUT ? "shut" : "open"); } catch (e) {} paint(); }
 function shTheme() { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = th; try { localStorage.setItem("tnl-theme", th); } catch (e) {} paint(); }

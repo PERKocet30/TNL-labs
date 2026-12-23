@@ -210,6 +210,7 @@ function wireCommon() {
   $$("[data-person]").forEach((el) => el.onclick = (e) => { e.stopPropagation(); openPerson(el.dataset.person); });
   $$("[data-dm]").forEach((el) => el.onclick = (e) => { e.stopPropagation(); window.open("/?dm=" + encodeURIComponent(el.dataset.dm), "_blank"); });
   $$("[data-go]").forEach((el) => el.onclick = () => go(el.dataset.go));
+  wireWelcome();
 }
 const VIEWS = {}, WIRES = {}, LOADERS = {};
 async function load() {

@@ -22,6 +22,7 @@ LOADERS.echohome = async () => {
 let NEEDS = null; const needsOpen = () => { if (NEEDS !== null) return NEEDS; if (!shWide()) return false; try { return localStorage.getItem("tnl-admin-needs") !== "shut"; } catch (e) { return true; } };
 const needsAll = () => (D.pulse && D.dir ? [...D.pulse.inbox, ...D.dir.needs] : []);
 function needsToggle() { NEEDS = !needsOpen(); if (shWide()) try { localStorage.setItem("tnl-admin-needs", NEEDS ? "open" : "shut"); } catch (e) {} paint(); }
+const ehHasTalk = () => ehOn() && EH.data.turns.length > 0;   // New conversation has something to leave
 const ehIsNew = () => ehOn() && !EH.data.turns.length;
 VIEWS.echohome = () => {
   const side = !needsOpen() ? "" : `<aside class="eh-side" aria-label="Needs you"><div class="eh-side-h"><b>Needs you</b><button class="sib" id="needsx" aria-label="Close">${I.x}</button></div>
@@ -53,7 +54,7 @@ function ehTurnHTML(t) {
   const q = `<div class="eh-q"><div class="eh-qb">${t.label === "brief" ? "Brief me" : ehFilesHTML(t.files) + esc(t.asked)}</div></div>`;
   const saw = (t.tools || []).filter((x) => !/^knowledge_(add|edit)$|^web_search$/.test(x)), wrote = (t.tools || []).some((x) => /^knowledge_(add|edit)$/.test(x)), web = (t.tools || []).includes("web_search");
   const bits = [saw.length ? "Looked at " + saw.map((x) => esc(x.replace(/_/g, " "))).join(", ") : "", web ? "Searched the web" : "", wrote ? "Wrote to Knowledge" : ""].filter(Boolean);
-  const foot = t.pending ? `<div class="eh-work"><i>${NAVI.echo}</i><span>${esc(t.status || "Thinking")}</span></div>` : `<div class="eh-ft">${t.text && !t.failed ? `<button class="eh-copy" data-ehcopy="${t.id}" aria-label="Copy">${di('<rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/>', 16)}</button>` : ""}${t.model ? `<span>${esc(t.model)}</span>` : ""}</div>`;
+  const foot = t.pending ? `<div class="eh-work"><i>${NAVI.echo}</i><span>${esc(t.status || "Thinking")}</span></div>` : `<div class="eh-ft">${t.text && !t.failed ? `<button class="eh-copy" data-ehcopy="${t.id}" aria-label="Copy">${di('<rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/>', 16)}</button>` : ""}${ehAgainCan(t) ? `<button class="eh-copy" data-ehagain="${t.id}" aria-label="Try again" title="Try again">${di('<path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/>', 16)}</button>` : ""}${t.model ? `<span>${esc(t.model)}</span>` : ""}</div>`;
   return `${q}<div class="eh-a ${t.failed ? "failed" : ""} ${t.pending ? "pending" : ""}" data-ehturn="${t.id}">${!t.pending && bits.length ? `<div class="eh-saw">${bits.join(" · ")}</div>` : ""}<div class="eh-text">${ehMd(t.text || "")}</div>${kfChips(t.kept)}<div class="eh-cards">${(t.proposals || []).map(ehCardHTML).join("")}</div>${foot}</div>`;
 }
 function ehCardHTML(p) {
@@ -75,11 +76,11 @@ function ehMd(t) {
 const ehShort = () => { const m = ((EH.data && EH.data.models) || []).find((x) => x.id === EH.data.model); return m ? m.short || m.name : "Model"; };
 /* + on the left; the model, the mic, and Talk — which gives way to Send once there's something to send */
 function ehComposerHTML() {
-  const att = EH.att || [], has = !!(EH.draft.trim() || att.length), talk = typeof evCan === "function" && evCan();
+  const att = EH.att || [], has = !!(EH.draft.trim() || att.length), talk = !EH.busy && typeof evCan === "function" && evCan();
   const ready = (EH.draft.trim() || att.some((a) => a.url)) && !att.some((a) => !a.url) && !EH.busy;
   return `<div class="eh-box ${EH.busy ? "busy" : ""} ${has || !talk ? "has" : ""}">${ehAttHTML()}<textarea id="ehdraft" rows="1" aria-label="Message Echo" placeholder="${EH.listening ? "Listening…" : ehIsNew() ? "How can Echo help?" : "Reply to Echo"}">${esc(EH.draft)}</textarea>
     <div class="eh-boxr"><input type="file" id="ehfile" accept="image/*,application/pdf" multiple hidden><button class="eh-ib" id="ehphoto" aria-label="Add a photo or PDF" title="Add a photo or PDF">${SI.plus}</button><button class="eh-model" id="ehmodel" aria-haspopup="menu" aria-label="Which model answers"><span>${esc(ehShort())}</span>${SI.caret}</button><span class="eh-sp"></span>
-      ${ehCanDictate() ? `<button class="eh-ib ${EH.listening ? "live" : ""}" id="ehmic" aria-label="${EH.listening ? "Stop listening" : "Speak"}" title="Speak">${di('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18)}</button>` : ""}${talk ? `<button class="eh-talk" id="ehtalk" aria-label="Talk with Echo" title="Talk with Echo">${NAVI.echo}</button>` : ""}<button class="eh-send" id="ehsend" aria-label="Send" ${ready ? "" : "disabled"}>${SI.up}</button></div></div>`;
+      ${ehCanDictate() ? `<button class="eh-ib ${EH.listening ? "live" : ""}" id="ehmic" aria-label="${EH.listening ? "Stop listening" : "Speak"}" title="Speak">${di('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18)}</button>` : ""}${talk ? `<button class="eh-talk" id="ehtalk" aria-label="Talk with Echo" title="Talk with Echo">${NAVI.echo}</button>` : ""}${EH.busy ? `<button class="eh-send" id="ehstop" aria-label="Stop" title="Stop">${SI.stop}</button>` : `<button class="eh-send" id="ehsend" aria-label="Send" ${ready ? "" : "disabled"}>${SI.up}</button>`}</div></div>`;
 }
 function ehPaintFeed() { const f = $("#ehfeed"); if (!f) return; f.innerHTML = ehFeedHTML(); ehWireFeed(f); ehFrame(); ehFit(); f.scrollTop = f.scrollHeight; ehDownShow(); }
 /* the composer floats over the conversation, so the conversation ends above it: its height, kept as it grows; at the latest you stay at the latest */
@@ -94,6 +95,7 @@ function ehFrame() {
   const c = $(".eh-chat"); if (c) c.classList.toggle("new", ehIsNew());
   const st = $("#ehstart"); if (st) { st.innerHTML = ehStartHTML(); ehWireFeed(st); }
   const t = $(".top.echo .top-t"); if (t) { t.innerHTML = ehTitleHTML(); ehTopWire(); }
+  const nw = $(".top.echo [data-ehnew]"); if (nw) nw.hidden = !ehHasTalk();
 }
 /* the ↓ to the latest, as in Claude: shown once you've scrolled up past a screen's worth of the conversation */
 function ehDownShow() { const f = $("#ehfeed"), b = $("#ehdown"); if (!f || !b) return; b.classList.toggle("on", f.scrollHeight - f.scrollTop - f.clientHeight > 240); }
@@ -118,6 +120,15 @@ async function ehAsk(q, brief = false) {
   EH.busy = false; ehPaintFeed(); ehPaintFoot(); recLoad();
 }
 const ehBrief = () => ehAsk("", true);
+/* Try again, under the latest answer only (Claude's place for it): the same question, asked fresh. What you're typing stays in the box. */
+const ehAgainCan = (t) => !t.pending && t === EH.data.turns[EH.data.turns.length - 1] && !(t.proposals || []).some((p) => p.status === "confirmed");
+function ehAgain(id) {
+  const t = EH.data.turns.find((x) => String(x.id) === String(id)); if (!t || EH.busy) return;
+  const draft = EH.draft, att = EH.att; EH.att = (t.files || []).map((f) => ({ url: f.url, kind: f.kind, name: f.name }));
+  ehAsk(t.label === "brief" ? "" : t.asked, t.label === "brief"); EH.draft = draft; EH.att = att; ehPaintFoot();
+}
+/* Stop: the server lets go of the model and the answer comes back at once, marked Stopped */
+async function ehStop() { const b = $("#ehstop"); if (b) b.disabled = true; try { await req("/api/echo/stop", { method: "POST", body: {} }); } catch (e) { toast(e.message); if (b) b.disabled = false; } }
 async function ehDecide(id, yes) {
   const card = $(`[data-ehcard="${id}"]`); if (card) card.style.opacity = ".5";
   try { const r = await req(`/api/echo/proposals/${id}/${yes ? "confirm" : "decline"}`, { method: "POST", body: {} }); ehCardUpdate(r.proposal); if (yes) toast(r.ok ? "Done" : "Didn’t work"); D.pulse = null; }
@@ -153,6 +164,7 @@ function ehWireFeed(f) {
   $$("[data-person]", f).forEach((el) => el.onclick = () => openPerson(el.dataset.person));
   $$("[data-go]", f).forEach((el) => el.onclick = () => go(el.dataset.go));
   kfWire(f);
+  $$("[data-ehagain]", f).forEach((b) => b.onclick = () => ehAgain(b.dataset.ehagain));
   $$("[data-ehcopy]", f).forEach((b) => b.onclick = () => ehCopy(b.dataset.ehcopy));
 }
 function ehWireFoot(F) {
@@ -160,7 +172,7 @@ function ehWireFoot(F) {
   if (d) { const fit = () => { d.style.height = "auto"; d.style.height = Math.min(240, d.scrollHeight) + "px"; ehFit(); }; fit();
     d.oninput = () => { EH.draft = d.value; fit(); const bx = $(".eh-box", F); if (bx) bx.classList.toggle("has", !!(d.value.trim() || (EH.att || []).length || !$("#ehtalk", F))); const s = $("#ehsend"); if (s) s.disabled = (!d.value.trim() && !(EH.att || []).some((a) => a.url)) || EH.busy; };
     d.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ehAsk(d.value); } }; }
-  const s = $("#ehsend", F); if (s) s.onclick = () => ehAsk(EH.draft);
+  const s = $("#ehsend", F); if (s) s.onclick = () => ehAsk(EH.draft); const st = $("#ehstop", F); if (st) st.onclick = ehStop;
   const fi = $("#ehfile", F), ph = $("#ehphoto", F); if (ph && fi) { ph.onclick = () => fi.click(); fi.onchange = () => { const files = [...(fi.files || [])]; fi.value = ""; if (files.length) ehAttach(files); }; }   // copy the list first: clearing the input empties it
   const mic = $("#ehmic", F); if (mic) mic.onclick = () => ehDictate();
   const talk = $("#ehtalk", F); if (talk) talk.onclick = () => evOpen();

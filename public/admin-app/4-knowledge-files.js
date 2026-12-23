@@ -42,13 +42,13 @@ async function kfJpg(f) {
   try { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); return b ? new File([b], f.name.replace(/\.hei[cf]$/i, ".jpg"), { type: "image/jpeg" }) : f; }
   catch (e) { return f; } finally { URL.revokeObjectURL(url); }
 }
-/* Pick files for an entry; they go up one at a time and the button says so. */
+/* Pick files for an entry; they go up one at a time. */
 function kfAttach(btn) {
   const pick = document.createElement("input"); pick.type = "file"; pick.multiple = true; pick.id = "kfpick"; pick.hidden = true;
   $("#kfpick")?.remove(); document.body.appendChild(pick);
   pick.onchange = async () => {
     const files = [...pick.files]; pick.remove(); if (!files.length) return;
-    const was = btn.textContent; let ok = 0, why = ""; btn.disabled = true; btn.textContent = "Sending";
+    let ok = 0, why = ""; btn.disabled = true; toast("Sending…");
     for (let f of files) {
       if (/\.hei[cf]$/i.test(f.name)) f = await kfJpg(f);
       if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
@@ -57,7 +57,7 @@ function kfAttach(btn) {
         const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); ok++;
       } catch (e) { why = `${f.name}: ${e.message}`; }
     }
-    btn.disabled = false; btn.textContent = was;
+    btn.disabled = false;
     toast(why || (ok === 1 ? "File added" : `${ok} files added`)); if (ok) load();
   };
   pick.click();

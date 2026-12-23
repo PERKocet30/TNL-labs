@@ -134,7 +134,7 @@ VIEWS.people = () => `
 
   <details class="more"><summary>${I.msg} Message a group</summary>
     <p class="dim" style="font-size:13px;margin-bottom:10px">Lands as a DM from you — one chat per person. Use it rarely; it's your loudest tool.</p>
-    <select class="sel" id="bcto"><option value="silent">Everyone who's never posted</option><option value="quiet">Everyone quiet for 2+ weeks</option><option value="all">Everyone</option></select>
+    <select class="sel" id="bcto" aria-label="Who gets it"><option value="silent">Everyone who's never posted</option><option value="quiet">Everyone quiet for 2+ weeks</option><option value="all">Everyone</option></select>
     <textarea class="in" id="bcbody" rows="3" style="margin-top:8px" placeholder="Say something worth opening the app for…"></textarea>
     <button class="btn" id="bcsend" style="margin-top:8px">Send</button>
   </details>`;

@@ -286,6 +286,19 @@ try {
   t("…and the page reads it as ordinary JSON", JSON.parse(raw).turn.text === "Took a while.");
   t("an empty question is still refused straight away, with a 400", (await call("tok-admin", "POST", "/api/echo/ask", { q: "", files: [] })).s === 400);
 
+  console.log("\nSTOP — the answer being written ends at once, the question stays");
+  { const two = Number(db.prepare("INSERT INTO users (username,display_name,email,role,roles,password_hash,email_verified,created_at,is_admin) VALUES (?,?,?,?,?,?,1,?,1)").run("two", "Two", "two@x.test", "Designer", '["Designer"]', "x", now).lastInsertRowid);   // a second admin: the limit of 20 a minute is per person
+    db.prepare("INSERT INTO sessions (token,user_id,created_at) VALUES (?,?,?)").run("tok-two", two, now);
+    mode = "slow"; script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Never seen." }] }];
+    const logged = () => db.prepare("SELECT COUNT(*) n FROM error_log").get().n, before = logged(), at = Date.now(), p = ask("tok-two", "a long one");
+    await new Promise((r) => setTimeout(r, 200));
+    t("a member can't stop anything", (await call("tok-ana", "POST", "/api/echo/stop", {})).s >= 400);
+    const st = await call("tok-two", "POST", "/api/echo/stop", {}), a = await p; mode = "ok";
+    t("Stop lets go straight away and the turn says Stopped", st.j.stopped === 1 && a.text === "Stopped." && a.asked === "a long one" && Date.now() - at < 700);
+    t("…it isn't an error, and there's nothing left to stop", logged() === before && (await call("tok-two", "POST", "/api/echo/stop", {})).j.stopped === 0);
+    await new Promise((r) => setTimeout(r, 900)); script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Carrying on." }] }];
+    t("the conversation carries on after it", (await ask("tok-two", "and now?")).text === "Carrying on."); }
+
   console.log("\nWHEN CLAUDE FAILS — plain words, nothing dangling");
   script = [{ stop_reason: "tool_use", content: [{ type: "tool_use", id: "tu_9", name: "overview", input: {} }] }];
   const seenBefore = seen.length;
