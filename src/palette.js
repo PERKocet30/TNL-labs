@@ -1,5 +1,5 @@
 /* ================================================================
-   PALETTE v1.2 — 2026-12-23 (glass: --glass, --glass2, --frost, --rim, --shade, --lift). v1.1 — 2026-11-05 (warn: the admin's amber status dot moved in here). v1.0 — 2026-09-29. Every colour LABS uses, in one place.
+   PALETTE v1.3 — 2026-12-23 (glass on iPhones: glass is the default, solid only when asked for; clearer). v1.2 — 2026-12-23 (glass: --glass, --glass2, --frost, --rim, --shade, --lift). v1.1 — 2026-11-05 (warn: the admin's amber status dot moved in here). v1.0 — 2026-09-29. Every colour LABS uses, in one place.
 
    Change a colour here and it changes everywhere:
      • the app          — assemble.mjs writes paletteCss() into index.html
@@ -139,10 +139,11 @@ export function paletteCss() {
   return `/* palette.js v1.0 — generated; edit src/palette.js, not this */
 :root,[data-theme="light"]{${block(PALETTE.light, "light")}}
 [data-theme="dark"]{${block(PALETTE.dark, "dark")}}
-/* glass: what floats over a page (design language, 2026-12-23) — app/styles/glass.css, admin-app/shell.css */
+/* glass: what floats over a page (design language, 2026-12-23) — app/styles/glass.css, admin-app/shell.css.
+   Never write "not (prefers-reduced-transparency…)": Safari doesn't know that question, and "not" something unknown is no — every iPhone got the solid ground. */
 :root{--glass:var(--bg);--glass2:var(--bg);--frost:none;--rim:var(--line2);--shade:var(--scrim);--lift:0 6px 24px rgba(0,0,0,.12)}
-@supports (color:color-mix(in srgb,red,blue)){@media not (prefers-reduced-transparency:reduce){
-:root{--glass:color-mix(in srgb,var(--bg) 58%,transparent);--glass2:color-mix(in srgb,var(--bg) 78%,transparent);--frost:blur(22px) saturate(1.7);--rim:color-mix(in srgb,var(--tx) 13%,transparent);--shade:color-mix(in srgb,var(--scrim) 55%,transparent)}
-[data-theme="dark"]{--glass:color-mix(in srgb,color-mix(in srgb,var(--tx) 17%,var(--bg)) 58%,transparent);--glass2:color-mix(in srgb,color-mix(in srgb,var(--tx) 12%,var(--bg)) 78%,transparent);--rim:color-mix(in srgb,var(--tx) 17%,transparent)}
-}}`;
+@supports (color:color-mix(in srgb,red,blue)) and (backdrop-filter:blur(1px)){
+:root{--glass:color-mix(in srgb,var(--bg) 48%,transparent);--glass2:color-mix(in srgb,var(--bg) 70%,transparent);--frost:blur(20px) saturate(1.8) brightness(1.08);--rim:color-mix(in srgb,var(--tx) 12%,transparent);--shade:color-mix(in srgb,var(--scrim) 55%,transparent);--lift:0 6px 24px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.55)}
+[data-theme="dark"]{--glass:color-mix(in srgb,color-mix(in srgb,var(--tx) 17%,var(--bg)) 48%,transparent);--glass2:color-mix(in srgb,color-mix(in srgb,var(--tx) 12%,var(--bg)) 70%,transparent);--frost:blur(20px) saturate(1.8) brightness(.72);--rim:color-mix(in srgb,var(--tx) 18%,transparent);--lift:0 6px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}}
+@media (prefers-reduced-transparency:reduce){:root,[data-theme="dark"]{--glass:var(--bg);--glass2:var(--bg);--frost:none;--rim:var(--line2);--shade:var(--scrim)}}`;
 }

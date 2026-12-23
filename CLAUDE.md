@@ -122,7 +122,8 @@ glass (the inner one frosts nothing); posts, pictures and cards are never
 glass. A new screen that scrolls as a whole (`.content > .scroll`) runs under
 the top bar and the tab bar by itself. An arrival animation fills `backwards`,
 never `both` — one that holds its last frame switches off the frost inside it.
-Solid for someone who asks for less transparency. `test/glass.test.mjs`.
+Solid for someone who asks for less transparency — written as an override, never `@media not (…)`: Safari doesn't
+know the question, and `not` unknown is false (every iPhone got solid bars, 2026-12-23). `test/glass.test.mjs`.
 **Motion is part of the design language** (2026-11-05, "make everything more
 dynamic and interactive"): `app/nav/motion.js` + `app/nav/motion-live.js` +
 `app/styles/motion.css`. Three rules, and every screen gets them without

@@ -13,7 +13,10 @@ console.log("\nONE RECIPE");
 const names = ["--glass", "--glass2", "--frost", "--rim", "--shade", "--lift"];
 t("the recipe is in the palette, so the app and the admin both have it", names.every((n) => pal.includes(n + ":")));
 t("…and nowhere else", ![g, sh].some((s) => names.some((n) => s.includes(n + ":"))));
-t("solid first: an old browser, or someone who asks for less transparency, gets the plain ground", /:root\{--glass:var\(--bg\);--glass2:var\(--bg\);--frost:none/.test(pal) && /@supports \(color:color-mix[^{]*\{@media not \(prefers-reduced-transparency:reduce\)/.test(pal));
+t("solid first, for an old browser", /:root\{--glass:var\(--bg\);--glass2:var\(--bg\);--frost:none/.test(pal) && /@supports \(color:color-mix.*\) and \(backdrop-filter:blur\(1px\)\)\{/.test(pal));
+// 2026-12-23: iPhones got solid bars — Safari doesn't know prefers-reduced-transparency, and "not (unknown)" is false
+t("glass is the default: it never hangs on a question Safari can't answer", !/@media[^{]*not[^{]*prefers-reduced-transparency/.test(bare(pal) + g + sh));
+t("…and solid for someone who asks, after the glass so it wins", bare(pal).lastIndexOf("@media (prefers-reduced-transparency:reduce)") > bare(pal).lastIndexOf("--glass:color-mix") && /reduce\)\{:root,\[data-theme="dark"\]\{--glass:var\(--bg\);--glass2:var\(--bg\);--frost:none/.test(pal));
 t("no colour typed in the glass styles", !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(g));
 for (const [n, s] of [["app", g], ["admin", sh]]) t(`${n}: every frost has Safari's spelling beside it`, (s.match(/(?<!-webkit-)backdrop-filter:/g) || []).length === (s.match(/-webkit-backdrop-filter:/g) || []).length);
 console.log("\nEVERYWHERE SOMETHING FLOATS");
