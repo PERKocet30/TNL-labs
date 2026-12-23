@@ -4,7 +4,7 @@
    the price, who makes it. The order sits behind one quiet word (Newest). What you're filtering by shows as chips you
    take off with a tap. The listing itself is app/market/listing.js; selling is app/market/sell-walk.js.
    (marketHTML and the card moved here from app/music/tracks.js, where they had been living.) */
-const MK_FILT=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>`;
+const MK_FILT=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>`;
 const MK_SORT=[["new","Newest"],["low","Price: low to high"],["high","Price: high to low"],["liked","Most saved"]];
 const MK_TYPES=[["brand","Brands"],["vintage","Vintage"],["custom","One of one"]];
 const MK_RANGE=[["0-25","Under $25"],["25-50","$25–50"],["50-100","$50–100"],["100-","$100+"]];
@@ -48,7 +48,7 @@ function marketHTML(){
     <div id="mktrecent">${recentHTML()}</div>
     <div class="mktfoot dim"><a href="/policies" target="_blank" rel="noopener">Shipping &amp; returns</a><a href="/terms" target="_blank" rel="noopener">Terms</a><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/contact" target="_blank" rel="noopener">Contact</a>${MKTMETA.legalName?`<span>© ${new Date().getFullYear()} ${esc(MKTMETA.legalName)}</span>`:""}</div>
   </div>`}
-const MK_DOWN=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+const MK_DOWN=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const mktGridHTML=()=>!MKT?skel("tiles"):MKT.length?MKT.map(mktCardHTML).join(""):`<div class="empty">${mkOn().length||MKTFILT.q||MKTFILT.category?"Nothing matches yet.":"Nothing listed yet."}</div>`;
 function wireMktBrowse(){
   const so=$("#mktsort");if(so)so.onclick=()=>openMenu({react:false,actions:MK_SORT.map(([k,t])=>({icon:(MKTFILT.sort||"new")===k?DI.check:`<span class="mk-noic"></span>`,label:t,run:()=>{MKTFILT.sort=k;loadMarket().then(render)}}))});

@@ -5,10 +5,10 @@
    instead of a wall of fields. Theme, levels, admin and log out live in ≡.
    2026-10-10: a song link
    brings its song into view. */
-const PF_MENU=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`;
-const PF_CHEV=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
-const PF_IC=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="${d}"/></svg>`;
-const PF_I={theme:PF_IC("M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10z"),saver:PF_IC("M4 12h16M12 4v16M12 4l-4 4M12 4l4 4M12 20l-4-4M12 20l4-4"),level:PF_IC("M5 20v-6M12 20V9M19 20V4"),share:PF_IC("M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"),
+const PF_MENU=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`;
+const PF_CHEV=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+const PF_IC=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const PF_I={theme:PF_IC("M20 14a8 8 0 0 1-10-10 8 8 0 1 0 10 10z"),saver:PF_IC("M4 12h16M12 4v16M12 4l-4 4M12 4l4 4M12 20l-4-4M12 20l4-4"),level:PF_IC("M5 20v-6M12 20V9M19 20V4"),share:PF_IC("M12 4v11M8 8l4-4 4 4M4.5 14v3a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-3"),
   link:PF_IC("M10 14l4-4M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2"),admin:PF_IC("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"),
   out:PF_IC("M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"),block:PF_IC("M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"),flag:PF_IC("M5 21V4h12l-2 4 2 4H5")};
 

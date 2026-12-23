@@ -21,7 +21,7 @@ function climbHTML(){
   const rep=other?other.rep:(ME?ME.rep:0), me=levelFor(rep), nx=LEVELS.find(x=>x.at>rep);
   const pct=nx?Math.min(100,Math.round((rep-me.at)/(nx.at-me.at)*100)):100;
   return `<div class="climb" id="climbbg"><div class="climbw lv2">
-    <button class="climb-x" id="climbx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="climb-x" id="climbx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="mono dim">${other?"@"+esc(other.username):"YOUR LEVEL"}</div>
     <h1 class="lv2-h"><span class="pbadge">L${me.id}</span> ${esc(me.name)}</h1>
     ${other?"":`<div class="ptrack"><div class="pfill" style="width:${pct}%"></div></div>
@@ -65,7 +65,7 @@ function sellEarnHTML(){
   return `<details class="pf-why"><summary>You'll get about <b>${money(keep)}</b>${SELLKIND!=="loop"&&Number(f.shipping)?" with shipping":""}</summary><span>${why}</span></details>`;
 }
 function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
-  const X=w=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const X=w=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="${w<17?1.9:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   const pick=(id,list,cur)=>`<div class="pf-sel"><select class="pf-in" id="${id}">${list.map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</select></div>`;
   const chips=(list,attr,cur)=>`<div class="pf-chips">${list.map(c=>`<button type="button" class="chip ${cur===c?"on":""}" ${attr}="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   const head=formHead({attrs:`data-mv="${MKTEDIT?"detail":"browse"}"`,label:"Cancel"},MKTEDIT?"Edit listing":"New listing",null);

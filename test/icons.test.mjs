@@ -1,6 +1,6 @@
 // Drawn icons v1.0 (2026-09-29): no emoji or glyphs standing in for icons.
 // iOS paints them as colour emoji that ignore the theme; every control
-// draws its icon with the same 2px square-cap geometry instead.
+// draws its icon with one geometry instead.
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
@@ -17,7 +17,12 @@ for (const f of (await import("../src/app/order.mjs")).APP.filter((f) => f.endsW
 }
 const icons = readFileSync(join(ROOT, "src/app/core/icons.js"), "utf8");
 console.log("\nTHE DRAWN SET");
-t("2px stroke, square caps, mitred joins, currentColor", /stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/.test(icons) && /stroke="currentColor"/.test(icons));
+t("a thin line, round ends and joins, currentColor", /stroke-width="\$\{s<17\?1\.9:1\.6\}" stroke-linecap="round" stroke-linejoin="round"/.test(icons) && /stroke="currentColor"/.test(icons));
+{ // one manner everywhere (2026-12-23): only the // mark is square
+  const files = [...(await import("../src/app/order.mjs")).APP.map((f) => "src/app/" + f), "src/server/core/look.js", ...readdirSync(join(ROOT, "public/admin-app")).filter((f) => f.endsWith(".js")).map((f) => "public/admin-app/" + f)];
+  const odd = files.flatMap((f) => (readFileSync(join(ROOT, f), "utf8").match(/<svg [^>]*linecap="square"[^>]*>.{0,40}/g) || []).filter((x) => !x.includes("M6.5 19.5L11 4.5")).map((x) => f));
+  t("no square-ended icon anywhere but the // mark" + (odd.length ? " → " + odd.join(", ") : ""), !odd.length);
+}
 t("posts get one … menu, not a pencil and a bin", readFileSync(join(ROOT, "src/app/posts/archive-posts.js"), "utf8").includes('data-pmore="${p.id}"'));
 t("lab rows lost the ↗ open-arrow (it's in the hold menu)", !readFileSync(join(ROOT, "src/app/messages/labs.js"), "utf8").includes('class="msg-open"'));
 t("stars are ink — green stays the one accent", !/#FBBF24/.test(readFileSync(join(ROOT, "src/app/styles/icons.css"), "utf8")) && /\.star\{color:var\(--tx\)/.test(readFileSync(join(ROOT, "src/app/styles/icons.css"), "utf8")));

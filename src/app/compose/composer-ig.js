@@ -67,8 +67,8 @@ function pcIgRowsHTML(c){
       <input type="checkbox" class="pf-sw" id="pcstory" ${c.storyAfter?"checked":""}></label>`}
     <button class="pc-opt" id="pcadv"><span class="pc-ic">${PC_GEAR}</span><span class="pc-l">Advanced settings</span><span class="pc-v">${adv}</span>${PC_CHEV}</button>`;
 }
-const PC_EYE=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
-const PC_GEAR=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
+const PC_EYE=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const PC_GEAR=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.3 5.3L10.7 3.1L13.3 3.1L13.7 5.3L15.5 6.1L17.4 4.8L19.2 6.6L17.9 8.5L18.7 10.3L20.9 10.7L20.9 13.3L18.7 13.7L17.9 15.5L19.2 17.4L17.4 19.2L15.5 17.9L13.7 18.7L13.3 20.9L10.7 20.9L10.3 18.7L8.5 17.9L6.6 19.2L4.8 17.4L6.1 15.5L5.3 13.7L3.1 13.3L3.1 10.7L5.3 10.3L6.1 8.5L4.8 6.6L6.6 4.8L8.5 6.1z"/></svg>`;
 function pcCapCountHTML(c){const n=(c.body||"").length;return n>PC_CAP_MAX-300?`<div class="pc-capn ${n>PC_CAP_MAX?"over":""}" id="pccapn">${n.toLocaleString()}/${PC_CAP_MAX.toLocaleString()}</div>`:""}
 
 /* Advanced settings: one sheet */

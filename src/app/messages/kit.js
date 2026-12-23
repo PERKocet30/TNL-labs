@@ -37,18 +37,18 @@ const capi={
   ticket:()=>req("/api/stream/ticket",{method:"POST"}),
 };
 
-/* Drawn icons — 2px stroke, square caps, same geometry as the nav. */
-const ci=(d,s=20,fill="none")=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
+/* Drawn icons — thin, round ends, same geometry as the nav (core/icons.js). */
+const ci=(d,s=20,fill="none")=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill}" stroke="currentColor" stroke-width="${s<17?1.9:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CI={
   back:ci('<path d="M15 5l-7 7 7 7"/>',22), x:ci('<path d="M6 6l12 12M18 6L6 18"/>',18),
   reply:ci('<path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1"/>'), fwd:ci('<path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6v1"/>'),
-  copy:ci('<rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/>'), edit:ci('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>'),
-  trash:ci('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), pin:ci('<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>'),
-  mic:ci('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',20), info:ci('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',22),
-  compose:ci('<path d="M4 20h16M15 4l4 4-9 9H6v-4z"/>',22), down:ci('<path d="M12 5v13M6 12l6 6 6-6"/>',18),
+  copy:ci('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>'), edit:ci('<path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.5 18.5zM14.2 6.8l3 3"/>'),
+  trash:ci('<path d="M4.5 7h15M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M6.5 7l.8 11.1a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7M10.2 11v5M13.8 11v5"/>'), pin:ci('<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>'),
+  mic:ci('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',20), info:ci('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',22),
+  compose:ci('<path d="M12 4.5H7.2A2.7 2.7 0 0 0 4.5 7.2v9.6a2.7 2.7 0 0 0 2.7 2.7h9.6a2.7 2.7 0 0 0 2.7-2.7V12M18 3.9a1.5 1.5 0 0 1 2.1 2.1l-7.6 7.6-3 .9.9-3z"/>',22), down:ci('<path d="M12 5v13M6 12l6 6 6-6"/>',18),
   mute:ci('<path d="M6 16v-5a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H9M10 21h4M4 4l16 16"/>',14),
   play:ci('<path d="M8 5v14l11-7z"/>',16,"currentColor"), pause:ci('<path d="M8 5v14M16 5v14"/>',16),
-  img:ci('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 2-2 5 5"/>',20), people:ci('<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 7M17 14a6 6 0 0 1 4 6"/>',20),
+  img:ci('<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4 16l5-5 4 4 2-2 5 5"/>',20), people:ci('<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 7M17 14a6 6 0 0 1 4 6"/>',20),
   open:ci('<path d="M8 16L16 8M9.5 8H16v6.5"/>'),
   send:UI_IC.arrow, check:ci('<path d="M5 12l5 5 9-10"/>',16),
 };

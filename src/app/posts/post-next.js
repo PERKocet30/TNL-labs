@@ -11,7 +11,7 @@
    screen it was opened from (the Showroom's order is rank.js's).
 ================================================================ */
 
-const PO_CHEV=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+const PO_CHEV=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 /* The list the opened post came from, and where it sits in it. */
 function poList(p){
   const id=String(p.id);

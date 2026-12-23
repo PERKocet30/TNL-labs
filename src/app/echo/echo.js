@@ -21,9 +21,9 @@ const echoCanDictate=()=>!!(window.SpeechRecognition||window.webkitSpeechRecogni
 const echoVoiceOn=()=>{try{return localStorage.getItem("tnl-echo-voice")==="1"}catch(e){return false}};
 const echoBrain=()=>!!(ECHO&&ECHO.brain);
 const ECHO_IC={
-  mark:`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12h2M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
-  up:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7h1a2 2 0 0 1 2 2v4h5l-1 10H7"/></svg>`,
-  down:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7h-1a2 2 0 0 1-2-2v-4H5L6 4h11"/></svg>`,
+  mark:`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h2M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
+  up:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7h1a2 2 0 0 1 2 2v4h5l-1 10H7"/></svg>`,
+  down:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7h-1a2 2 0 0 1-2-2v-4H5L6 4h11"/></svg>`,
 };
 const echoAvHTML=cls=>`<span class="echo-av ${cls||""}" aria-hidden="true">${ECHO_IC.mark}</span>`;
 

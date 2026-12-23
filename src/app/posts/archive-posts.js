@@ -68,7 +68,7 @@ function labsHTML(){
           ${q.kind==="video"?`<div class="vthumb">${DI.play}</div>`:`<img src="${esc(q.preview)}" alt="">`}
           ${q.state==="up"?`<div class="qbar"><div class="qfill" style="width:${q.pct||0}%"></div></div>`:""}
           ${q.state==="err"?`<div class="qerr mono">!</div>`:""}
-          <button class="qx" data-qdrop="${i}" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button class="qx" data-qdrop="${i}" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>`).join("")}
         ${QUEUE.length<10?`<button class="qadd" id="qmore" aria-label="Add more">${DI.plus}</button>`:""}
       </div>
@@ -81,7 +81,7 @@ function labsHTML(){
           return QUEUE.length+" FILE"+(QUEUE.length===1?"":"S");
         })()}</span>
       </div>
-      <button class="attach-x" id="dropimg" title="Clear all" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`:""}
+      <button class="attach-x" id="dropimg" title="Clear all" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`:""}
     ${MENTIONS?`<div class="mlist">${MENTIONS.map((u,i)=>`<button class="mrow" data-mpick="${i}">
       ${avHTML(u,"sm")}<div><b>${esc(u.displayName)}</b> <span class="mono dim">@${esc(u.username)}</span></div>
     </button>`).join("")}</div>`:""}
@@ -89,26 +89,26 @@ function labsHTML(){
       <input type="file" id="filein" accept="image/*,video/*" multiple hidden>
       <button class="attach" id="attachb" title="Attach image or video" aria-label="Attach image or video">${UI_IC.plus}</button>
       <textarea class="in c-in" id="draft" rows="1" enterkeyhint="send" placeholder="${EDITID?"Edit your message…":"Message "+esc(labMark(LAB.name))}" autocomplete="off">${EDITID?"":esc(LABDRAFT)}</textarea>
-      ${EDITID?`<button class="send ghostsend" id="canceledit" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}
+      ${EDITID?`<button class="send ghostsend" id="canceledit" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}
       <button class="send" id="sendb" aria-label="Send">${EDITID?DI.check:UI_IC.arrow}</button>
     </div>`}
 `}
   </section>
 </div>`}
 
-/* The post row is drawn, not typed: 2px strokes, square ends, the same
+/* The post row is drawn, not typed: thin lines, round ends, the same
    geometry as the nav. Drawn icons also sidestep the old iOS problem where
    the heart character was painted as a fixed-red emoji and ignored `color`.
 
    The heart ships both states (.ho outline, .hf filled); .igact.on swaps
    them in CSS, so the like handler still only touches the class and the
    count -- neither render site had to change. */
-const IG_HEART=`<i class="igi igi-h" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" class="ho"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" class="hf"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg></i>`;
-const IG_COMMENT=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i>`;
-const IG_SEND=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 14v6h14v-6"/></svg></i>`;
-const IG_COLLAB=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></i>`;
-const MK_HEART=on=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg>`;
-const IC_REMIX_SM=`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/></svg>`;
+const IG_HEART=`<i class="igi igi-h" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ho"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hf"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg></i>`;
+const IG_COMMENT=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 4.5h10.4A2.8 2.8 0 0 1 20 7.3v6.4a2.8 2.8 0 0 1-2.8 2.8H9.6l-4 3.1A1 1 0 0 1 4 18.8V7.3a2.8 2.8 0 0 1 2.8-2.8z"/></svg></i>`;
+const IG_SEND=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 8l4-4 4 4M4.5 14v3a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-3"/></svg></i>`;
+const IG_COLLAB=`<i class="igi" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></i>`;
+const MK_HEART=on=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5l-7.2-7.4a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5z"/></svg>`;
+const IC_REMIX_SM=`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/></svg>`;
 
 
 /* A lab message. Talk is a row: who, what, and the reference — no action
@@ -189,6 +189,6 @@ function cformHTML(){return `${guest()
     :`${CEDIT?"":`<div class="c-quick">${["❤️","🙌","🔥","👏","😢","😍","😮","😂"].map(e=>`<button type="button" data-cq="${e}" aria-label="Add ${e}">${e}</button>`).join("")}</div>`}<div class="cform">
       <input class="in" id="cdraft" placeholder="${CEDIT?"Edit comment…":"Add a comment…"}" value="${CEDIT?esc(COMMENTS.find(x=>x.id===CEDIT)?.body||""):""}">
       <button class="send" id="csend" aria-label="Send">${CEDIT?DI.check:UI_IC.arrow}</button>
-      ${CEDIT?`<button class="send ghostsend" id="ccancel" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}
+      ${CEDIT?`<button class="send ghostsend" id="ccancel" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:""}
     </div>`}`}
 

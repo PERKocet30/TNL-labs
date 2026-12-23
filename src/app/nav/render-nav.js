@@ -112,7 +112,7 @@ function pickerHTML(){
   const P=PICKER;
   return `<div class="pick" id="pickbg"><div class="pickc">
     <div class="pickh"><div><div class="mono dim">${esc(P.eyebrow||"")}</div><h2>${esc(P.title)}</h2></div>
-      <button class="x" id="pickx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x" id="pickx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${P.note?`<div class="mono dim picknote">${esc(P.note)}</div>`:""}
     ${P.search?`<input class="in" id="pickq" placeholder="${esc(P.search)}" value="${esc(P.q||"")}">`:""}
     <div class="picklist">

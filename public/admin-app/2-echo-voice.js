@@ -27,7 +27,7 @@ function evOpen() {
     <div class="ev-hud">${evHud()}</div>
     <button class="ev-orb" id="evorb" aria-label="Talk"><canvas id="evcv"></canvas></button>
     <div class="ev-state" id="evstate"></div><div class="ev-sub" id="evsub"></div>
-    <div class="ev-bar"><button class="ev-b" id="evmute" aria-label="Pause listening">${di('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22)}</button><button class="ev-b end" id="evend">End</button></div>`;
+    <div class="ev-bar"><button class="ev-b" id="evmute" aria-label="Pause listening">${di('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22)}</button><button class="ev-b end" id="evend">End</button></div>`;
   document.body.appendChild(el); document.body.classList.add("ev-on");
   requestAnimationFrame(() => el.classList.add("ev-in"));
   $("#evx").onclick = $("#evend").onclick = () => evClose();

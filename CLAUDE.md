@@ -107,8 +107,9 @@ member accents (`ACCENTS`) and the accent maths. Never type a theme colour
 anywhere else: the app gets it through the `/*@palette*/` marker in
 `app/styles/base.css` (filled in by `assemble.mjs`), `/admin` links
 `/palette.css`, server pages inline `paletteCss()`, emails and the share
-card read `PALETTE`. `test/palette.test.mjs` fails if anything drifts. Icons are drawn,
-2px stroke, square caps. Mobile-first — check it at phone width, and at
+card read `PALETTE`. `test/palette.test.mjs` fails if anything drifts. Icons are drawn: a thin
+line (1.6, 1.9 at 16px or less), round ends and joins, soft corners — our own drawings, in Claude's manner
+(2026-12-23); only the `//` mark is bold and square. Mobile-first — check it at phone width, and at
 1440px: from 1024px the app switches to the computer frame (left sidebar,
 `src/app/styles/side.css` + `wide.css`, `isWide()` in `app/nav/render-nav.js`).
 **Glass is part of the design language** (2026-12-23, "add the glass design into

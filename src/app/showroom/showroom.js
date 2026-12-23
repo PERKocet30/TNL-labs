@@ -1,6 +1,6 @@
 /* SHOWROOM + LABS INDEX · 2026-10-20: the Labs head comes from the screen kit (app/core/kit.js) */
 function showroomHTML(){return `<div class="scroll" id="showroom">
-  <div class="sr-newwrap"><button class="sr-new" id="sr-new"${SRNEW?"":" hidden"}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>New work</button></div>
+  <div class="sr-newwrap"><button class="sr-new" id="sr-new"${SRNEW?"":" hidden"}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>New work</button></div>
   ${guest()?`<section class="whatis"><h1 class="wi-tag">Social media by creatives, for creatives.</h1></section>`:""}
   <div id="ev-bannerwrap">${eventBannerHTML()}</div>
   <div id="gs-slot">${gsHTML()}</div>
@@ -151,7 +151,7 @@ function labsGridHTML(){
           <span class="lx-for">${esc(id.for)}</span>
           ${tags.length?`<span class="lx-tags">${tags.map(t=>`<button class="lx-tag" data-labtag="${l.id}" data-t="${esc(t)}">#${esc(t)}</button>`).join("")}</span>`:""}
         </span>
-        <span class="lx-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg></span>
+        <span class="lx-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
       </div>`};
   return `<div class="scroll">
     ${screenHead({title:"Labs",sub:"Pick a genre. Tag your work so people find it."})}
