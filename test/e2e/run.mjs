@@ -2790,7 +2790,7 @@ console.log("\nMEMBER · COMPUTER");
     await p.waitForFunction(() => D.visits && D.visits.days === 7 && D.visits.now.visits >= 2, null, { timeout: 6000 });
     await p.locator("[data-atab=use]").click();
     await fast(p, 6000, () => p.locator(".rc h3", { hasText: /^Screens$/ }).waitFor(), "Use");
-    ok(await p.locator(".rc", { hasText: "Screens" }).first().locator("tbody tr").count() >= 3 && await p.locator(".rc tbody td", { hasText: "The Showroom" }).count() >= 1, "Use doesn't list the screens in plain words");
+    ok(await p.locator(".rc", { has: p.locator("h3", { hasText: /^Screens$/ }) }).locator("tbody tr").count() >= 3 && await p.locator(".rc tbody td", { hasText: "The Showroom" }).count() >= 1, "Use doesn't list the screens in plain words");
     ok(await p.locator("[data-ank=flows]", { hasText: "Started but not finished" }).count() === 1 && await p.locator("[data-ank=next]", { hasText: "Where they go next" }).count() === 1, "Use is missing what people start and where they go next");
     await p.locator("[data-atab=now]").click();
     await fast(p, 6000, () => p.locator(".kpi .k", { hasText: "Here now" }).waitFor(), "Now");
