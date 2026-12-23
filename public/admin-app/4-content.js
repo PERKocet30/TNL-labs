@@ -17,7 +17,7 @@ VIEWS.content = () => {
   ${R && R.length ? `<h2 class="sec">Reports <span class="mono">${R.length} open</span></h2><div class="panel reps">${R.map(reportHTML).join("")}</div>` : ""}
   <h2 class="sec">Posts <span class="mono">${P ? P.posts.length + " shown" : ""}</span></h2>
   <div class="panel">
-  <div class="row wrapx" style="gap:8px;margin-bottom:8px"><input class="in" id="cq" placeholder="Search text or @username" value="${esc(CQ)}" autocomplete="off" style="flex:2;min-width:180px">
+  <div class="row wrapx" style="gap:8px;margin-bottom:8px"><input class="in" id="cq" placeholder="Search by text or @username" value="${esc(CQ)}" autocomplete="off" style="flex:2;min-width:180px">
     <input class="in" id="ctag" placeholder="#tag" value="${CTAG ? "#" + esc(CTAG) : ""}" autocomplete="off" autocapitalize="off" style="flex:1;min-width:110px"></div>
   <div class="row wrapx" style="gap:8px;margin-bottom:12px">
     <div class="filters">${[["", "All"], ["work", "Work"], ["talk", "Talk"], ["reported", "Reported"]].map(([k, l]) => `<button class="pill sm ${CKIND === k ? "on" : ""}" data-ck="${k}">${l}</button>`).join("")}</div>

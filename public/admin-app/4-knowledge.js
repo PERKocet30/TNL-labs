@@ -39,7 +39,7 @@ VIEWS.knowledge = () => {
       <div class="kn-act"><button class="ib" id="knm${e.id}" data-knm="${e.id}" data-kfadd="${e.id}" aria-haspopup="menu" aria-label="More for ${esc(e.title)}">${SI.dots}</button></div></div>`).join("")}</div>`).join("")
     : `<div class="empty">${KNOWQ ? "No results" : KNOWARCH ? "No archived entries" : "No entries yet"}</div>`;
   return `${head}${notesView()}${chips}${KNOWEDIT && !KNOWEDIT.id ? form(KNOWEDIT) : ""}${list}
-    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude, Grok, Gemini and Muse can add and edit here, open the files, add their own and replace those with newer ones (Systems → Connected apps). Each one says who did it, keeps the version before, and is in the admin log. They can't take a file off, put anything away or delete. It doesn't hold raw data. Members, posts, and orders are already in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
+    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude, Grok, Gemini, and Muse can add and edit entries, open files, add files, and replace the files they added (Systems → Connected apps). Every change is attributed, recorded in the admin log, and keeps the previous version. They can't remove files or archive or delete entries. It doesn't hold raw data. Members, posts, and orders are already in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
 };
 WIRES.knowledge = () => {
   const d = D.knowledge; if (!d) return;

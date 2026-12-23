@@ -23,12 +23,12 @@ VIEWS.home = () => {
   const today = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
   const work = D.topwork || [];
   return `
-  ${pageHead("Home", `${today} · what needs you, then the last ${p.days} days`, rangeHTML())}
+  ${pageHead("Home", `${today} · Items that need you and the last ${p.days} days`, rangeHTML())}
   ${card(`Needs you`, `<div class="body"><div class="q">${needs.length ? needs.map(queueHTML).join("") : `<div class="clear">${I.check} You're all caught up.</div>`}</div></div>`, needs.length ? `${needs.length} thing${needs.length === 1 ? "" : "s"}` : "")}
   <div class="grid g2 g4" style="margin-top:12px">
     ${kpiHTML("Took part", num(n.active), { now: n.active, before: b.active, share: `${pct(n.active, M)} of ${num(M)} members`, series: S.series.active })}
     ${kpiHTML("Joined", num(n.signups), { now: n.signups, before: b.signups, share: `${num(p.seen)} opened the app`, series: S.series.signups })}
-    ${kpiHTML("Work posted", num(n.work), { now: n.work, before: b.work, share: `${num(n.feedback)} likes, comments and reactions`, series: S.series.work })}
+    ${kpiHTML("Work posted", num(n.work), { now: n.work, before: b.work, share: `${num(n.feedback)} likes, comments, and reactions`, series: S.series.work })}
     ${kpiHTML("Sales", money(n.gmv), { now: n.gmv, before: b.gmv, fmt: money, share: `${n.orders} order${n.orders === 1 ? "" : "s"} · ${money(S.fees.now)} in fees`, series: S.series.gmv })}
   </div>
   <div class="two" style="margin-top:12px">
@@ -36,12 +36,12 @@ VIEWS.home = () => {
       `<div class="body">${lineHTML(S.series[METRIC === "votes" ? "votes" : METRIC === "gmv" ? "gmv" : METRIC], S.prev[METRIC], { labels, fmt: METRIC === "gmv" ? money : num })}
        <div class="leg"><span><i></i>Last ${p.days} days</span><span><i class="pv"></i>The ${p.days} before</span><a data-go="analytics" style="margin-left:auto;text-decoration:underline;cursor:pointer">Analytics ${I.chev}</a></div></div>`)}
       ${card("Top work this period", `<div class="body">${work.length ? `<div class="tw">${work.map((w) => `<a href="/p/${w.id}" target="_blank"><div class="im">${w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : ""}</div>
-        <div class="tn"><b>@${esc(w.user.username)}</b> · ${w.likes}♥ ${w.comments}💬${w.shares ? " " + w.shares + "↗" : ""}</div></a>`).join("")}</div>` : `<div class="empty">No work posted in this period.</div>`}</div>`, "likes, comments, shares")}
+        <div class="tn"><b>@${esc(w.user.username)}</b> · ${w.likes}♥ ${w.comments}💬${w.shares ? " " + w.shares + "↗" : ""}</div></a>`).join("")}</div>` : `<div class="empty">No work posted in this period.</div>`}</div>`, "Likes, comments, and shares")}
     </div>
     <div>
-      ${card("The tournament", tourHTML(d.tournament).replace('class="panel tour"', 'class="body tour"'), "votes only count in the app")}
-      ${card("Labs this period", `<div class="body">${labsHTML(d.labs)}</div>`, "tap for the posts")}
-      ${card("How members take part", `<div class="body">${partHTML(d.takingPart)}</div>`, "members, all time")}
+      ${card("The tournament", tourHTML(d.tournament).replace('class="panel tour"', 'class="body tour"'), "Votes only count in LABS")}
+      ${card("Labs this period", `<div class="body">${labsHTML(d.labs)}</div>`, "Tap to view posts")}
+      ${card("How members take part", `<div class="body">${partHTML(d.takingPart)}</div>`, "Members, all time")}
     </div>
   </div>`;
 };
@@ -64,7 +64,7 @@ function tourHTML(T) {
     <div class="row sp wrapx" style="gap:10px"><div style="min-width:0"><b style="font-size:16px">${esc(T.title)}</b>${T.published ? "" : `<span class="tag">draft</span>`}
       <div class="dim" style="font-size:13px;margin-top:2px">${esc(stage)}${T.prize ? " · prize: " + esc(T.prize) : ""}</div></div>
       <div class="row" style="gap:6px">${T.published && pub ? `<a class="btn ghost sm" href="${pub}" target="_blank">${T.format === "poll" ? "Scoreboard" : "Event page"} ${I.out}</a>` : ""}
-        <button class="btn sm" data-ev-open="${T.id}">Run it ${I.chev}</button></div></div>
+        <button class="btn sm" data-ev-open="${T.id}">Manage ${I.chev}</button></div></div>
     <div class="stats">
       <div><b>${num(T.entries)}</b><span>entries</span></div><div><b>${num(T.voters)}</b><span>people voted</span></div>
       <div><b>${num(T.votesDay)}</b><span>votes in 24h · ${num(T.votes)} total</span></div>
@@ -91,7 +91,7 @@ function partHTML(tp) {
 function groupsHTML(g) {
   if (!g) return "";
   const yours = g.all - g.byMembers;
-  return `<p class="mono" style="margin:8px 0 0"><b>Group chats:</b> ${g.byMembers ? `${num(g.byMembers)} started by ${num(g.startedBy)} member${g.startedBy === 1 ? "" : "s"} · ${num(g.people)} people in them · ${num(g.activeWeek)} active this week` : "none started by members yet"}${yours ? ` · ${num(yours)} by admins` : ""}</p>`;
+  return `<p class="mono" style="margin:8px 0 0"><b>Group chats:</b> ${g.byMembers ? `${num(g.byMembers)} started by ${num(g.startedBy)} member${g.startedBy === 1 ? "" : "s"} · ${num(g.people)} people in them · ${num(g.activeWeek)} active this week` : "None started by members yet"}${yours ? ` · ${num(yours)} by admins` : ""}</p>`;
 }
 
 function labsHTML(labs) {

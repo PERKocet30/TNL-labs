@@ -14,11 +14,11 @@ function learnedHTML(L) {
   const steps = w.steps.map((s) => ({ label: WSTEP[s.step] || s.step, n: s.n }));
   const byType = w.byType.filter((t) => t.walks).map((t) => `${WTYPE[t.k]}: ${num(t.listed)} of ${num(t.walks)} listed`).join(" · ");
   return `<div class="two" style="margin-top:12px">
-    ${card("Who's listing", `<div class="body">${who.byType.length ? breakHTML(types) + `<p class="mono" style="margin:10px 0 6px">BY DEPARTMENT · live listings</p>` + breakHTML(depts) : `<div class="empty">No listings yet.</div>`}</div>`, "live listings, by who's selling")}
+    ${card("Who's listing", `<div class="body">${who.byType.length ? breakHTML(types) + `<p class="mono" style="margin:10px 0 6px">BY DEPARTMENT · LIVE LISTINGS</p>` + breakHTML(depts) : `<div class="empty">No listings yet.</div>`}</div>`, "Live listings by seller")}
     ${card("Listing completion", `<div class="body">${w.walks ? funnelHTML(steps) + `<p class="mono" style="margin-top:10px">${num(w.walks)} started · ${num(w.listed)} listed · ${num(w.skippedDetails)} skipped Details${byType ? "<br>" + esc(byType) : ""}</p>` : `<div class="empty">No listings started in the last ${L.days} days.</div>`}</div>`, `last ${L.days} days`)}
   </div>`;
 }
-const KIND = { express_stripe: ["Short signup", "Stripe assumes risk"], express: ["Short signup", "LABS carries the risk"], standard: ["Full signup", "their own Stripe"], "": ["—", "no payouts yet"] };
+const KIND = { express_stripe: ["Short signup", "Stripe assumes risk"], express: ["Short signup", "LABS assumes risk"], standard: ["Full signup", "Seller's own Stripe account"], "": ["—", "No payouts yet"] };
 VIEWS.sellers = () => {
   const S = D.sellers; if (!S) return askel();
   const ready = S.filter((s) => s.ready), stuck = S.filter((s) => s.started && !s.ready), none = S.filter((s) => !s.started);
@@ -33,13 +33,13 @@ VIEWS.sellers = () => {
   ${pageHead("Sellers", "Seller accounts and payout setup.")}
   <div class="grid g2 g4">
     ${kpiHTML("Can sell", num(ready.length), { share: `${pct(ready.length, S.length)} of ${S.length} who tried or listed` })}
-    ${kpiHTML("Setup incomplete", num(stuck.length), { share: "started payouts, never finished" })}
-    ${kpiHTML("Listing without payouts", num(none.length), { share: "buyers can't pay them yet" })}
+    ${kpiHTML("Setup incomplete", num(stuck.length), { share: "Started payout setup but didn't finish" })}
+    ${kpiHTML("Listing without payouts", num(none.length), { share: "Buyers can't pay them yet" })}
     ${kpiHTML("Short signup", num(ready.filter((s) => /^express/.test(s.kind)).length), { share: `${ready.filter((s) => s.kind === "standard").length} on the full signup` })}
   </div>
   ${learnedHTML(D.learned)}
-  ${card("Which kind of Stripe account", `<div class="body">${breakHTML(byKind)}<p class="mono" style="margin-top:10px">Stripe is asked to carry the risk first; if it won't, LABS does and pays the card fee; the full signup is what sellers had before Oct 19.</p></div>`)}
-  ${stuck.length ? card("Setup incomplete", `<div class="body toc">${table(stuck)}</div>`, "a nudge opens a chat with them in the app") : ""}
+  ${card("Stripe account type", `<div class="body">${breakHTML(byKind)}<p class="mono" style="margin-top:10px">LABS asks Stripe to assume the risk first. If Stripe declines, LABS assumes it and pays the card fee. Sellers who joined before October 19 used the full signup.</p></div>`)}
+  ${stuck.length ? card("Setup incomplete", `<div class="body toc">${table(stuck)}</div>`, "Nudge opens a chat with the seller in LABS") : ""}
   ${card("Can sell", `<div class="body toc">${table(ready)}</div>`)}
   ${none.length ? card("Listed, but no payouts", `<div class="body toc">${table(none)}</div>`) : ""}`;
 };

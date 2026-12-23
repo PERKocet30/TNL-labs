@@ -1,4 +1,4 @@
-/* LABS admin — Events v2.2, 2026-11-29 (v2.2: the weights read 1 to 10; v2.1: the weighted votes switch; v2.0: who voted for each piece, 8-events3-voters.js; v1.9: the showcase pictures, every piece in one; v1.8: entries go into a lab, named as the app names it; v1.7: a cover picture for shared links, or TNL's card; v1.6: the shared page header, events listed in a card; v1.5: the scoreboard picture buttons wait for voting instead of opening a dead page; v1.4: "Link to send people" up top —
+/* LABS admin — Events v2.2, 2026-11-29 (v2.2: the weights read 1 to 10; v2.1: the weighted votes switch; v2.0: who voted for each piece, 8-events3-voters.js; v1.9: the showcase pictures, every piece in one; v1.8: entries go into a lab, named as the app names it; v1.7: a cover picture for shared links, or TNL's card; v1.6: the shared page header, events listed in a card; v1.5: the scoreboard picture buttons wait for voting instead of opening a dead page; v1.4: "Event link" up top —
    tnllabs.com/tournament for the one on now, with Copy).
    Events v1.3, 2026-10-12 (the Tournament tab; v1.2: named for it;
    v1.3: the "entries are open" email to every member — its switch, a
@@ -141,12 +141,12 @@ function evDetailHTML(d) {
 /* The link to send people: the tournament page, where Enter / Vote opens the app. */
 function evLinkHTML(e) {
   const full = location.origin + (e.current ? "/tournament" : "/e/" + e.slug), show = full.replace(/^https?:\/\//, "");
-  return `<h2 class="sec">Link to send people <span class="mono">bio · DMs · stories</span></h2>
+  return `<h2 class="sec">Event link <span class="mono">bio · DMs · stories</span></h2>
   <div class="panel"><div class="row wrapx" style="gap:10px;align-items:center"><b style="font-size:16px;word-break:break-all">${esc(show)}</b>
     <button class="btn fill sm" data-evcopy="${esc(full)}">Copy link</button></div>
     <p class="dim" style="font-size:12px;margin-top:8px">${!e.published ? "This event is a draft. Publish it to make the link work."
-      : e.current ? `It always opens the tournament that's on now, so it can stay in your bio. This one's own page: ${esc(location.host)}/e/${esc(e.slug)}.`
-      : `Once this is the tournament that's on now, ${esc(location.host)}/tournament opens it too.`} People land on the tournament page; Enter and Vote take them into the app.</p></div>`;
+      : e.current ? `This link always opens the current tournament, so you can keep it in your bio. This event's own page: ${esc(location.host)}/e/${esc(e.slug)}.`
+      : `When this is the current tournament, ${esc(location.host)}/tournament opens it too.`} People land on the tournament page; Enter and Vote take them into the app.</p></div>`;
 }
 
 /* The "entries are open" email: what will happen, or how far it's got. */
@@ -156,10 +156,10 @@ function evMailHTML(m, e) {
   const days = Math.ceil(m.audience / m.perDay);
   const line = !m.on ? "Off. Members won't be emailed when entries open."
     : m.doneAt ? `Sent to ${n(m.sent)} member${m.sent === 1 ? "" : "s"} · ${when(m.doneAt)}${m.failed ? ` · ${n(m.failed)} didn't go through` : ""}.`
-    : m.startedAt ? `Sending: ${n(m.sent)} sent, ${n(m.left)} to go${m.left > m.perDay ? ` — up to ${m.perDay} a day, so it finishes in about ${Math.ceil(m.left / m.perDay)} days` : ""}.${m.failed ? ` ${n(m.failed)} didn't go through.` : ""}`
-    : e.phase.phase === "upcoming" ? `Goes to ${n(m.audience)} member${m.audience === 1 ? "" : "s"} when entries open (${when(opens)}).${days > 1 ? ` That's more than ${m.perDay} a day, so it goes out over ${days} days.` : ""}`
-    : e.phase.phase === "submit" ? (e.published ? "Starting within a minute." : "Goes out when you publish it, while entries are open.")
-    : "Entries have closed, so it won't go out.";
+    : m.startedAt ? `Sending: ${n(m.sent)} sent, ${n(m.left)} left${m.left > m.perDay ? `, up to ${m.perDay} a day. Finishes in about ${Math.ceil(m.left / m.perDay)} days` : ""}.${m.failed ? ` ${n(m.failed)} couldn't be sent.` : ""}`
+    : e.phase.phase === "upcoming" ? `Goes to ${n(m.audience)} member${m.audience === 1 ? "" : "s"} when entries open (${when(opens)}).${days > 1 ? ` Up to ${m.perDay} are sent each day, so this will take ${days} days.` : ""}`
+    : e.phase.phase === "submit" ? (e.published ? "Starting within a minute." : "Sent when you publish the event, while entries are open.")
+    : "Entries have closed, so this email won't be sent.";
   const warn = !m.on ? "" : !m.mailOn ? "Email isn't set up (RESEND_API_KEY in Railway → Variables), so nothing will go out."
     : m.testSender ? "MAIL_FROM is Resend's test sender, which only reaches your own inbox, so it won't go to members." : "";
   return `<h2 class="sec">Email <span class="mono">members with a confirmed email · each one can unsubscribe</span></h2>

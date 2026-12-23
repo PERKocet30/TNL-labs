@@ -122,7 +122,7 @@ VIEWS.people = () => `
   ${pageHead("Members", "View and manage member accounts.", `<button class="btn ghost sm" id="pcsv">${I.down} Export CSV</button>`)}
   ${globeHTML()}
   <div class="tb">
-    <div class="srch">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="pq" placeholder="Search name, username or email" value="${esc(PQ)}" autocomplete="off" aria-label="Search members"></div>
+    <div class="srch">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="pq" placeholder="Search by name, username, or email" value="${esc(PQ)}" autocomplete="off" aria-label="Search members"></div>
     <div class="seg" role="group" aria-label="View"><button class="${pview() === "table" ? "on" : ""}" data-pview="table">Table</button><button class="${pview() === "cards" ? "on" : ""}" data-pview="cards">Cards</button></div>
     ${pview() === "table" ? `<details class="menu"><summary class="btn ghost sm">Columns</summary><div class="menu-b">${PCOLS.slice(1).map(([k, l]) =>
       `<label><input type="checkbox" data-pcol="${k}" ${pcolsOn().some((c) => c[0] === k) ? "checked" : ""}> ${l}</label>`).join("")}<button class="btn ghost sm" id="pcolreset">Reset</button></div></details>
@@ -159,8 +159,8 @@ WIRES.people = () => {
   const bc = $("#bcsend"); if (bc) bc.onclick = async () => {
     const body = $("#bcbody").value.trim(), target = $("#bcto").value;
     if (!body) return toast("Enter a message first.");
-    const who = { all: "everyone", silent: "everyone who's never posted", quiet: "inactive members" }[target];
-    if (!(await confirmIt(`Message ${who}?`, `"${body.slice(0, 140)}"\n\nOne DM each, from you. This can't be undone.`, { ok: "Send" }))) return;
+    const who = { all: "everyone", silent: "everyone who hasn't posted", quiet: "inactive members" }[target];
+    if (!(await confirmIt(`Message ${who}?`, `"${body.slice(0, 140)}"\n\nEach person receives a separate message from you. This can't be undone.`, { ok: "Send" }))) return;
     const r = await act(() => req("/api/admin/broadcast", { method: "POST", body: { body, target } }), (d) => "Sent to " + d.sent);
     if (r) $("#bcbody").value = "";
   };

@@ -94,12 +94,12 @@ function recAccount(d) {
     + card("Payments", `<dl class="fds">${fld("Payouts", p.payouts ? "On" : p.stripeConnected ? "Started, not finished" : "Not set up")}
       ${fld("Commission", `${p.fee}% <span class="dim">· set by level L${p.level} ${esc(p.levelName)}</span>`)}${fld("Sales to date", money(s.gross))}</dl>`)
     + card("Access", `<dl class="fds">${fld("Admin access", p.isAdmin ? "Owner, full access" : p.isMod ? "Mod, limited access" : "None")}${fld("Account status", p.suspended ? `<span class="tag warn">Suspended</span>` : "Active")}</dl>
-      ${owner && !p.isAdmin ? `<div class="dz"><div><b>${p.isMod ? "Remove Mod" : "Make Mod"}</b><span>${p.isMod ? "They'll become a regular member. Their past actions aren't undone." : "A level below you: they see the dashboard and member records (emails included), handle reports, take down posts and listings, run events (you publish) and adjust rep, feature, confirm and suspend members. Never backups, settings, systems, the Instagram inbox, your notes, or deleting accounts. They can't change you or another Mod."}</span></div>
+      ${owner && !p.isAdmin ? `<div class="dz"><div><b>${p.isMod ? "Remove Mod" : "Make Mod"}</b><span>${p.isMod ? "They'll become a regular member. Their past actions aren't undone." : "Mods can view the dashboard and member records, including emails. They can handle reports, remove posts and listings, run events (you publish), and adjust rep, feature, confirm and suspend members. Never backups, settings, systems, the Instagram inbox, your notes, or deleting accounts. They can't change you or another Mod."}</span></div>
         <button class="btn ${p.isMod ? "ghost" : ""} sm" data-pa="mod">${p.isMod ? "Remove Mod" : "Make Mod"}</button></div>` : ""}
       ${!p.isAdmin && !p.suspended && (!p.isMod || owner) ? `<div class="dz"><div><b>Lab Lead</b><span>Leads can pin posts and remove posts and comments in their labs, except yours, a Mod's, or another Lead's. They don't have admin access. Tap a lab to assign or remove.${p.isMod ? " As a Mod they can already do this in every lab. This shows them as the lab's lead." : ""}</span></div></div>
         <div class="row wrapx" style="gap:6px;padding:0 16px 14px">${LEAD_LABS.map(([k, n]) => `<button class="btn ${(p.leads || []).includes(k) ? "" : "ghost"} sm" data-lead="${k}" aria-pressed="${(p.leads || []).includes(k)}">// ${n}</button>`).join("")}</div>` : ""}`)
-    + (!owner && staff ? "" : `<section class="rc danger"><header><h3>Sign-in and suspension</h3></header>
-      ${owner ? `<div class="dz"><div><b>Log out everywhere</b><span>Every device they're logged in on (${s.sessions}). They can log back in.</span></div><button class="btn ghost sm" data-pa="signout">Sign out</button></div>` : ""}
+    + (!owner && staff ? "" : `<section class="rc danger"><header><h3>Login and suspension</h3></header>
+      ${owner ? `<div class="dz"><div><b>Log out everywhere</b><span>Every device they're logged in on (${s.sessions}). They can log back in.</span></div><button class="btn ghost sm" data-pa="signout">Log out</button></div>` : ""}
       ${p.isAdmin ? "" : `<div class="dz"><div><b>${p.suspended ? "Restore account" : "Suspend account"}</b><span>${p.suspended ? "They can log in again." : "Logs them out and prevents them from logging in. Their posts stay visible."}</span></div>
         <button class="btn ${p.suspended ? "ghost" : "danger"} sm" data-pa="suspend">${p.suspended ? "Restore" : "Suspend"}</button></div>
       ${owner ? `<div class="dz"><div><b>Delete account</b><span>Permanently deletes the account and its posts. Not available for accounts with Market orders.</span></div>
@@ -111,7 +111,7 @@ function recActivity(d) {
       : `<div class="empty">Hasn't posted yet.</div>`, d.posts.length ? "latest " + d.posts.length : "")
     + card("Rep history", d.rep.length ? `<table class="tbl"><thead><tr><th>Event</th><th class="num">Points</th><th class="num">Date</th></tr></thead><tbody>${d.rep.map((r) =>
       `<tr><td>${esc(REPKIND[r.kind] || r.kind.replace(/_/g, " "))}</td><td class="num">${r.amount > 0 ? "+" : ""}${r.amount}</td><td class="num dim">${pday(r.at)}</td></tr>`).join("")}</tbody></table>`
-      : `<div class="empty">No rep yet.</div>`, "every point is logged");
+      : `<div class="empty">No rep yet.</div>`, "All rep changes are logged");
 }
 
 function recNotes(d) {
@@ -137,14 +137,14 @@ function wirePerson(el) {
     if (a === "note") return act(() => req("/api/admin/people/" + encodeURIComponent(u) + "/note", { method: "POST", body: { body: $("#pnote").value } }), "Note saved").then(refreshPerson);
     if (a === "mod") {
       const on = !p.isMod;
-      if (!(await confirmIt(on ? `Make @${u} a Mod?` : `Remove @${u}'s Mod?`, on ? "They'll be able to view the admin dashboard and member records, moderate, run events, and adjust members. They can't access backups, settings, systems, the Instagram inbox, or your notes, and can't delete accounts or change you or another Mod. Everything they change is in the admin log." : "They go back to a regular member straight away.", { ok: on ? "Make Mod" : "Remove Mod", danger: !on }))) return;
+      if (!(await confirmIt(on ? `Make @${u} a Mod?` : `Remove @${u}'s Mod?`, on ? "They'll be able to view the admin dashboard and member records, moderate, run events, and adjust members. They can't access backups, settings, systems, the Instagram inbox, or your notes, and can't delete accounts or change you or another Mod. Everything they change is in the admin log." : "They become a regular member immediately.", { ok: on ? "Make Mod" : "Remove Mod", danger: !on }))) return;
       return act(() => req(base + "/mod", { method: "POST", body: { on } }), on ? `@${u} is a Mod` : `@${u} is no longer a Mod`).then(refreshPerson);
     }
     if (a === "verify") return act(() => req(base + "/verify", { method: "POST" }), "Email confirmed").then(refreshPerson);
     if (a === "feature") { if (!(await confirmIt(`Feature @${u}?`, "This adds 40 rep and notifies them. It can't be undone.", { ok: "Feature" }))) return;
       return act(() => req(base + "/feature", { method: "POST" }), "Featured. 40 rep added.").then(refreshPerson); }
     if (a === "rep") {
-      const v = await promptIt(`Adjust @${u}'s rep`, { body: `Now ${p.rep}. Use + or − (up to 500). Written to the rep log with your name.`, placeholder: "+25 or -10", inputmode: "numeric" });
+      const v = await promptIt(`Adjust @${u}'s rep`, { body: `Now ${p.rep}. Use + or − (up to 500). The change is recorded in the rep log with your name.`, placeholder: "+25 or -10", inputmode: "numeric" });
       if (v == null || !v.trim()) return;
       const delta = Math.round(Number(v.replace(/[^\d+-]/g, "")));
       if (!delta) return toast("Enter a number, for example +25 or -10.");
@@ -152,10 +152,10 @@ function wirePerson(el) {
       if (reason == null) return;
       return act(() => req(base + "/rep", { method: "POST", body: { delta, reason } }), (r) => `@${u} now has ${r.rep} rep`).then(refreshPerson);
     }
-    if (a === "signout") { if (!(await confirmIt(`Sign @${u} out everywhere?`, "This logs them out on every device. They can log back in.", { ok: "Log out" }))) return;
+    if (a === "signout") { if (!(await confirmIt(`Log @${u} out everywhere?`, "This logs them out on every device. They can log back in.", { ok: "Log out" }))) return;
       return act(() => req("/api/admin/people/" + encodeURIComponent(u) + "/signout", { method: "POST" }), (r) => `Signed out of ${r.sessions} device${r.sessions === 1 ? "" : "s"}`).then(refreshPerson); }
     if (a === "delete") {   // 2026-10-19 (server/auth/delete-account.js)
-      const t = await promptIt(`Delete @${u} for good?`, { body: "This permanently deletes their posts, comments, messages, and follows. Type their username to confirm.", placeholder: u, ok: "Delete" });
+      const t = await promptIt(`Delete @${u}?`, { body: "This permanently deletes their posts, comments, messages, and follows. Type their username to confirm.", placeholder: u, ok: "Delete" });
       if (t == null) return;
       if (t.trim().replace(/^@/, "").toLowerCase() !== u.toLowerCase()) return toast("The username didn't match. Nothing was deleted.");
       return act(() => req(base, { method: "DELETE" }), `@${u} deleted`).then(async (r) => { if (!r) return; closePerson(); if (TAB === "people") { await LOADERS.people(); paint(); } });

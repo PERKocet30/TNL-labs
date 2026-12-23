@@ -68,7 +68,7 @@ try {
   const ana = V.find((m) => m.to[0] === "ana@x.test");
   t("addressed to them, with the time", ana.html.includes(`ANA, voting opens today at ${at(start)}.`));
   t("how many pieces are in, and the vote-a-day rule", /0 pieces are in\. Choose your favorites, one vote a day, resetting at midnight ET\./.test(ana.text));
-  t("votes only count in the app", ana.text.includes("Votes only count in the LABS app, not on Instagram."));
+  t("Votes only count in LABS", ana.text.includes("Votes only count in the LABS app, not on Instagram."));
   t("See the entries opens the tournament in the app", ana.html.includes('href="https://tnllabs.com/?e=art"') && ana.text.includes("See the entries"));
   const unsub = /https:\/\/tnllabs\.com\/mail\/off\?k=([a-f0-9]{36})/.exec(ana.html);
   t("an unsubscribe link and the one-click headers", !!unsub && ana.headers?.["List-Unsubscribe"] === `<${unsub[0]}>`);

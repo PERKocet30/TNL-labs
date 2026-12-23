@@ -1,4 +1,4 @@
-/* LABS admin v4.5 — 2026-11-15 (Weekly reminders: someone who hasn't posted gets just one, on day 2). v4.4 — 2026-11-09 (v4.4: Health → Storage is used of the volume's size, with how full; Weekly reminders say how many came back after one). v4.3 — 2026-11-04 (v4.3: the country vote wait is minutes spent in the app). v4.2 — 2026-10-29 (v4.2: Access → a longer wait to vote by country). v4.1 — 2026-10-23 (v4.1: Email → "Weekly reminders": the finish-your-page email, its numbers and a preview to yourself, server/mail/nudge). v4.0 — 2026-10-20 (v4: System is two sections — Settings here: switches, email, backups, the admin log; Health is its own page, 6-health.js, built from the same loader). v2.5 — 2026-10-19. v2.5: "Email them a new confirm link" under Email — everyone unconfirmed gets a fresh link (server/admin/verify-nudge). v2.4 — 2026-10-15. v2.4: the landing headline and tagline fields are gone — nothing in the app showed them.
+/* LABS admin v4.5 — 2026-11-15 (Weekly reminders: someone who hasn't posted gets just one, on day 2). v4.4 — 2026-11-09 (v4.4: Health → Storage is used of the volume's size, with how full; Weekly reminders say how many came back after one). v4.3 — 2026-11-04 (v4.3: the country vote wait is minutes spent in the app). v4.2 — 2026-10-29 (v4.2: Access → a longer wait to vote by country). v4.1 — 2026-10-23 (v4.1: Email → "Weekly reminders": the finish-your-page email, its numbers and a preview to yourself, server/mail/nudge). v4.0 — 2026-10-20 (v4: System is two sections — Settings here: switches, email, backups, the admin log; Health is its own page, 6-health.js, built from the same loader). v2.5 — 2026-10-19. v2.5: "Resend confirmation email" under Email — everyone unconfirmed gets a fresh link (server/admin/verify-nudge). v2.4 — 2026-10-15. v2.4: the landing headline and tagline fields are gone — nothing in the app showed them.
    v2.3 — 2026-10-14. v2.3: the unused archive-board field is gone.
    v2.2 — 2026-10-14. System, in tabs: Settings · Health · Backups & email · Admin log.
    v2.1 — 2026-10-09. System: switches, safety nets, and the log of who changed what.
@@ -30,31 +30,31 @@ VIEWS.settings = (only) => {
   const N = D.nudge;
   const E = D.errors, G = D.glitches;
   const GNAME = { rage_tap: "rage taps", layout_jump: "screen jumps", slow_screen: "slow screens", action_failed: "failed saves" };
-  const GWHY = { rage_tap: "tapped repeatedly without a response", layout_jump: "the screen moved while they read",
+  const GWHY = { rage_tap: "tapped repeatedly without a response", layout_jump: "the screen moved unexpectedly",
     slow_screen: "took over 3 seconds to load", action_failed: "the server couldn't save it" };
   const tabs = {
     settings: () => `<div class="split"><div><h2 class="sec">Access</h2>
-  <div class="panel">${tog("signupsOpen", "Signups open", "When off, LABS is invite only.")}${tog("guestAccess", "Guests can look around", "Allow browsing without an account.")}
+  <div class="panel">${tog("signupsOpen", "Signups open", "When off, LABS is invite only.")}${tog("guestAccess", "Guest browsing", "Allow browsing without an account.")}
     ${tog("autoVerify", "Skip email confirmation", "Use only if email isn't working. Anyone could sign up with an email address they don't own.")}
-    <label class="l" for="votewait">Minutes in the app before voting, by country joined from</label><input class="in" id="votewait" maxlength="200" value="${esc(g.voteWaitCountries || "")}" placeholder="e.g. IN:10">
-    <span class="dim" style="font-size:12px">Country code:minutes, comma-separated. New accounts from these countries wait this long before voting; everyone else waits 5. They only see “Finish setting up your account to vote.”</span></div>
+    <label class="l" for="votewait">Minutes before new accounts can vote, by country</label><input class="in" id="votewait" maxlength="200" value="${esc(g.voteWaitCountries || "")}" placeholder="e.g. IN:10">
+    <span class="dim" style="font-size:12px">Enter a country code and minutes, such as IN:10, separated by commas. New accounts elsewhere wait 5 minutes. Members don't see the country or the wait time.</span></div>
   <h2 class="sec">Log in with</h2>
   <div class="panel">${tog("signinGoogle", "Google", "Available after its keys are added in Railway.")}${tog("signinApple", "Apple", "Available after its keys are added in Railway.")}${tog("signinFacebook", "Facebook", "Available after its keys are added in Railway.")}</div>
   <h2 class="sec">Features</h2>
-  <div class="panel">${tog("marketOpen", "Market", "Buying and selling.")}${tog("studioOpen", "Studio", "The beat maker.")}${g.studioOpen === "1" ? `<div class="set"><div class="t"><span>Studio is on.</span></div><button class="btn ghost sm" data-studio>Studio stats ${I.chev}</button></div>` : ""}${tog("loopsOpen", "Loop market", "Producers selling sounds.")}
+  <div class="panel">${tog("marketOpen", "Market", "Allow buying and selling.")}${tog("studioOpen", "Studio", "Show the beat maker.")}${g.studioOpen === "1" ? `<div class="set"><div class="t"><span>Studio is on.</span></div><button class="btn ghost sm" data-studio>Studio stats ${I.chev}</button></div>` : ""}${tog("loopsOpen", "Loop market", "Allow producers to sell sounds.")}
     <div class="set"><div class="t"><b>Rep needed to sell</b><span>0 lets anyone list.</span></div><input class="in" id="minrep" aria-label="Rep needed to sell" type="number" min="0" max="1000" value="${esc(g.minRepToSell)}" style="width:90px"></div>
     ${tog("distroOn", "Offer distribution", "Offers music distribution to members who reach the level below. Each artist has a cost.")}
-    ${g.distroOn === "1" ? `<div class="set"><div class="t"><b>Level that earns it</b></div><select class="sel" id="distrolvl">${[[2, "Verified"], [3, "Collaborator"], [4, "Core"], [5, "Leadership"]]
+    ${g.distroOn === "1" ? `<div class="set"><div class="t"><b>Required level</b></div><select class="sel" id="distrolvl">${[[2, "Verified"], [3, "Collaborator"], [4, "Core"], [5, "Leadership"]]
       .map(([v, l]) => `<option value="${v}" ${String(g.distroLevel) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-      <label class="l" for="distroblurb">The terms, in one line</label><input class="in" id="distroblurb" maxlength="200" value="${esc(g.distroBlurb)}">` : ""}</div></div><div><h2 class="sec">Announcement</h2>
+      <label class="l" for="distroblurb">Terms, in one line</label><input class="in" id="distroblurb" maxlength="200" value="${esc(g.distroBlurb)}">` : ""}</div></div><div><h2 class="sec">Announcement</h2>
   <div class="panel">
     <label class="l" for="announce" style="margin-top:0">Banner text. Leave blank to hide.</label><input class="in" id="announce" maxlength="200" value="${esc(g.announcement)}" placeholder="e.g. Drop this Friday.">
     <button class="btn" id="savetext" style="margin-top:12px">Save</button></div></div></div>`,
     health: () => `<div class="grid g2 g4">
-    <div class="kpi"><div class="k">Database</div><div class="v">${mb(h.dbBytes)}</div><div class="d">${h.sessions} signed-in sessions</div></div>
+    <div class="kpi"><div class="k">Database</div><div class="v">${mb(h.dbBytes)}</div><div class="d">${h.sessions} active sessions</div></div>
     ${h.disk && h.disk.totalBytes ? `<div class="kpi"><div class="k">Storage</div><div class="v">${gb(h.disk.totalBytes - h.disk.freeBytes)}</div><div class="d">of ${gb(h.disk.totalBytes)} · ${Math.round(100 * (1 - h.disk.freeBytes / h.disk.totalBytes))}% full · ${num(h.uploadCount)} files · ${h.orphans} unused</div></div>`
       : `<div class="kpi"><div class="k">Uploads</div><div class="v">${mb(h.uploadBytes)}</div><div class="d">${num(h.uploadCount)} files · ${h.orphans} unused</div></div>`}
-    <div class="kpi"><div class="k">Errors, 24h</div><div class="v">${E ? E.last24h : "—"}</div><div class="d">${E && E.byKind.length ? E.byKind.map((k) => k.n + " " + k.kind).join(" · ") : "all quiet"}</div></div>
+    <div class="kpi"><div class="k">Errors, 24h</div><div class="v">${E ? E.last24h : "—"}</div><div class="d">${E && E.byKind.length ? E.byKind.map((k) => k.n + " " + k.kind).join(" · ") : "No issues"}</div></div>
     <div class="kpi"><div class="k">Glitches, 24h</div><div class="v">${G ? G.last24h : "—"}</div><div class="d">${G && G.byKind.some((k) => k.day) ? G.byKind.filter((k) => k.day).map((k) => k.day + " " + (GNAME[k.kind] || k.kind)).join(" · ") : "feels smooth"}</div></div>
     <div class="kpi"><div class="k">Server</div><div class="v">${h.memMB} MB</div><div class="d">up ${Math.floor(h.uptimeS / 3600)}h ${Math.floor((h.uptimeS % 3600) / 60)}m · Node ${esc(h.node)}</div></div>
   </div>
@@ -77,9 +77,9 @@ VIEWS.settings = (only) => {
     ${MAILRESULT ? `<div class="${MAILRESULT.ok ? "" : "warnbox"}" style="font-size:12.5px;margin-top:8px">${MAILRESULT.ok ? I.check + " Resend accepted it" : "Resend rejected it"} · to ${esc(MAILRESULT.to || "")} ${MAILRESULT.error ? "· " + esc(MAILRESULT.error) : ""}</div>` : ""}
     ${unver.length ? `<label class="l">${unver.length} waiting to confirm their email</label><div class="list">${unver.slice(0, 12).map((m) => `<div class="li"><span class="b"><b>@${esc(m.username)}</b><span>${esc(m.email)} · joined ${ago(m.joined)} ago</span></span>
       <button class="btn ghost sm" data-verify="${esc(m.username)}">Confirm</button></div>`).join("")}</div>
-    <button class="btn sm" id="nudgeall" style="margin-top:10px">Email them a new confirm link</button>
-    <div class="dim" style="font-size:12px;margin-top:6px">Sends to everyone who hasn't confirmed, at most once a day.</div>` : ""}
-    ${N ? `<div style="margin-top:14px">${tog("nudgeMail", "Weekly reminders", `A member with an incomplete profile (photo, color, bio, first post, or music for a producer) gets one email a week listing what's missing, until it's complete or ${N.max} have been sent.${N.neverPosted ? ` Someone who hasn't posted yet gets just ${N.neverPosted.max === 1 ? "one" : N.neverPosted.max}, on day ${N.neverPosted.fromDay}.` : ""} Each has an unsubscribe.`)}
+    <button class="btn sm" id="nudgeall" style="margin-top:10px">Resend confirmation email</button>
+    <div class="dim" style="font-size:12px;margin-top:6px">Emails everyone who hasn't confirmed, at most once a day.</div>` : ""}
+    ${N ? `<div style="margin-top:14px">${tog("nudgeMail", "Weekly reminders", `A member with an incomplete profile (photo, color, bio, first post, or music for a producer) gets one email a week listing what's missing, until it's complete or ${N.max} have been sent.${N.neverPosted ? ` Someone who hasn't posted yet gets just ${N.neverPosted.max === 1 ? "one" : N.neverPosted.max}, on day ${N.neverPosted.fromDay}.` : ""} Each email includes an unsubscribe link.`)}
     <div class="row sp" style="margin-top:6px"><span class="dim" style="font-size:12px">${N.ready ? `${N.due} due now · ${N.sentWeek} sent this week · ${N.sentTotal} ever · up to ${N.perDay} a day${N.reminded ? ` · ${N.cameBack} of ${N.reminded} came back after one` : ""}` : N.mailOn ? (N.on ? "Paused: email is on Resend's test sender." : "Off.") : "Off: email isn't set up."}${N.lastError ? ` · <span class="warn">last error: ${esc(N.lastError)}</span>` : ""}</span>
       <button class="btn ghost sm" id="nudgeme">Send me a preview</button></div></div>` : ""}</div></div></div>`,
     log: () => `<h2 class="sec">Admin log <span class="mono">All admin changes, newest first</span></h2>
@@ -88,9 +88,9 @@ VIEWS.settings = (only) => {
       <td class="dim" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l.detail)}">${l.detail && l.detail !== "{}" ? esc(l.detail) : ""}</td><td class="num dim">${ago(l.at)}</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">No changes yet</div>`}</div>`,
   };
-  if (only === "health") return `${pageHead("Health", "Server, storage, errors, and issues members experienced.", `<div class="row wrapx" style="gap:6px">${ok(h.onVolume, "Data on the volume", "Data NOT on a volume")}${ok(h.mail, "Email on", "Email off")}${ok(h.payments, "Payments on", "Payments off")}</div>`)}<div class="systab">${tabs.health()}</div>`;
+  if (only === "health") return `${pageHead("Health", "Server, storage, errors, and issues members experienced.", `<div class="row wrapx" style="gap:6px">${ok(h.onVolume, "Data on the volume", "Data not on a volume")}${ok(h.mail, "Email on", "Email off")}${ok(h.payments, "Payments on", "Payments off")}</div>`)}<div class="systab">${tabs.health()}</div>`;
   return `
-  ${pageHead("Settings", "Manage access, features, email, and backups.", `<div class="row wrapx" style="gap:6px">${ok(h.onVolume, "Data on the volume", "Data NOT on a volume")}${ok(h.mail, "Email on", "Email off")}
+  ${pageHead("Settings", "Manage access, features, email, and backups.", `<div class="row wrapx" style="gap:6px">${ok(h.onVolume, "Data on the volume", "Data not on a volume")}${ok(h.mail, "Email on", "Email off")}
     ${ok(h.payments, "Payments on", "Payments off")}${ok(h.publicUrl, "Public URL set", "Public URL unset")}</div>`)}
   ${subTabs(SYSTABS, SYSTAB === "health" ? "settings" : SYSTAB, "data-systab")}
   <div class="systab">${tabs[SYSTAB === "health" ? "settings" : SYSTAB]()}</div>`;
@@ -105,7 +105,7 @@ WIRES.settings = () => {
   const save = async (body, msg = "Saved") => { const d = await act(() => req("/api/admin/settings", { method: "PATCH", body }), msg); if (d) { D.settings.settings = d.settings; paint(); } };
   $$("[data-tog]").forEach((b) => b.onclick = async () => {
     const k = b.dataset.tog, on = D.settings.settings[k] === "1";
-    if (k === "autoVerify" && !on && !(await confirmIt("Skip email confirmation?", "Anyone could sign up with an email address they don't own. Only while email is broken.", { ok: "Turn on", danger: true }))) return;
+    if (k === "autoVerify" && !on && !(await confirmIt("Skip email confirmation?", "Anyone could sign up with an email address they don't own. Use this only while email isn't working.", { ok: "Turn on", danger: true }))) return;
     if (k === "signupsOpen" && on && !(await confirmIt("Close signups?", "No one can sign up until you turn this back on.", { ok: "Close signups", danger: true }))) return;
     save({ [k]: on ? "0" : "1" }, "Saved");
   });
@@ -121,7 +121,7 @@ WIRES.settings = () => {
     try { MAILRESULT = await req("/api/admin/test-email", { method: "POST", body: { to: $("#testto").value.trim() || undefined } }); }
     catch (e) { MAILRESULT = { ok: false, error: e.message }; } paint(); };
   const na = $("#nudgeall"); if (na) na.onclick = async () => {
-    if (!(await confirmIt("Email a new confirm link?", "Everyone who hasn't confirmed their email gets the sign-up email again, with a fresh link that lasts 24 hours.", { ok: "Send" }))) return;
+    if (!(await confirmIt("Resend confirmation email?", "Everyone who hasn't confirmed their email will receive a new link that lasts 24 hours.", { ok: "Send" }))) return;
     na.disabled = true;
     await act(() => req("/api/admin/members/remind-unverified", { method: "POST" }), (d) => d.sending ? `Sending to ${d.sending} ${d.sending === 1 ? "person" : "people"}` : "Everyone has already been emailed today.");
   };

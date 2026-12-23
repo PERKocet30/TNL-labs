@@ -38,3 +38,23 @@ function csvSave(name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("Downloaded");
 }
+/* a line chart reads wherever the finger is: the nearest day, a hair through it, its number (2026-12-23) */
+function lineScrub(p, tip) {
+  const sv = p.classList.contains("line") && p.querySelector(".lsv"), hits = sv ? $$(".hit", sv) : [], cx = sv && sv.querySelector(".lcx");
+  if (!cx || hits.length < 2) return;
+  sv.onpointermove = sv.onpointerdown = (e) => { const r = sv.getBoundingClientRect(), i = Math.max(0, Math.min(hits.length - 1, Math.round(((e.clientX - r.left) / r.width) * (hits.length - 1))));
+    const x = (i / (hits.length - 1)) * r.width, y = hits[i].cy.baseVal.value; cx.hidden = false; cx.style.left = x + "px"; cx.style.setProperty("--y", y + "px");
+    const pr = p.parentElement.getBoundingClientRect(); tip.textContent = hits[i].dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth / 2 + 4; tip.style.left = Math.max(w, Math.min(pr.width - w, r.left - pr.left + x)) + "px"; tip.style.top = Math.max(tip.offsetHeight, r.top - pr.top + y - 12) + "px"; };
+  sv.onpointerleave = sv.onpointercancel = () => { tip.hidden = true; cx.hidden = true; };
+}
+function wireTips(root = document) {
+  $$("[data-plot]", root).forEach((p) => {
+    const tip = p.parentElement.querySelector(".tip"); if (!tip) return;
+    const show = (b) => { const r = b.getBoundingClientRect(), pr = p.parentElement.getBoundingClientRect();
+      tip.textContent = b.dataset.tip; tip.hidden = false; tip.style.left = (r.left - pr.left + r.width / 2) + "px"; tip.style.top = (r.top - pr.top - 4) + "px"; };
+    $$(".b, .hit", p).forEach((b) => { b.onmouseenter = () => show(b); b.ontouchstart = () => show(b); });
+    p.onmouseleave = () => { tip.hidden = true; };
+    lineScrub(p, tip);   // 1-range.js
+  });
+}

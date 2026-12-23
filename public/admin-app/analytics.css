@@ -1,0 +1,45 @@
+/* LABS admin — Analytics v1.0 — 2026-12-23 (9-analytics4-view.js). One panel of numbers over one chart, one switch for
+   related tables, quiet empty states. Every colour is a palette variable. */
+.an-hero{overflow:hidden}
+.an-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+@media(min-width:900px){.an-k{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.an-k .kpi{border:0;border-radius:0;padding:14px 16px;background:var(--card);text-align:left;font:inherit;color:inherit;width:100%;position:relative;display:flex;flex-direction:column;align-items:flex-start}
+.an-k .kpi .d,.an-k .kpi .s{font-size:12px;color:var(--dim)}
+.an-k button.kpi{cursor:pointer}.an-k button.kpi .k::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:6px;vertical-align:middle;background:var(--line2)}
+.an-k button.kpi.on .k{color:var(--tx);font-weight:600}.an-k button.kpi.on .k::after{background:var(--accent-fill)}
+.an-k button.kpi.on::before{content:"";position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:2px;background:var(--tx)}
+@media(hover:hover){.an-k button.kpi:hover{background:var(--el)}}
+.an-k button.kpi:focus-visible{outline:2px solid var(--tx);outline-offset:-3px}
+.an-hero>.body{border-top:1px solid var(--line);padding:14px 16px 16px}
+.an-ch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}.an-ch h3{margin-right:auto}.an-ch .leg{margin:0}
+@media(max-width:759px){.an-ch .leg{order:3;flex:1 0 100%}}
+.an>*+*{margin-top:12px}
+.an-none{color:var(--dim);font-size:13px;padding:6px 0 4px;margin:0}
+.an-tabs .an-sw{display:flex;gap:4px;overflow-x:auto;padding:6px 12px 0;scrollbar-width:none}.an-sw::-webkit-scrollbar{display:none}
+.an-sw button{padding:6px 10px;border-radius:var(--rad-s);font-size:13px;font-weight:500;color:var(--dim);white-space:nowrap}.an-sw button.on{background:var(--el);color:var(--tx);font-weight:600}
+@media(max-width:1023px){.an-sw button{min-height:38px}}
+.an-note{font-size:12.5px;margin:0 0 10px}
+.an-t tbody tr:last-child td{border-bottom:0}.an-t td{height:40px;padding-top:4px;padding-bottom:4px}.an-t td:last-child,.an-t th:last-child{padding-right:0}
+@media(hover:hover){.an-t tbody tr:hover td{background:color-mix(in srgb,var(--el) 60%,transparent)}}
+.an-b{position:relative;display:flex;align-items:center;min-height:30px;padding:3px 10px;overflow:hidden;border-radius:6px;overflow-wrap:anywhere}.an-b>i{position:absolute;inset:0 auto 0 0;background:var(--el);border-radius:6px}.an-b>span{position:relative}
+@media(max-width:759px){.an-t .xs{display:none}.an-t :is(td,th){padding-right:0;padding-left:8px}.an-t :is(td,th):first-child{padding-left:0}#pathcard .sm-l{white-space:normal}}
+.an-more{margin-top:10px}
+.an-heat{display:inline-block;min-width:56px;padding:5px 8px;border-radius:6px;text-align:center;background:color-mix(in srgb,var(--accent-fill) var(--p),transparent)}
+.an-say{margin:14px 2px 4px;max-width:64ch}.an-say p{margin:0;font-size:17px;line-height:1.5}.an-say p+p{margin-top:4px;font-size:13px}
+.an-d{margin-top:18px;border-top:1px solid var(--line)}.an-d>summary{cursor:pointer;padding:14px 2px;font-size:13px;font-weight:600;color:var(--dim);list-style:none;display:flex;align-items:center;gap:6px}
+.an-d>summary::-webkit-details-marker{display:none}.an-d>summary svg{width:14px;height:14px;transition:transform var(--mv-fast,.14s)}.an-d[open]>summary svg{transform:rotate(90deg)}
+.an-d dl{margin:0 2px 8px;display:grid;gap:12px;font-size:13px;line-height:1.45}.an-d dt{font-weight:600}.an-d dd{margin:0;color:var(--dim)}
+@media(min-width:760px){.an-d dl>div{display:grid;grid-template-columns:160px 1fr;gap:16px}}
+.afil select.in{border-radius:999px;flex:0 1 auto;width:auto;max-width:none;padding-top:7px;padding-bottom:7px}@media(min-width:1024px){.afil select.in{font-size:13px}}
+@media(max-width:759px){.afil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.afil select.in{flex:0 0 auto}.afil .btn{flex:0 0 auto}}
+/* every chart in the admin: a soft area under the line, a hair where the finger is, round-topped bars */
+.line .ar{fill:color-mix(in srgb,var(--tx) 7%,transparent);stroke:none}.line .nw{stroke-width:2;stroke-linecap:round}
+.line .pv{stroke-width:1.5;stroke-dasharray:4 4}.leg i.pv{background:repeating-linear-gradient(90deg,var(--dim) 0 4px,transparent 4px 7px)}
+.line .lsv{touch-action:pan-y;-webkit-user-select:none;user-select:none}.line .hit,.line .hit:hover{fill:transparent}
+.line .lcx{position:absolute;top:0;bottom:0;width:1px;background:var(--line2);pointer-events:none}.line .lcx[hidden]{display:none}
+.line .lcx::after{content:"";position:absolute;left:-4px;top:var(--y);width:9px;height:9px;border-radius:50%;background:var(--tx);transform:translateY(-50%)}
+.tip{border-radius:8px;white-space:pre-line;line-height:1.4;padding:6px 10px}
+.plot .b i{border-radius:3px 3px 0 0;transition:opacity var(--mv-fast,.14s)}@media(hover:hover){.plot:hover .b i{opacity:.35}.plot .b:hover i{opacity:1}}.br .bt{height:8px;border-radius:4px}.br .bt i{border-radius:4px}.fs .fb,.fs .fb i,.loop .lb,.loop .lb i{border-radius:5px}
+/* the models (2-ring.js): roomy, and quiet round the edges */
+.rg-w canvas{outline:none;border-radius:var(--rad-m)}.rg-w canvas:focus-visible{outline:2px solid var(--tx);outline-offset:-2px}
+.an .two{grid-template-columns:minmax(0,1fr)}.an .two>*{min-width:0}@media(min-width:900px){.an .two{grid-template-columns:repeat(2,minmax(0,1fr))}}

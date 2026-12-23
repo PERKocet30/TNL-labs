@@ -136,7 +136,7 @@ try {
   const page = readFileSync(join(ROOT, "public/admin-app/7-systems3-meta.js"), "utf8"), html = readFileSync(join(ROOT, "public/admin.html"), "utf8");
   t("its own script, after Google", /7-systems2-google\.js.*\n.*7-systems3-meta\.js/.test(html));
   t("says plainly when the token isn't set", /META_ACCESS_TOKEN/.test(page));
-  t("an empty card gives Meta's reason — no more \"needs 100+ followers\" on an account with thousands", !page.replace(/\/\*[\s\S]*?\*\//g, "").includes("needs 100+ followers") && page.includes("Meta didn't give this: ") && page.includes("F.reachMiss") && page.includes("new in 28 days"));
+  t("an empty card gives Meta's reason — no more \"needs 100+ followers\" on an account with thousands", !page.replace(/\/\*[\s\S]*?\*\//g, "").includes("needs 100+ followers") && page.includes("Not available from Meta: ") && page.includes("F.reachMiss") && page.includes("new in 28 days"));
 } finally { srv.kill(); fake.close(); }
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

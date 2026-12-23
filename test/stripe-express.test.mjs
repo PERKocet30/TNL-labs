@@ -68,7 +68,7 @@ r = await pay.loginLink("acct_ex1", "express");
 t("'Your payouts' opens their Express page with a one-time link", r.url === "https://connect.stripe.com/express/login/x" && calls[0].path === "accounts/acct_ex1/login_links");
 calls = [];
 r = await pay.loginLink("acct_std1", "");
-t("…a Standard seller still signs in to their own Stripe", r.url === "https://dashboard.stripe.com" && calls.length === 0);
+t("…a Standard seller still signs in to Seller's own Stripe account", r.url === "https://dashboard.stripe.com" && calls.length === 0);
 
 console.log("\nTHE SELLER KEEPS THE SAME");
 const base = { orderId: 7, title: "Hoodie", amountCents: 5000, shippingCents: 800, successUrl: "https://x/d", cancelUrl: "https://x/n", sellerAccount: "acct_ex1", feePct: 4, collectShipping: true };

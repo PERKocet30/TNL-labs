@@ -97,10 +97,10 @@ const promptIt = (title, o = {}) => modal({ title, body: o.body || "", ok: o.ok 
 const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(typeof okMsg === "function" ? okMsg(r) : okMsg); return r; } catch (e) { toast(e.message); return null; } };
 
 /* ---- charts: one series each, ink bars, today in reagent, hover to read ---- */
-function barsHTML(values, { labels = [], fmt = num, h = 150 } = {}) {
+function barsHTML(values, { labels = [], fmt = num, h = 150, mark = values.length - 1 } = {}) {
   const max = Math.max(1, ...values);
   return `<div class="plot" style="height:${h}px" data-plot>${values.map((v, i) =>
-    `<span class="b ${i === values.length - 1 ? "last" : ""}" data-tip="${esc((labels[i] || "") + " · " + fmt(v))}"><i style="height:${Math.max(v ? 3 : 0, Math.round((v / max) * 100))}%"></i></span>`).join("")}</div>
+    `<span class="b ${i === mark ? "last" : ""}" data-tip="${esc((labels[i] || "") + " · " + fmt(v))}"><i style="height:${Math.max(v ? 3 : 0, Math.round((v / max) * 100))}%"></i></span>`).join("")}</div>
     <div class="axis"><span>${esc(labels[0] || "")}</span><span>${esc(labels[Math.floor(labels.length / 2)] || "")}</span><span>${esc(labels[labels.length - 1] || "")}</span></div>
     <div class="tip" hidden></div>`;
 }
@@ -113,22 +113,26 @@ const sparkHTML = (values) => { const max = Math.max(1, ...values); return `<div
    off the edge ("Oct 2" for Oct 28). Five evenly spaced dates, first and
    last kept inside the frame; the scale is a round number (0 · 50 · 100). */
 const niceMax = (v) => { const p = 10 ** Math.floor(Math.log10(Math.max(1, v))), m = v / p;
-  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * p; };
 const dayText = (l) => /^\d\d-\d\d$/.test(l) ? new Date(2000, +l.slice(0, 2) - 1, +l.slice(3)).toLocaleDateString([], { month: "short", day: "numeric" }) : String(l ?? "");
 function lineHTML(values, prev, { labels = [], fmt = num, h = 200 } = {}) {
+  if (!values.length) values = [0];
   const W = 600, P = { l: 0, r: 0, t: 10, b: 4 }, n = Math.max(2, values.length);
   const mx = niceMax(Math.max(1, ...values, ...(prev || [])));
   const px = (i) => P.l + i * ((W - P.l - P.r) / (n - 1)), py = (v) => h - P.b - (v / mx) * (h - P.t - P.b);
   const pc = (x, of) => (x / of * 100).toFixed(2) + "%";
-  const pl = (s) => s.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
-  const grid = [0, .5, 1].map((f) => `<line x1="0" x2="${W}" y1="${py(mx * f).toFixed(1)}" y2="${py(mx * f).toFixed(1)}" class="gl"/>`).join("");
-  const ys = [0, .5, 1].map((f) => `<span style="top:${pc(py(mx * f), h)}">${esc(fmt(mx * f))}</span>`).join("");
+  const fr = fmt === num && !Number.isInteger(mx / 2) ? [0, 1] : [0, .5, 1];   // counts are whole: never "0.5 visits"
+  /* a smooth line that never overshoots a day's number (monotone) */
+  const path = (v) => { const X = v.map((_, i) => px(i)), Y = v.map(py), d = Y.slice(1).map((y, i) => (y - Y[i]) / (X[i + 1] - X[i])), m = Y.map((_, i) => (!i ? d[0] || 0 : i === Y.length - 1 ? d[i - 1] || 0 : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+    return `M${X[0].toFixed(1)},${Y[0].toFixed(1)}` + Y.slice(1).map((y, i) => { const k = (X[i + 1] - X[i]) / 3; return `C${(X[i] + k).toFixed(1)},${(Y[i] + m[i] * k).toFixed(1)} ${(X[i + 1] - k).toFixed(1)},${(y - m[i + 1] * k).toFixed(1)} ${X[i + 1].toFixed(1)},${y.toFixed(1)}`; }).join(""); };
+  const grid = fr.map((f) => `<line x1="0" x2="${W}" y1="${py(mx * f).toFixed(1)}" y2="${py(mx * f).toFixed(1)}" class="gl"/>`).join("");
+  const ys = fr.map((f) => `<span style="top:${pc(py(mx * f), h)}">${esc(fmt(mx * f))}</span>`).join("");
   const k = Math.min(n, [5, 4, 3].find((c) => (n - 1) % (c - 1) === 0) || 5), at = [...new Set(Array.from({ length: k }, (_, j) => Math.round(j * (n - 1) / (k - 1))))];   // evenly spaced, never two side by side
   const xs = labels.length ? at.map((i, j) => `<span class="${j === 0 ? "a0" : j === at.length - 1 ? "a1" : ""}" style="left:${pc(px(i), W)}">${esc(dayText(labels[i]))}</span>`).join("") : "";
-  const dots = values.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="9" class="hit" data-tip="${esc(dayText(labels[i] || "") + " · " + fmt(v) + (prev && prev[i] != null ? " (before: " + fmt(prev[i]) + ")" : ""))}"/>`).join("");
+  const dots = values.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="9" class="hit" data-tip="${esc(dayText(labels[i] || "") + " · " + fmt(v) + (prev && prev[i] != null ? "\nPrevious: " + fmt(prev[i]) : ""))}"/>`).join("");
   return `<div class="line" data-plot><div class="lyx" style="height:${h}px">${ys}</div><div class="lpl"><div class="lsv"><svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" style="height:${h}px">${grid}
-    ${prev && prev.length ? `<polyline points="${pl(prev)}" class="pv"/>` : ""}<polyline points="${pl(values)}" class="nw"/>${dots}</svg>
-    <i class="ldot" style="left:${pc(px(n - 1), W)};top:${pc(py(values[n - 1] || 0), h)}"></i></div><div class="lxx">${xs}</div></div><div class="tip" hidden></div></div>`;
+    ${prev && prev.length ? `<path d="${path(prev)}" class="pv"/>` : ""}<path d="${path(values)}L${px(values.length - 1).toFixed(1)},${py(0).toFixed(1)}L0,${py(0).toFixed(1)}Z" class="ar"/><path d="${path(values)}" class="nw"/>${dots}</svg>
+    <i class="lcx" hidden></i><i class="ldot" style="left:${pc(px(n - 1), W)};top:${pc(py(values[n - 1] || 0), h)}"></i></div><div class="lxx">${xs}</div></div><div class="tip" hidden></div></div>`;
 }
 /* horizontal bars with a label and a number each — a breakdown (by lab, by role, by source) */
 const breakHTML = (rows, fmt = num) => { const mx = Math.max(1, ...rows.map((r) => r.n));
@@ -136,10 +140,14 @@ const breakHTML = (rows, fmt = num) => { const mx = Math.max(1, ...rows.map((r) 
 /* a funnel: each step as a share of the first */
 const funnelHTML = (steps) => `<div class="fun">${steps.map((s, i) => `<div class="fs"><span class="fl">${esc(s.label)}</span><span class="fb"><i style="width:${Math.max(2, Math.round((s.n / Math.max(1, steps[0].n)) * 100))}%"></i></span><span class="fn">${num(s.n)}<em>${i ? Math.round((s.n / Math.max(1, steps[0].n)) * 100) + "%" : ""}</em></span></div>`).join("")}</div>`;
 /* a headline number: label, value, change vs the period before, a second line that says the share or source, a sparkline */
-function kpiHTML(label, value, { now = null, before = null, fmt = num, share = "", series = null, line = null } = {}) {
+function kpiHTML(label, value, { now = null, before = null, fmt = num, share = "", series = null, line = null, pick = null } = {}) {
   let d = "";
   if (now != null && before != null) { const diff = now - before, up = diff > 0, flat = diff === 0;
-    d = `<i class="${flat ? "" : up ? "up" : "dn"}">${flat ? "same as" : (up ? "+" : "−") + fmt(Math.abs(diff)) + " vs"} the ${RANGE} days before</i>`; }
+    /* a percent once there's enough to divide by; under ten, the count itself */
+    const by = before >= 10 ? Math.round((Math.abs(diff) / before) * 100) + "%" : fmt(Math.abs(diff));
+    d = flat ? "No change" : `<i class="${up ? "up" : "dn"}">${up ? "↑" : "↓"} ${by}</i> from ${fmt(before)}`; }
+  if (pick) { const on = (APICK[pick[0]] || pick[2]) === pick[1];   // [the tab, this number's chart, the chart it opens on]
+    return `<button class="kpi ${on ? "on" : ""}" data-anpick="${pick[0]}" data-ank="${pick[1]}" aria-pressed="${on}"><span class="k">${esc(label)}</span><span class="v">${value}</span>${d ? `<span class="d">${d}</span>` : ""}${share ? `<span class="s">${share}</span>` : ""}</button>`; }
   return `<div class="kpi"><div class="k">${esc(label)}</div><div class="v">${value}</div>${d ? `<div class="d">${d}</div>` : ""}${share ? `<div class="s">${share}</div>` : ""}
     ${series ? sparkLine(series) : ""}${line || ""}</div>`;
 }
@@ -148,21 +156,12 @@ const sparkLine = (a) => { const w = 120, h = 26, mx = Math.max(1, ...a), n = Ma
 const pct = (a, b) => b ? Math.round((a / b) * 100) + "%" : "—";
 const sum = (a) => (a || []).reduce((s, v) => s + (v || 0), 0);
 /* the range picker (any dates) and a card's download: 1-range.js */
-function wireTips(root = document) {
-  $$("[data-plot]", root).forEach((p) => {
-    const tip = p.parentElement.querySelector(".tip"); if (!tip) return;
-    const show = (b) => { const r = b.getBoundingClientRect(), pr = p.parentElement.getBoundingClientRect();
-      tip.textContent = b.dataset.tip; tip.hidden = false; tip.style.left = (r.left - pr.left + r.width / 2) + "px"; tip.style.top = (r.top - pr.top - 4) + "px"; };
-    $$(".b, .hit", p).forEach((b) => { b.onmouseenter = () => show(b); b.ontouchstart = () => show(b); });
-    p.onmouseleave = () => { tip.hidden = true; };
-  });
-}
 function dayLabels(start, days) {
   return Array.from({ length: days }, (_, i) => new Date(start + i * 86400000 + 3600000).toLocaleDateString([], { month: "short", day: "numeric" }));
 }
 /* "+12 vs 28 before" — a change, stated plainly; no colour judgment */
 function deltaText(now, before, fmt = num) {
-  if (!before && !now) return "none either period";
+  if (!before && !now) return "No activity in either period";
   const diff = now - before;
   return `<b>${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${fmt(Math.abs(diff))}</b> vs ${fmt(before)} before`;
 }

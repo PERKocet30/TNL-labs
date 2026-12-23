@@ -159,7 +159,7 @@ try {
   const page = readFileSync(join(ROOT, "public/admin-app/7-systems7-assist.js"), "utf8"), html = readFileSync(join(ROOT, "public/admin.html"), "utf8"), code = page.replace(/\/\*[\s\S]*?\*\//g, "");
   t("its own script, after the Health page it sits on", /7-systems5-health\.js[\s\S]*7-systems7-assist\.js/.test(html));
   t("Chrome's built-in AI first — only when it's ready on this computer — then Gemini", code.includes('self.LanguageModel.availability() === "available"') && code.includes('self.Summarizer.availability() === "available"') && code.indexOf("asRunLocal(d)") < code.indexOf('req("/api/admin/assist/health", { method: "POST" })'));
-  t("it says where the summary is made, and what goes to Google", page.includes("nothing leaves it") && page.includes("the week's error list goes to Google") && page.includes("An iPhone needs the second"));
+  t("it says where the summary is made, and what goes to Google", page.includes("nothing leaves it") && page.includes("The week's error list is sent to Google.") && page.includes("On iPhone, use the second option."));
   t("the page never talks to Google itself, and holds no key", !/googleapis|generativelanguage|AIza|x-goog/.test(page));
   t("no new dependency: the server calls Google with fetch", !/google|genai/i.test(readFileSync(join(ROOT, "package.json"), "utf8")));
   t("…and a summary made here is sent to be remembered; the card says Echo remembers it", code.includes('req("/api/admin/assist/health/keep", { method: "POST", body: { summary: out } })') && page.includes("Echo remembers this"));

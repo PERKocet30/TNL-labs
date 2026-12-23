@@ -119,7 +119,7 @@ function inboxItems(now) {
   if (pending) items.push({ kind: "collabs", level: "mid", n: pending, text: `${pending} collab invite${pending === 1 ? "" : "s"} waiting 3+ days`, go: "people" });
   const fresh = db.prepare(`SELECT username, display_name, avatar_url FROM users u WHERE created_at > ? AND suspended = 0
     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.author_id = u.id) ORDER BY created_at DESC LIMIT 12`).all(now - 7 * ADAY);
-  if (fresh.length) items.push({ kind: "welcome", level: "mid", n: fresh.length, text: `${fresh.length} new member${fresh.length === 1 ? "" : "s"} haven't posted yet`,
+  if (fresh.length) items.push({ kind: "welcome", level: "mid", n: fresh.length, text: `${fresh.length} new member${fresh.length === 1 ? "" : "s"} ${fresh.length === 1 ? "hasn't" : "haven't"} posted yet`,
     people: fresh.map((u) => u.username), go: "people" });
   const unverified = aone(`SELECT COUNT(*) n FROM users WHERE email_verified = 0 AND created_at < ?`, now - ADAY);
   if (unverified) items.push({ kind: "unverified", level: "low", n: unverified, text: `${unverified} member${unverified === 1 ? "" : "s"} never confirmed their email`, go: "system" });

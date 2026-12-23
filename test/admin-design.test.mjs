@@ -40,5 +40,11 @@ t("the branding stays LABS's: its wordmark in the sidebar, Helvetica, no other t
 t("shell.css loads after ui.css, the shell after the core", html.indexOf("ui.css?v") < html.indexOf("shell.css?v") && html.indexOf("1-core.js?v") < html.indexOf("1-shell.js?v") && html.indexOf("1-shell.js?v") < html.indexOf("1-find.js?v"));
 t("glass: what floats is frosted, in Safari too, from the palette — and solid for someone who asks for less transparency", /-webkit-backdrop-filter:var\(--frost\);backdrop-filter:var\(--frost\)/.test(sh) && sh.includes('background:var(--glass2)') && !/--glass:|blur\(2/.test(sh));
 t("1-motion.js stays small", mjs.length < 24 * 1024);
+{ const rd = (n) => readFileSync(new URL("../public/admin-app/" + n, import.meta.url), "utf8"), an = ["9-analytics2-arrive.js", "9-analytics3-use.js", "9-studio.js"].map(rd).join("\n");
+  console.log("\nANALYTICS AND THE MODELS (2026-12-23)");
+  t("one engine draws every model: Systems, Needs you and the member's path", ["7-systems6-map.js", "2-network.js"].every((n) => rd(n).includes("ringMount(") && !rd(n).includes("getContext(")));
+  t("every Analytics table and chart is one of the shared pieces", !/<table|<svg|lineHTML\(|class="panel"/.test(an) && /anHero\(/.test(an) && /anTabs\(/.test(an) && /anTable\(/.test(an));
+  t("models and charts take their colours from the palette", !/#[0-9a-f]{6}\b|rgba?\(/i.test(rd("2-ring.js") + rd("analytics.css"))); }
+
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

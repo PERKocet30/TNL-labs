@@ -1,150 +1,35 @@
-/* LABS admin v2.2 — 2026-10-15 (wording: "the trust LABS runs on"). v2.1 — 2026-10-14 (shared page header; back goes to System, where the Studio switch is). Studio stats, carried over from admin v1
-   unchanged in substance: what producers do with the beat maker. Reached from
-   Content → Studio stats. */
+/* LABS admin v3.0 — 2026-12-23 (the same look as Analytics: one panel, one switch, plain tables; 9-analytics4-view.js).
+   v2.2 — 2026-10-15. Studio stats: what producers do with the beat maker. Reached from Analytics → Make → Studio stats. */
 LOADERS.studio = async () => { D.studio = await req("/api/admin/studio"); };
 VIEWS.studio = () => `${pageHead("Studio stats", "How producers use the beat maker.", `<button class="btn ghost sm" data-go="analytics">Back to Analytics</button>`)}
-  <div class="studio" style="margin-top:12px">${studioHTML()}</div>`;
-function studioHTML(){
-  const d=D.studio;
-  if(!d)return askel();
-  const f=d.funnel;
-  const maxF=Math.max(1,f.opened);
-  const names={kick:"KICK",snare:"SNARE",hat:"HAT",clap:"CLAP",perc:"PERC",bass:"808",synth:"SYNTH"};
-  return `
-  <div class="hero"><h1>Studio</h1><p>How producers use the beat maker.</p></div>
-
-  <div class="panel">
-    <h3>MOST REPLACED BUILT-IN SOUNDS</h3>
-    <p style="font-size:13px;line-height:1.7;color:var(--dim);margin-bottom:14px">
-      Someone replacing a built-in voice with their own sample is the most honest quality
-      signal there is: they heard it, didn't like it, and did something about it.
-      <b style="color:var(--tx)">The most replaced sounds are listed first.</b>
-    </p>
-    ${d.replaced.length?`<div class="bars">${(()=>{
-      const max=Math.max(...d.replaced.map(x=>x.n));
-      return d.replaced.map(x=>`<div class="bar">
-        <span class="lab">${esc(names[x.voice]||x.voice.toUpperCase())}</span>
-        <div class="track"><div class="fill" style="width:${(x.n/max)*100}%;background:var(--red)"></div></div>
-        <span class="n">${x.n}</span>
-      </div>`).join("");
-    })()}</div>
-    <p class="mono dim" style="margin-top:10px;line-height:1.6">Replaced by ${d.replaced.reduce((s,x)=>s+x.people,0)} producer(s). Red because it's a complaint.</p>`
-    :`<div class="empty">No built-in sounds replaced yet<br><br>Check the usage funnel for Studio activity.</div>`}
-  </div>
-
-  <div class="panel">
-    <h3>USAGE FUNNEL</h3>
-    <div class="bars">${[["Opened the studio",f.opened],["Pressed play",f.played],["Saved a draft",f.saved],["Published to #beats",f.published],["Exported a WAV",f.exported]]
-      .map(([l,n],i,arr)=>{
-        const prev=i?arr[i-1][1]:n; const drop=prev-n;
-        const bad=i>0&&prev>0&&drop/prev>=0.5;
-        return `<div style="margin-bottom:12px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-            <span style="font-size:13px;font-weight:700">${l}</span><span class="mono dim">${n}</span></div>
-          <div class="track"><div class="fill" style="width:${(n/maxF)*100}%;${bad?"background:var(--red)":""}"></div></div>
-          ${bad?`<div class="mono" style="color:var(--red);font-size:9px;margin-top:3px">↓ lost ${drop} here</div>`:""}
-        </div>`}).join("")}</div>
-    ${!f.opened?`<div class="rep" style="margin-top:12px"><div class="rt">No Studio activity yet</div>
-      <div class="rb">Members may not know the Studio exists. Consider asking a producer for feedback.</div></div>`:""}
-  </div>
-
-  <div class="cards">
-    <div class="card"><div class="k">BEATS PUBLISHED</div><div class="v">${d.published}</div>
-      <div class="s">${d.withSamples} used custom sounds · ${d.withSlides} used 808 slides</div></div>
-    <div class="card"><div class="k">SOUNDS UPLOADED</div><div class="v">${d.totalSamples}</div>
-      <div class="s">by ${d.uploaders} producer${d.uploaders===1?"":"s"}</div></div>
-    <div class="card"><div class="k">MEDIAN BPM</div><div class="v">${d.bpm.median||"—"}</div>
-      <div class="s">${d.bpm.min?d.bpm.min+"–"+d.bpm.max+" range":"nothing published yet"}${d.bpm.median&&d.bpm.median!==140?" · default is 140":""}</div></div>
-    <div class="card"><div class="k">MEDIAN LOUDNESS</div><div class="v">${d.medianLoudness!=null?Math.round(d.medianLoudness*100)+"%":"—"}</div>
-      <div class="s">default is 75%${d.medianLoudness!=null&&Math.abs(d.medianLoudness-0.75)>0.15?" — they disagree":""}</div></div>
-  </div>
-
-  <div class="panel">
-    <h3>UPLOADED SOUNDS COMPARED WITH BUILT-IN SOUNDS</h3>
-    <p style="font-size:13px;line-height:1.7;color:var(--dim);margin-bottom:14px">
-      Measured in the browser while each sample was being decoded to play. Numbers only —
-      never the audio. <b style="color:var(--tx)">Large differences suggest a built-in sound needs adjusting.</b>
-      This is the spec for the built-in sounds, written by the people using them.
-    </p>
-    ${d.shape&&d.shape.length?`<div class="scrollx"><table>
-      <thead><tr><th>SLOT</th><th>N</th><th>THEIRS</th><th>MINE</th><th>VERDICT</th></tr></thead>
-      <tbody>${d.shape.map(x=>{
-        const m=d.mine[x.slot]||d.mine[x.slot==="bass"?"bass":x.slot];
-        const fund=x.fund?Math.round(x.fund):null;
-        const rows=[];
-        if(m){
-          if(fund&&m.fund){
-            const off=Math.round((fund-m.fund)/m.fund*100);
-            if(Math.abs(off)>15)rows.push(`pitch ${off>0?"+":""}${off}%. Built-in:  ${m.fund}Hz, theirs at ${fund}Hz`);
-          }
-          if(x.decay&&m.decay){
-            const off=Math.round((x.decay-m.decay)/m.decay*100);
-            if(Math.abs(off)>25)rows.push(`decay ${off>0?"+":""}${off}% — mine ${m.decay}ms, theirs ${Math.round(x.decay)}ms`);
-          }
-          if(x.centroid&&m.centroid){
-            const off=Math.round((x.centroid-m.centroid)/m.centroid*100);
-            if(Math.abs(off)>40)rows.push(`${off>0?"brighter":"darker"} — mine ${m.centroid}Hz, theirs ${Math.round(x.centroid)}Hz`);
-          }
-        }
-        return `<tr>
-          <td><b>${esc(x.slot.toUpperCase())}</b></td>
-          <td class="mono dim">${x.n}</td>
-          <td class="mono dim" style="font-size:10px">
-            ${fund?fund+"Hz · ":""}${Math.round(x.decay)}ms<br>
-            <span style="opacity:.7">${Math.round(x.centroid)}Hz bright · ${x.peak.toFixed(1)}dB peak</span></td>
-          <td class="mono dim" style="font-size:10px">${m?esc(m.note):"—"}</td>
-          <td style="max-width:240px">${rows.length
-            ? rows.map(r=>`<div class="mono" style="color:var(--red);font-size:9px;line-height:1.5">→ ${esc(r)}</div>`).join("")
-            : `<span class="mono" style="color:var(--green);font-size:9px">close match</span>`}</td>
-        </tr>`;}).join("")}</tbody></table></div>
-      <p class="mono dim" style="margin-top:10px;line-height:1.6">
-        Red = a measurable gap between my synth and what producers actually use. Not taste — arithmetic.</p>`
-    :`<div class="empty">No sounds measured yet.<br><br>Results appear after a producer uploads a sound.</div>`}
-  </div>
-
-  <div class="panel">
-    <h3>UPLOADED FORMATS</h3>
-    ${d.formats.length?`<div class="scrollx"><table>
-      <thead><tr><th>FORMAT</th><th>UPLOADS</th><th>PEOPLE</th><th>AVG SIZE</th></tr></thead>
-      <tbody>${d.formats.map(x=>`<tr>
-        <td><b>${esc(x.fmt.toUpperCase())}</b></td><td>${x.n}</td><td>${x.people}</td>
-        <td class="mono dim">${(x.avg_bytes/1024).toFixed(0)} KB</td>
-      </tr>`).join("")}</tbody></table></div>
-      <p class="mono dim" style="margin-top:10px;line-height:1.6">Shows which file formats producers upload.</p>`
-    :`<div class="empty">No sounds uploaded yet.</div>`}
-  </div>
-
-  ${d.slots.length?`<div class="panel">
-    <h3>MOST UPLOADED SOUND TYPES</h3>
-    <div class="bars">${(()=>{const max=Math.max(...d.slots.map(x=>x.n));
-      return d.slots.map(x=>`<div class="bar"><span class="lab">${esc(x.slot.toUpperCase())}</span>
-        <div class="track"><div class="fill" style="width:${(x.n/max)*100}%"></div></div>
-        <span class="n">${x.n}</span></div>`).join("")})()}</div>
-  </div>`:""}
-
-  ${d.voiceUse.length?`<div class="panel">
-    <h3>TRACK USAGE</h3>
-    <div class="bars">${(()=>{const max=Math.max(...d.voiceUse.map(x=>x.n));
-      return d.voiceUse.map(x=>`<div class="bar"><span class="lab">${esc((names[x.id]||x.id).toUpperCase())}</span>
-        <div class="track"><div class="fill" style="width:${(x.n/max)*100}%"></div></div>
-        <span class="n">${x.n}</span></div>`).join("")})()}</div>
-    <p class="mono dim" style="margin-top:10px;line-height:1.6">Consider removing tracks that are rarely used.</p>
-  </div>`:""}
-
-  <div class="panel">
-    <h3>DATA AND PRIVACY</h3>
-    <p style="font-size:13px;line-height:1.7;color:var(--dim)">
-      <b style="color:var(--green)">We measure:</b> the shape of an uploaded sound — pitch, length,
-      brightness, level. Computed in the browser while it's already decoded to play. Only the
-      numbers come back. Aggregated by slot, never per person.<br><br>
-      <b style="color:var(--red)">We don't:</b> store or analyse the audio server-side. Build a
-      profile of anyone's sound. Share it. Use it to recreate their kit.<br><br>
-      <b style="color:var(--tx)">And the studio says so</b>, in the upload panel, in plain words.
-      A quiet version of this would be mining — and if that ever got out you wouldn't lose a
-      feature, you'd lose the trust LABS runs on. Disclosure is what makes it fair,
-      not the code.
-    </p>
-  </div>`;
+  <div class="an" style="margin-top:12px">${studioHTML()}</div>`;
+WIRES.studio = () => anWire();
+const ST_NAMES = { kick: "Kick", snare: "Snare", hat: "Hat", clap: "Clap", perc: "Perc", bass: "808", synth: "Synth" };
+const stName = (v) => esc(ST_NAMES[v] || String(v).replace(/^./, (c) => c.toUpperCase()));
+/* how an uploaded sound differs from the built-in one, in words */
+function stDiffs(x, m) {
+  if (!m) return [];
+  const off = (a, b) => Math.round(((a - b) / b) * 100), out = [], fund = x.fund ? Math.round(x.fund) : 0;
+  if (fund && m.fund && Math.abs(off(fund, m.fund)) > 15) out.push(`${fund > m.fund ? "Higher" : "Lower"} pitch: ${fund} Hz, built-in ${m.fund} Hz`);
+  if (x.decay && m.decay && Math.abs(off(x.decay, m.decay)) > 25) out.push(`${x.decay > m.decay ? "Longer" : "Shorter"}: ${Math.round(x.decay)} ms, built-in ${m.decay} ms`);
+  if (x.centroid && m.centroid && Math.abs(off(x.centroid, m.centroid)) > 40) out.push(`${x.centroid > m.centroid ? "Brighter" : "Darker"}: ${Math.round(x.centroid)} Hz, built-in ${m.centroid} Hz`);
+  return out;
 }
-
-/* ---------- settings ---------- */
+function studioHTML() {
+  const d = D.studio; if (!d) return askel();
+  const f = d.funnel, steps = [["Opened the Studio", f.opened], ["Pressed play", f.played], ["Saved a draft", f.saved], ["Published to #beats", f.published], ["Exported a WAV", f.exported]];
+  const counts = (id, col, rows, empty) => anTable(id, [col, "Times"], rows.map((x) => [x.name, num(x.n)]), { empty, bar: rows.map((x) => x.n) });
+  return `<section class="rc an-hero"><div class="an-k">
+    ${kpiHTML("Beats published", num(d.published), { share: `${num(d.withSamples)} used custom sounds · ${num(d.withSlides)} used 808 slides` })}
+    ${kpiHTML("Sounds uploaded", num(d.totalSamples), { share: `By ${num(d.uploaders)} producer${d.uploaders === 1 ? "" : "s"}` })}
+    ${kpiHTML("Median BPM", d.bpm.median ? num(d.bpm.median) : "–", { share: d.bpm.min ? `${d.bpm.min}–${d.bpm.max} · Default is 140` : "No beats published yet" })}
+    ${kpiHTML("Median loudness", d.medianLoudness != null ? Math.round(d.medianLoudness * 100) + "%" : "–", { share: "Default is 75%" })}</div></section>
+  <div class="two">${card("From opening to a beat", `<div class="body">${f.opened ? funnelHTML(steps.map(([label, n]) => ({ label, n, pct: Math.round((n / f.opened) * 100) }))) : anEmpty("No Studio activity yet.")}</div>`)}
+    ${anTabs("studio", "Sounds", [
+      ["replaced", "Most replaced", counts("st-rep", "Built-in sound", d.replaced.map((x) => ({ name: stName(x.voice), n: x.n })), "No built-in sounds replaced yet."), "", "Built-in sounds that producers swap for their own. The most replaced may need work."],
+      ["slots", "Most uploaded", counts("st-slots", "Type", d.slots.map((x) => ({ name: stName(x.slot), n: x.n })), "No sounds uploaded yet.")],
+      ["tracks", "Tracks used", counts("st-tracks", "Track", d.voiceUse.map((x) => ({ name: stName(x.id), n: x.n })), "No beats published yet.")],
+      ["formats", "File formats", anTable("st-fmt", ["Format", "Uploads", "Producers", "Average size"], d.formats.map((x) => [esc(x.fmt.toUpperCase()), num(x.n), num(x.people), (x.avg_bytes / 1024).toFixed(0) + " KB"]), { empty: "No sounds uploaded yet.", bar: d.formats.map((x) => x.n), hide: [2] })]])}</div>
+  ${card("Uploaded sounds compared with built-in", `<div class="body">${anTable("st-shape", ["Sound", "Uploads", "Difference"], (d.shape || []).map((x) => { const m = d.mine[x.slot], w = stDiffs(x, m); return [stName(x.slot), num(x.n), w.length ? w.map(esc).join("<br>") : `<span class="dim">${m ? "Close match" : "No built-in sound to compare"}</span>`]; }), { empty: "No sounds measured yet." })}
+    <p class="dim an-note" style="margin:12px 0 0">Pitch, length, brightness, and level are measured in the producer's browser. The audio itself is never analyzed on the server, and results are grouped by sound type, never by person. Producers see this in the upload panel.</p></div>`)}`;
+}

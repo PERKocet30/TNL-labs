@@ -22,9 +22,9 @@ VIEWS.listings = () => {
     ${kpiHTML("Live now", num(m.active), { share: `${m.sellers} seller${m.sellers === 1 ? "" : "s"}` })}
     ${kpiHTML("Sold", num(m.sold), { share: "listings that sold out" })}
     ${kpiHTML("No views", num(L.filter(stale).length), { share: "live 2+ weeks, under 5 views" })}
-    ${kpiHTML("Saved", num(sum(L.map((l) => l.saves))), { share: "across every listing" })}
+    ${kpiHTML("Saved", num(sum(L.map((l) => l.saves))), { share: "Across all listings" })}
   </div>
-  ${card("Listings", `<div class="tb" style="margin:10px 14px 0"><div class="srch">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="lq" placeholder="Search title or seller" value="${esc(LQ)}"></div></div>
+  ${card("Listings", `<div class="tb" style="margin:10px 14px 0"><div class="srch">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="lq" placeholder="Search by title or seller" value="${esc(LQ)}"></div></div>
     ${subTabs([["active", `Live <em>${count("active")}</em>`], ["sold", `Sold <em>${count("sold")}</em>`], ["all", `All <em>${count("all")}</em>`]], LSTAT, "data-ls")}
     <div class="body toc">${!rows.length ? `<div class="empty">No results</div>` : `<div class="scroll"><table class="tbl"><thead><tr><th>Listing</th><th>Seller</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Views</th><th class="num">Saves</th><th class="num">Sold</th><th>Status</th><th class="num">Listed</th><th></th></tr></thead>
       <tbody>${rows.map(row).join("")}</tbody></table></div><div class="cards2">${rows.map(cardRow).join("")}</div>`}</div>`)}

@@ -6,7 +6,7 @@ let NOTEOPEN = 0, NOTENEW = false, NOTEALL = false;
 const noteName = (a) => (D.ainotes?.apps?.[a]) || "An app";
 const noteAgo = (t) => (Date.now() - t < 60000 ? "just now" : ago(t) + " ago");
 const noteLoad = async () => { D.ainotes = await req("/api/admin/ai-notes" + (NOTEALL ? "?all=1" : "")).catch(() => null); };
-const noteTo = (cur) => `<select class="sel" id="nt-to" aria-label="Who it's for">${Object.entries(D.ainotes.apps).filter(([k]) => k !== "jorge").map(([k, n]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+const noteTo = (cur) => `<select class="sel" id="nt-to" aria-label="Recipient">${Object.entries(D.ainotes.apps).filter(([k]) => k !== "jorge").map(([k, n]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${n}</option>`).join("")}</select>`;
 function notesView() {
   const N = D.ainotes; if (!N) return "";
   const one = (n) => `<div class="nt-one"><b>${esc(noteName(n.from))}</b><span class="dim"> to ${esc(noteName(n.to))} · ${noteAgo(n.at)}</span><p>${esc(n.body)}</p>${n.entries.length ? `<div class="dim nt-ref">About ${n.entries.map((e) => `“${esc(e.title)}”`).join(", ")}</div>` : ""}${kfChips(n.files)}</div>`;

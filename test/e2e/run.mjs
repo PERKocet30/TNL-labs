@@ -2681,7 +2681,7 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.evaluate(() => location.hash === "#home" || TAB === "home"), "an old #today link didn't land on Home");
     ok(await p.locator(".rc h3", { hasText: "Needs you" }).count() === 1, "no work queue");
     ok(await p.locator(".kpi .s").count() >= 4, "the numbers don't say their share");
-    ok(await p.locator(".line svg polyline.nw").count() === 1 && await p.locator(".line svg polyline.pv").count() === 1, "no line chart with last period behind");
+    ok(await p.locator(".line svg path.nw").count() === 1 && await p.locator(".line svg path.pv").count() === 1, "no line chart with last period behind");
     ok(await p.locator(".rc h3", { hasText: "How members take part" }).count() === 1, "no taking-part panel");
     // 2026-10-20: on a computer, a grouped side menu with every section and no bottom bar (twelve since Systems and Instagram, 2026-10-26)
     // 2026-11-04: nine sections in five groups — Orders · Listings · Sellers are Market's tabs, Systems is Health's
@@ -2761,14 +2761,25 @@ console.log("\nMEMBER · COMPUTER");
         data: { visit: { id: "e2e".split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(23, "0") + n, ref: "", land, wide: 0 }, events: screens.map((sc, i) => ({ kind: "view", screen: sc, prev: screens[i - 1] || "", ms: 1500 })) } });
     await settledGoto(p, B + "/admin#analytics");
     await fast(p, 6000, () => p.locator("[data-atab=arrive]").waitFor(), "Analytics");
-    ok(await p.locator("[data-atab]").count() === 7 && (await p.locator("[data-atab]").allInnerTexts()).join(" ") === "Now Arrive Join Use Make Stay Trade", "the tabs aren't the member's path");
+    ok(await p.locator("[data-atab]").count() === 8 && (await p.locator("[data-atab]").allInnerTexts()).join(" ") === "Overview Now Arrive Join Use Make Stay Trade", "the tabs aren't the member's path");
     await p.locator("[data-atab=arrive]").click();
-    await fast(p, 6000, () => p.locator(".rc h3", { hasText: "Where from" }).waitFor(), "Arrive");
+    await fast(p, 6000, () => p.locator(".rc h3", { hasText: "Where visits come from" }).waitFor(), "Arrive");
     const v = await p.evaluate(() => D.visits && { visits: D.visits.now.visits, visitors: D.visits.now.visitors, sources: D.visits.bySource.map((s) => s.name), screens: D.visits.now.screens });
     ok(v && v.visits === 2 && v.visitors === 2 && v.sources.includes("Direct") && v.sources.includes("Instagram") && v.screens > 1, "the two visits weren't counted, or this automated browser's were: " + JSON.stringify(v));
+    /* one card, a switch (2026-12-23): each table opens in place, with its own download */
+    const before = await p.evaluate(() => scrollY), saves = [];
+    for (const k of ["source", "entry", "device", "country", "campaign"]) { await p.locator(`[data-anpick=traffic][data-ank=${k}]`).click();
+      saves.push((await p.locator(".an-tabs [data-csv]").count() === 1) === (await p.locator(".an-tabs tbody tr").count() > 0) &&   /* nothing to list, nothing to download */ await p.locator(`[data-ank=${k}][aria-selected=true]`).count() === 1); }
+    ok(saves.every(Boolean), "a table behind the switch didn't open with its download: " + saves.join(" "));
+    ok(Math.abs(await p.evaluate(() => scrollY) - before) < 200, "switching a table threw the page somewhere else");
     ok(await p.locator(".rc", { hasText: "Campaigns" }).locator("tbody td", { hasText: "e2e-open" }).count() === 1, "the tag on the link isn't a campaign");
     ok(await p.locator(".kpi .k", { hasText: /^Visits$/ }).count() === 1 && await p.locator(".kpi .k", { hasText: "Left right away" }).count() === 1, "Arrive doesn't lead with Visits and Left right away");
-    ok(await p.locator("[data-csv]").count() >= 5 && await p.locator("[data-af]").count() === 3, "Arrive has no downloads or filters");
+    ok(await p.locator("[data-csv]").count() >= 2 && await p.locator("[data-af]").count() === 3, "Arrive has no downloads or filters");
+    /* tap a number and the chart is that number; a pointer over the chart reads the day */
+    await p.locator("[data-ank=visitors]").click();
+    ok(/Visitors by day/.test(await p.locator(".an-ch h3").innerText()) && await p.locator("[data-ank=visitors][aria-pressed=true]").count() === 1, "tapping Visitors didn't put it on the chart");
+    await p.locator(".an-hero .lsv").hover(); ok(await p.locator(".an-hero .tip").isVisible() && await p.locator(".an-hero .lcx").isVisible(), "the chart doesn't read under the pointer");
+    ok(!/0\.5|2\.5/.test(await p.locator(".an-hero .lyx").innerText()), "the scale counts half a visitor");
     /* any dates: yesterday alone holds none of today's visits; back to 7 days and they return */
     await p.locator("[data-range-pick]").click(); await p.locator("#rfrom").waitFor();
     const yday = await p.evaluate(() => rDay(new Date(Date.now() - 86400000)));
@@ -2780,7 +2791,7 @@ console.log("\nMEMBER · COMPUTER");
     await p.locator("[data-atab=use]").click();
     await fast(p, 6000, () => p.locator(".rc h3", { hasText: /^Screens$/ }).waitFor(), "Use");
     ok(await p.locator(".rc", { hasText: "Screens" }).first().locator("tbody tr").count() >= 3 && await p.locator(".rc tbody td", { hasText: "The Showroom" }).count() >= 1, "Use doesn't list the screens in plain words");
-    ok(await p.locator(".rc h3", { hasText: "Started and not finished" }).count() === 1 && await p.locator(".rc h3", { hasText: "Where they go next" }).count() === 1, "Use is missing what people start and where they go next");
+    ok(await p.locator("[data-ank=flows]", { hasText: "Started but not finished" }).count() === 1 && await p.locator("[data-ank=next]", { hasText: "Where they go next" }).count() === 1, "Use is missing what people start and where they go next");
     await p.locator("[data-atab=now]").click();
     await fast(p, 6000, () => p.locator(".kpi .k", { hasText: "Here now" }).waitFor(), "Now");
     ok(await p.evaluate(() => D.now && D.now.here >= 2 && D.now.today.visits === 2 && D.now.minutes.length === 30), "Now doesn't count the two who just arrived");
@@ -2799,8 +2810,14 @@ console.log("\nMEMBER · COMPUTER");
     }
     await settledGoto(p, B + "/admin#analytics"); await fast(p, 6000, () => p.locator("[data-atab=trade]").waitFor(), "Analytics");
     await p.locator("[data-atab=trade]").click();
-    await fast(p, 6000, () => p.locator(".line").nth(1).waitFor(), "Trade's charts");
-    ok(await p.locator(".line").count() >= 2, "Trade has no charts");
+    await fast(p, 6000, () => p.locator(".an-hero [data-ank=orders]").waitFor(), "Trade's numbers");
+    ok(/Sales by day/.test(await p.locator(".an-ch h3").innerText()), "Trade doesn't open on Sales"); await p.locator("[data-ank=orders]").click();
+    ok(/Orders by day/.test(await p.locator(".an-ch h3").innerText()), "tapping Orders didn't put it on the chart");
+    /* 2026-12-23: no card runs past the edge of the phone (the page hides it, so measure the cards) */
+    const vp = p.viewportSize(); await p.setViewportSize({ width: 390, height: 844 });
+    for (const [tab, how] of [["Make", () => { ATAB = "make"; load(); }], ["Studio stats", () => go("studio")]]) { await p.evaluate(how); await fast(p, 6000, () => p.locator(".an .two .rc").first().waitFor(), tab); await p.waitForTimeout(300);
+      ok(await p.evaluate(() => [...document.querySelectorAll(".an .rc")].every((c) => c.getBoundingClientRect().right <= innerWidth + 1)), tab + ": a card runs off the side"); }
+    await p.setViewportSize(vp);
     await settledGoto(p, B + "/admin#orders"); await fast(p, 6000, () => p.locator("[data-os=paid]").waitFor(), "Orders");
     ok(await p.locator(".toc table").first().isVisible() && !(await p.locator(".toc .cards2").first().isVisible()), "Orders on a computer isn't a table");
     await p.screenshot({ path: join(SHOTS, "admin-orders.png"), fullPage: false });
@@ -3057,14 +3074,17 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.waitForTimeout(400);
     ok(await p.evaluate(() => { const c = document.querySelector("#smcv"), x = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 16) if (x[i]) n++; return n > 500; }), "the systems map's canvas is blank");
     ok(await p.locator(".sm-list [data-smn]").count() === 12, "the map's list doesn't name all twelve");
-    ok(/Stripe/.test(await p.locator("#smpick").innerText()) && /needs attention/.test(await p.locator("#smpick").innerText()), "the service that needs attention wasn't picked first");
+    ok(/Stripe/.test(await p.locator("#smpick").innerText()) && /Needs attention/.test(await p.locator("#smpick").innerText()), "the service that needs attention wasn't picked first");
     ok(await p.locator(".sm-list [data-smn]").first().getAttribute("data-smn") === "stripe", "what needs attention isn't at the top of the list");
+    /* one engine draws it (2026-12-23): every service is a node you can tap, and the background lets go */
+    ok(await p.evaluate(() => RINGS.smcv.hit.length === 11 && new Set(RINGS.smcv.links.map((l) => l.a)).size === 11), "a service is missing from the map, or isn't joined to anything");
+    ok(await p.evaluate(() => { const b = document.querySelector("#smcv"); b.focus(); b.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })); return !!RINGS.smcv.hover && RINGS.smcv.hover !== "stripe"; }), "the arrow keys don't step through the map");
     await p.locator('[data-smn="claude"]').tap(); await p.waitForTimeout(800);
     ok(/Claude/.test(await p.locator("#smpick").innerText()), "tapping Claude didn't show Claude");
     await p.locator("[data-smgo]").tap();
     await fast(p, 6000, () => p.waitForFunction(() => TAB === "echohome"), "Open Echo from the map");
     await p.waitForTimeout(200);
-    ok(await p.evaluate(() => SM.raf === 0), "the map kept drawing after leaving Systems");
+    ok(await p.evaluate(() => !RINGS.smcv.raf), "the map kept drawing after leaving Systems");
     await p.unroute("**/api/admin/systems/map");
   });
   /* 2026-11-04: "I don't see the interactive admin dashboard network. Make the whole admin dashboard interactive." — the Network, in the phone's bar */
@@ -3084,7 +3104,7 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.locator("#todocv").scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
     const drawn = (sel) => p.evaluate((s) => { const c = document.querySelector(s), x = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 16) if (x[i]) n++; return n > 500; }, sel);
     ok(await drawn("#todocv"), "Needs you's model is blank");
-    ok(/1 thing needs you/.test(await p.locator("#todopick").innerText()), "the model doesn't say how many things need you");
+    ok(/1 item needs attention/.test(await p.locator("#todopick").innerText()), "the model doesn't say how many things need you");
     ok(await p.locator("#todocard .q").count() === 1, "the full queue isn't under the model");
     /* a tap on a node: find Content on the canvas and tap it */
     await p.evaluate(() => ringAim("todocv", "s:content")); await p.waitForTimeout(800);
@@ -3102,7 +3122,7 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.waitForTimeout(400);
     ok(await drawn("#pathcv"), "the member's path model is blank");
     ok((await p.locator("#pathcard .sm-list .gl-n").allInnerTexts()).map((t) => t.replace(/^\d+ /, "")).join(" ") === "Arrive Join See Make Respond Earn Trade Talk", "the path isn't the Blueprint's eight stages in order");
-    ok(await p.evaluate(() => { const a = document.querySelector("#pathcard").getBoundingClientRect().top, t = document.querySelector("[data-atab]").getBoundingClientRect().top; return a < t; }), "the member's path isn't at the front of Analytics");
+    ok(await p.evaluate(() => ATAB === "overview" && document.querySelector("[data-atab]").dataset.atab === "overview" && document.querySelector("#pathcv").getBoundingClientRect().top < innerHeight), "Analytics doesn't open on the member's path");
     await p.locator('#pathcard .sm-list [data-nwk="join"]').tap(); await p.waitForTimeout(300);
     ok(/Join/.test(await p.locator("#pathpick").innerText()) && /haven't posted/.test(await p.locator("#pathpick").innerText()) && /Resend/.test(await p.locator("#pathpick").innerText()), "tapping Join didn't show its needs and what it leans on");
     await p.locator("#pathpick [data-nwgo]").tap();

@@ -28,25 +28,25 @@ VIEWS.instagram = () => {
       ${d.lastError ? `<p class="warnl">Instagram said: ${esc(d.lastError)}</p>` : ""}</div>
       <button class="btn ghost sm" id="igoff">Disconnect</button></div>` : "";
   const L = d.conversations || [];
-  const list = !d.connected ? "" : `<h2 class="sec">Conversations <span class="mono">${L.length ? L.length + " · " + (d.unread ? d.unread + " new" : "nothing new") : ""}</span></h2>
+  const list = !d.connected ? "" : `<h2 class="sec">Conversations <span class="mono">${L.length ? L.length + " · " + (d.unread ? d.unread + " new" : "none new") : ""}</span></h2>
     <div class="list">${L.length ? L.map((c) => `<button class="li" data-igc="${esc(c.id)}"><div class="b"><b>@${esc(c.username || "someone")}${c.unread ? `<span class="tag on">${c.unread} new</span>` : ""}</b>
       <span>${c.last ? `${c.last.mine ? "You: " : ""}${esc(c.last.text || (c.last.attachments ? "📎 attachment" : "…")).slice(0, 90)}` : "No messages yet"}</span></div>
       <div class="r">${igWhen(c.updatedAt)}</div>${I.chev}</button>`).join("")
       : !d.syncedAt ? `<div class="empty">No conversations yet. The first check runs within a minute.</div>`
       : `<div class="igzero"><p><b>No conversations found.</b> Two Instagram settings can cause this:</p>
-        <p><b>1 · In the Instagram app</b>, signed in as @${esc(d.username)}: Settings → Messages and story replies → Message controls → Connected tools → turn on <b>Allow access to messages</b>.</p>
+        <p><b>1 · In the Instagram app</b>, logged in as @${esc(d.username)}: Settings → Messages and story replies → Message controls → Connected tools → turn on <b>Allow access to messages</b>.</p>
         <p><b>2 · In your Meta app</b> (developers.facebook.com): Instagram → API setup with Instagram login → under <b>Generate access tokens</b>, @${esc(d.username)} must be listed. If it isn't, add it, then Disconnect and Connect again here.</p>
-        <p class="dim">Then press Check now. Instagram only lists open chats and the last 30 days of requests.</p></div>`}</div>`;
+        <p class="dim">Then tap Check now. Instagram only lists open chats and the last 30 days of requests.</p></div>`}</div>`;
   return `${pageHead("Instagram", `Messages people send ${who} on Instagram, read here. Reply in Instagram using the button on each conversation.`, actions)}
     ${status}${list}${igSetupHTML(d)}`;
 };
 function igSetupHTML(d) {
   const row = (label, v) => `<div class="igrow"><span class="dim">${label}</span><code class="mono" id="${label.replace(/\W/g, "").toLowerCase()}">${esc(v)}</code><button class="btn ghost sm" data-igcopy="${esc(v)}">Copy</button></div>`;
-  return `<h2 class="sec" style="margin-top:18px">${d.connected ? "Setup, for reference" : "Setup"}</h2><div class="panel">
-    ${d.ready ? "" : `<p class="warnl">Not set up yet. In Railway → Variables add <code>IG_APP_ID</code> and <code>IG_APP_SECRET</code> from your Meta app (App settings → Basic). The app reboots and this page changes.</p>`}
-    <p class="dim" style="margin-bottom:10px">In your Meta app, under <b>Instagram → API setup with Instagram login</b>: add the LABS account under <b>Generate access tokens</b> (that's what lets it read messages without Meta's review), and paste these three values where it asks.</p>
+  return `<h2 class="sec" style="margin-top:18px">${d.connected ? "Setup details" : "Setup"}</h2><div class="panel">
+    ${d.ready ? "" : `<p class="warnl">Not set up yet. In Railway → Variables add <code>IG_APP_ID</code> and <code>IG_APP_SECRET</code> from your Meta app (App settings → Basic). LABS restarts and this page updates.</p>`}
+    <p class="dim" style="margin-bottom:10px">In your Meta app, under <b>Instagram → API setup with Instagram login</b>: add the LABS account under <b>Generate access tokens</b> (this lets LABS read messages without Meta's review), then paste these three values where requested.</p>
     ${row("Redirect URI", d.webhook.redirect)}${row("Callback URL", d.webhook.url)}${row("Verify token", d.webhook.verifyToken || "(set IG_APP_SECRET first)")}
-    <p class="dim" style="margin-top:10px">Webhooks (messages arriving the second they're sent) only start once Meta marks the app Live with Advanced Access. Until then LABS checks every ${d.pollMinutes} minutes, which works from day one.</p></div>`;
+    <p class="dim" style="margin-top:10px">Instant delivery (webhooks) starts after Meta marks the app Live with Advanced Access. Until then, LABS checks for messages every ${d.pollMinutes} minutes.</p></div>`;
 }
 function igThreadHTML(d) {
   const t = D.igthread;
