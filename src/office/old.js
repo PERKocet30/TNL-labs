@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE · office, the old and the open ones v1.0 — 2026-12-23 ("AI
+   OFFICE · the old and the open ones v1.1 — 2026-12-23 (a module, run in office/worker.js). v1.0 — 2026-12-23 ("AI
    connected should be able to read everything"): .xls, .doc and .ppt from
    before 2007 (a small filesystem of sectors, with records inside), the
    OpenDocument three (.ods, .odt, .odp), and RTF. Words and cells only;
@@ -7,6 +7,7 @@
    that isn't what it says. Every loop has an end whatever the bytes claim.
    test/knowledge-everything.test.mjs
 ================================================================ */
+import { zipReader, xmlSay, xmlAttr, sheetDay, sheetCell, OFFICE_WORDS, OFFICE_COLS } from "./read.js";
 /* The sectors → a function that hands back one named stream. */
 function oleStreams(buf) {
   if (buf.length < 512 || buf.readUInt32BE(0) !== 0xd0cf11e0) return null;
@@ -109,3 +110,4 @@ function rtfText(s) {
   }
   return out.replace(/\n{3,}/g, "\n\n").trim();
 }
+export { oldOfficeText, openDocText, rtfText };

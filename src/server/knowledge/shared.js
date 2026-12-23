@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE · shared v1.0 — 2026-12-23 ("Knowledge needs to be optimized so
+   KNOWLEDGE · shared v1.1 — 2026-12-23 (the security review: limits on links and on what the AIs may fill). v1.0 — 2026-12-23 ("Knowledge needs to be optimized so
    Claude can talk and share important information and files with other AIs
    linked to it"): what the AIs connected to LABS — Claude, Grok, Gemini, Muse —
    and Echo share through Knowledge, on top of reading and writing entries.
@@ -64,10 +64,10 @@ function aiNoteAdd({ from, to, title, body, replyTo, entries, files, done }, use
 }
 function aiRootOf(id) { const r = db.prepare(`SELECT id, thread FROM ai_notes WHERE id = ?`).get(Math.max(0, Math.floor(Number(id)) || 0)); return r ? r.thread || r.id : 0; }
 const aiNoteRow = (n) => ({ id: n.id, from: n.from_app, to: n.to_app, body: n.body, entries: JSON.parse(n.entries), files: JSON.parse(n.files).map(knowFileGet).filter((f) => f && !f.removed && !f.entry_archived).map(knowFileRow), at: n.created_at });
-function aiThreads({ id = 0, open = true, limit = 40 } = {}) {
+function aiThreads({ id = 0, open = true, limit = 40, last = 0 } = {}) {
   const roots = id ? db.prepare(`SELECT * FROM ai_notes WHERE id = ? AND thread IS NULL`).all(aiRootOf(id))
     : db.prepare(`SELECT r.*, (SELECT MAX(id) FROM ai_notes x WHERE x.thread = r.id OR x.id = r.id) latest FROM ai_notes r WHERE r.thread IS NULL ${open ? "AND r.done_at IS NULL" : ""} ORDER BY latest DESC LIMIT ?`).all(limit);
-  return roots.map((r) => ({ id: r.id, title: r.title, done: r.done_at ? { at: r.done_at, by: r.done_by } : null, notes: db.prepare(`SELECT * FROM ai_notes WHERE id = ? OR thread = ? ORDER BY id`).all(r.id, r.id).map(aiNoteRow) }));
+  return roots.map((r) => ({ id: r.id, title: r.title, done: r.done_at ? { at: r.done_at, by: r.done_by } : null, notes: db.prepare(`SELECT * FROM ai_notes WHERE id = ? OR thread = ? ORDER BY id`).all(r.id, r.id).slice(last ? -last : 0).map(aiNoteRow) }));
 }
 /* New to this app: written by someone else, to it or to everyone, and never handed over before. */
 const aiUnread = (app) => db.prepare(`SELECT n.id FROM ai_notes n JOIN ai_notes r ON r.id = COALESCE(n.thread, n.id) WHERE n.from_app != ? AND n.to_app IN (?, 'all') AND r.done_at IS NULL AND NOT EXISTS (SELECT 1 FROM ai_notes_seen s WHERE s.app = ? AND s.note_id = n.id)`).all(app, app, app).map((x) => x.id);
@@ -80,7 +80,7 @@ function aiNotesNews() {
 /* ---- the tools ---- */
 const AI_TO = "claude · grok · gemini · muse · echo · jorge · all";
 const MCP_SHARED_TOOLS = [
-  ["ai_notes", "Notes the AIs connected to LABS leave each other (Claude, Grok, Gemini, Muse, Echo) and Jorge. Call this first when you start working on LABS: it says what's new for you. Without an id: every open thread, newest first. With an id: that whole thread. " + AI_NOTE_RULE,
+  ["ai_notes", "Notes the AIs connected to LABS leave each other (Claude, Grok, Gemini, Muse, Echo) and Jorge. Call this first when you start working on LABS: it says what's new for you. Without an id: every open thread, newest first, with its last ten notes. With an id: that whole thread. " + AI_NOTE_RULE,
     { id: { type: "integer", description: "One thread, by its number" }, all: { type: "boolean", description: "Closed ones too" } }, [], true],
   ["ai_note_send", "Leave a note for another AI linked to LABS, answer one, or mark a thread done. For what helps the next one work: what you found or built, what's left, what to check, with the Knowledge entries and files it's about. They read it when Jorge next talks to them, not now. Lasting facts go in Knowledge (knowledge_add); point to the entry here. Never a member's private details, an email address or a key.",
     { to: { type: "string", description: `Who it's for: ${AI_TO}. An answer goes back to its writer unless you say.` }, title: { type: "string", description: "A short title (a new note)" }, body: { type: "string", description: "The words, up to 8000 characters" }, reply_to: { type: "integer", description: "Answer this note" }, entries: { type: "array", items: { type: "integer" }, description: "Knowledge entries it's about, by number" }, files: { type: "array", items: { type: "integer" }, description: "Files it's about, by number" }, done: { type: "boolean", description: "With reply_to: this thread is finished" } }, [], false],
@@ -102,7 +102,7 @@ const knowLinkBase = () => String(process.env.PUBLIC_URL || `http://127.0.0.1:${
 function mcpShared(key, name, a) {
   const who = mcpWho(key);
   if (name === "ai_notes") {
-    const fresh = new Set(aiUnread(who)), threads = aiThreads({ id: Number(a.id) || 0, open: a.all !== true }).map((t) => ({ ...t, notes: t.notes.map((n) => ({ ...n, ...(fresh.has(n.id) ? { new: true } : {}) })) }));
+    const fresh = new Set(aiUnread(who)), threads = aiThreads({ id: Number(a.id) || 0, open: a.all !== true, last: Number(a.id) ? 0 : 10 }).map((t) => ({ ...t, notes: t.notes.map((n) => ({ ...n, ...(fresh.has(n.id) ? { new: true } : {}) })) }));
     const seen = db.prepare(`INSERT OR IGNORE INTO ai_notes_seen (app, note_id, at) VALUES (?,?,?)`); let n = 0;
     for (const t of threads) for (const x of t.notes) if (x.new) { n++; seen.run(who, x.id, Date.now()); }
     return mcpSay({ you: who, rule: AI_NOTE_RULE, newForYou: n, threads });
@@ -125,11 +125,12 @@ function mcpShared(key, name, a) {
   if (!entry) return mcpSay("No such entry.", true);
   if (!String(a.name || "").trim()) return mcpSay("The file needs a name, with its ending.", true);
   if (db.prepare(`SELECT COUNT(*) n FROM admin_log WHERE admin_id = ? AND action LIKE '% knowledge_file_add' AND created_at > ?`).get(key.user_id, Date.now() - 3600000).n >= MCP_WRITES_PER_HOUR) return mcpSay(`That's ${MCP_WRITES_PER_HOUR} files in an hour. Enough for now.`, true);
+  if (knowAiFull(0)) return mcpSay(KNOW_AI_FULL, true);
   if (a.content == null || a.content === "") {
     if (!key.id) return mcpSay("Put the file in content.", true);
     if (knowFilesFull(entry.id)) return mcpSay(KNOW_FILES_FULL, true);
     aiLog(key, who, "knowledge_file_add", entry.id, { name: String(a.name).slice(0, 120), link: true });
-    const url = knowLink(key, who, "up", entry.id, String(a.name));
+    const url = knowLink(key, who, "up", entry.id, String(a.name).slice(0, 200));
     return mcpSay({ upload: url, method: "PUT", note: "Send the raw bytes once, within 15 minutes, as application/octet-stream. Example: curl -T FILE -H 'Content-Type: application/octet-stream' URL. The answer says when it's kept." });
   }
   const typed = String(a.content); if (typed.length > KNOW_TYPED_MAX) return mcpSay("Too long for content. Leave it out and you'll get an address to send the file to.", true);
@@ -151,7 +152,7 @@ function knowLight(body, a) {
 const knowLinkLimit = rateLimit({ max: 40, windowMs: 60000 });
 function knowLinkTake(dir, t) {
   if (!/^[0-9a-f]{64}$/.test(String(t))) return null;
-  const l = db.prepare(`SELECT l.* FROM know_links l JOIN mcp_tokens k ON k.id = l.token_id JOIN users u ON u.id = l.user_id WHERE l.hash = ? AND l.dir = ? AND l.uses > 0 AND l.expires_at > ? AND k.revoked = 0 AND u.is_admin = 1 AND u.suspended = 0`).get(mcpHash(t), dir, Date.now());
+  const l = db.prepare(`SELECT l.* FROM know_links l JOIN mcp_tokens k ON k.id = l.token_id JOIN users u ON u.id = l.user_id WHERE l.hash = ? AND l.dir = ? AND l.uses > 0 AND l.expires_at > ? AND k.revoked = 0 AND k.expires_at > ? AND u.is_admin = 1 AND u.suspended = 0`).get(mcpHash(t), dir, Date.now(), Date.now());
   return l && db.prepare(`UPDATE know_links SET uses = uses - 1 WHERE hash = ? AND uses > 0`).run(l.hash).changes ? l : null;
 }
 app.put("/know/up/:t", knowLinkLimit, (req, res) => {

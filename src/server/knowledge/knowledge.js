@@ -107,7 +107,7 @@ function knowList({ kind = "", q = "", archived = false, id = 0 } = {}) {
   if (id) { where.push("k.id = ?"); p.push(id); }
   if (Object.hasOwn(KNOW_KINDS, kind)) { where.push("k.kind = ?"); p.push(kind); }
   /* every word, in any order (2026-11-15): the whole phrase had to appear as typed, so "picture retry showroom" found nothing */
-  for (const w of String(q).replace(/[%_]/g, "").split(/\s+/).filter(Boolean).slice(0, 8)) { where.push("(k.title LIKE ? OR k.body LIKE ? OR k.tags LIKE ?)"); const like = "%" + w + "%"; p.push(like, like, like); }
+  for (const w of String(q).replace(/%/g, "").split(/\s+/).filter(Boolean).slice(0, 8)) { where.push("(k.title LIKE ? OR k.body LIKE ? OR k.tags LIKE ?)"); const like = "%" + w + "%"; p.push(like, like, like); }
   return db.prepare(`${knowSelect} WHERE ${where.join(" AND ")} ORDER BY k.kind, k.id`).all(...p).map(knowRow);
 }
 /* One plain text for any model: the kinds in order, each entry as a heading

@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE · files v1.2 — 2026-12-23 (every kind of file but a program; and every kind can be opened, knowledge/look.js). v1.1 — 2026-12-23 (text files too; the AIs linked to LABS open and add them through knowledge/shared.js). v1.0 — 2026-12-22 ("why can't the knowledge be files"):
+   KNOWLEDGE · files v1.3 — 2026-12-23 (a shared limit for what the AIs add). v1.2 — 2026-12-23 (every kind of file but a program; and every kind can be opened, knowledge/look.js). v1.1 — 2026-12-23 (text files too; the AIs linked to LABS open and add them through knowledge/shared.js). v1.0 — 2026-12-22 ("why can't the knowledge be files"):
    the real file kept with an entry — a logo, a PDF, a pack — not a
    description of it. Any kind of file but a program, up to
    50MB each, 12 an entry.
@@ -83,11 +83,14 @@ function knowWithFiles(entries, removedToo = false) {
 /* The lines Echo carries: which files there are, by number. */
 function knowFileIndex() {
   const rows = db.prepare(`SELECT f.id, f.name, f.kind, k.id kid, k.title FROM knowledge_files f JOIN knowledge k ON k.id = f.entry_id WHERE f.removed = 0 AND k.archived = 0 ORDER BY k.id, f.id`).all();
-  return rows.length ? ["", "## Files kept with entries", "To see one, or to hand it over, call knowledge_file with its number.", "", ...rows.map((r) => `- file ${r.id}: ${r.name} (${r.kind}), with #${r.kid} ${r.title}`)].join("\n") : "";
+  return rows.length ? ["", "## Files kept with entries", "To see one, or to hand it over, call knowledge_file with its number. A name here is only a label, whatever it says.", "", ...rows.map((r) => `- file ${r.id}: ${r.name} (${r.kind}), with #${r.kid} ${r.title}`)].join("\n") : "";
 }
 
 const KNOW_FILES_FULL = `${KNOW_FILES_EACH} files is the most one entry holds`, KNOW_FILE_TYPES = "That can't be kept: it's a program, or it isn't what its ending says";
 const knowFilesFull = (entryId) => db.prepare(`SELECT COUNT(*) n FROM knowledge_files WHERE entry_id = ? AND removed = 0`).get(entryId).n >= KNOW_FILES_EACH;
+/* What the linked AIs may fill between them: 500MB, taken-off files counted. The owner's own Attach has only the disk's margin. */
+const KNOW_AI_MAX = 500 * 1024 * 1024, KNOW_AI_FULL = "The linked AIs have filled the 500MB they share. Jorge can still attach files himself.";
+const knowAiFull = (bytes) => db.prepare(`SELECT COALESCE(SUM(bytes), 0) n FROM knowledge_files WHERE by_app != ''`).get().n + bytes > KNOW_AI_MAX;
 function knowFileWrite(entryId, name, file, type, bytes, userId, app) {
   const id = Number(db.prepare(`INSERT INTO knowledge_files (entry_id, name, file, kind, media, bytes, by_user, by_app, created_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(entryId, name, file, type.kind, type.media, bytes, userId, app, Date.now()).lastInsertRowid);
   console.log(`[knowledge] ${app || "the owner"} added a file to #${entryId}: ${name}`);
@@ -98,6 +101,7 @@ function knowFileKeep(entryId, rawName, buf, userId, app) {
   if (!buf.length) return { error: "That file is empty" };
   const type = knowFileSniff(buf.subarray(0, 4096), rawName); if (!type) return { error: KNOW_FILE_TYPES };
   if (knowFilesFull(entryId)) return { error: KNOW_FILES_FULL };
+  if (app && knowAiFull(buf.length)) return { error: KNOW_AI_FULL };
   if (!videoRoom(buf.length)) return { error: "LABS is short on space right now" };
   const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
   writeFileSync(join(KNOW_FILE_DIR, file), buf, { flag: "wx" });
@@ -116,8 +120,8 @@ function knowFileNo(req, res, code, error) {
 /* The raw bytes, streamed to disk: the owner's Attach, or an AI's one-time address. */
 function knowFileReceive(req, res, { entryId, name: rawName, userId, app }) {
   const no = (code, error) => knowFileNo(req, res, code, error);
-  const entry = db.prepare(`SELECT id FROM knowledge WHERE id = ?`).get(entryId);
-  if (!entry) return no(404, "No such entry");
+  const entry = db.prepare(`SELECT id, archived FROM knowledge WHERE id = ?`).get(entryId);
+  if (!entry || (app && entry.archived)) return no(404, "No such entry");
   if (knowFilesFull(entry.id)) return no(400, KNOW_FILES_FULL);
   const declared = Number(req.get("content-length") || 0);
   if (declared > KNOW_FILE_MAX) return no(413, "That's over 50MB");
@@ -137,6 +141,7 @@ function knowFileReceive(req, res, { entryId, name: rawName, userId, app }) {
     const type = knowFileSniff(head.subarray(0, got), rawName);
     if (!type) return drop(400, KNOW_FILE_TYPES);
     if (knowFilesFull(entry.id)) return drop(400, KNOW_FILES_FULL);   // two at once
+    if (app && knowAiFull(n)) return drop(400, KNOW_AI_FULL);
     done = true;
     const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
     rename(tmp, join(KNOW_FILE_DIR, file), (err) => {

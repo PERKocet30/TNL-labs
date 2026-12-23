@@ -22,6 +22,7 @@ console.log("[db] using", DB_PATH);
    validated action, never to raw posting volume.
 ---------------------------------------------------------------- */
 db.exec(`
+PRAGMA busy_timeout = 5000;   /* wait for another writer (a backup, a test) instead of failing at once (2026-12-23) */
 PRAGMA journal_mode = WAL;
 /* In WAL mode NORMAL can't corrupt the database; it only skips a disk sync
    on every commit. The default (FULL) waited on the disk for every like. */

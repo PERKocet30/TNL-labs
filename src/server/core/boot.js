@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { writeFileSync, readFileSync, renameSync, mkdirSync, existsSync, createWriteStream, rename, rm, statSync, readdirSync, rmSync, openSync, readSync, closeSync, fstatSync, appendFileSync } from "node:fs";
 import { execFile } from "node:child_process";
+import { Worker } from "node:worker_threads";
+import { zipParts } from "./office/read.js";   // a zip's table of contents; everything else in office/ runs apart (office/worker.js)
 
 /* ffmpeg, for pulling the audio out of a video. Resolved from the
    ffmpeg-static package rather than the image: build config (nixpacks.toml)
