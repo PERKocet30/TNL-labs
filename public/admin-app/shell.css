@@ -1,4 +1,4 @@
-/* LABS admin — the shell v1.3, 2026-12-23 (the walk-through: thumb-sized buttons on a phone, tiles that fill their row — the end). v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
+/* LABS admin — the shell v1.4, 2026-12-23 (buttons are clearer glass). v1.3, 2026-12-23 (the walk-through: thumb-sized buttons on a phone, tiles that fill their row — the end). v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
    bar, search, small menus, and the calmer page underneath (quiet tabs and buttons, one hairline, more air). Loaded after
    ui.css, so what it says about a shared piece wins. Every colour is a palette variable (/palette.css). */
 :root{--ground:color-mix(in srgb,var(--el) 50%,var(--bg))}
@@ -84,7 +84,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
    --glass (a control), --glass2 (something with words on it, thicker so they read), --frost, --rim. Someone who asks their
    device for less transparency gets it solid. A glass thing never sits inside another: the inner one would frost nothing. */
 .top>.sib,.top-r>.sib,.eh-needs,.eh-down,.eh-box,.pal .gsrch,.shm,.modal .box{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim)}
-.top>.sib,.top-r>.sib,.eh-needs,.eh-down{background:var(--glass)}
+.top>.sib,.top-r>.sib,.eh-needs,.eh-down{background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
 .eh-box,.pal .gsrch,.shm,.modal .box,[data-theme="dark"] :is(.eh-box,.shm,.pal .gsrch){background:var(--glass2)}
 /* the top bar: no bar, only its buttons; the page blurs away behind them */
 .top{background:none;gap:8px;min-height:60px;pointer-events:none}.top>*,.top-r>*{pointer-events:auto}
