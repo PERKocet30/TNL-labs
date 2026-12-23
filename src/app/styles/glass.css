@@ -1,4 +1,4 @@
-/* GLASS v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
+/* GLASS v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
    What FLOATS over a screen is glass: the page shows through it, frosted. What IS the page stays solid.
    One recipe, in src/palette.js, for the app and the admin:
      --glass   a control (a round button, the tab bar)
@@ -87,5 +87,18 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
 @media(min-width:1024px){
   .sheet:not(.astab){background:var(--shade)}
   .sheet:not(.astab)>.sheetc{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-left:1px solid var(--rim);border-radius:24px 0 0 24px}
-  .lpage .lbar,.nowbar{border-color:var(--rim)}
+  .lpage .lbar{border-color:var(--rim)}
+  /* a menu or a chat's sheet is a card in the middle of the page, not a phone's sheet stuck to the bottom edge */
+  .c-mbg,.cs-bg{align-items:center;padding:24px 24px 24px calc(var(--side) + 24px)}
+  .c-menu,.cs{border:1px solid var(--rim);border-radius:24px;max-width:400px;box-shadow:var(--lift)}
+  .cs{max-width:440px}
+  .po-body{border-top:0}
+  /* the song that's playing floats over the page; over a chat or a drawer it docks to the edge, as before */
+  body:not(.now-dock) .nowbar{left:calc(var(--side) + 16px);right:16px;bottom:16px;max-width:760px;margin:0 auto;border-radius:20px}
+  body:not(.now-dock) .now-seek{margin:-8px 18px 0}
+  .now-art{border-radius:var(--rad-s)}
+  body.has-now .content{padding-bottom:84px}
+  body.has-now .content:has(>:is(.scroll,.sheet.astab)):not(:has(.lbar,.pf-bar)),body.has-now .content:has(.pl-scroll){padding-bottom:0}
+  body.has-now .content:not(:has(.lbar,.pf-bar))>:is(.scroll:not(.lpage),.sheet.astab)::after,body.has-now .pl-scroll::after{content:"";display:block;flex:none;height:84px}
+  body.has-now .toast{bottom:92px}
 }

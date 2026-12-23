@@ -1,4 +1,4 @@
-/* LABS admin — the shell v1.1, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
+/* LABS admin — the shell v1.2, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
    bar, search, small menus, and the calmer page underneath (quiet tabs and buttons, one hairline, more air). Loaded after
    ui.css, so what it says about a shared piece wins. Every colour is a palette variable (/palette.css). */
 :root{--ground:color-mix(in srgb,var(--el) 50%,var(--bg))}
@@ -74,7 +74,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .rc .body{padding:12px 16px 16px}.kpi .v{font-weight:600}
 .sum-t span,.pdb th{text-transform:none;letter-spacing:0;font-size:12px}.sum-t b{font-weight:600}
 /* cards stacked in a column keep apart; a card's own chart tabs aren't links */
-:is(.two,.split)>div>.rc+.rc{margin-top:12px}.rc h3 .pill{text-decoration:none}
+:is(.two,.split)>div>.rc+.rc,#main :not(.two,.split,.grid)>:is(.grid,.rc)+.rc,#main>:is(.grid,.rc)+.rc{margin-top:12px}.rc h3 .pill{text-decoration:none}
 /* Settings, as in Claude: its tabs down the left */
 @media(min-width:1024px){#main:has(>.systab){display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:36px;align-items:start}#main:has(>.systab)>.pg-hd{grid-column:1/-1}#main:has(>.systab)>.utabs{flex-direction:column;position:sticky;top:24px;margin:0}#main:has(>.systab)>.utabs button{text-align:left}
   #main>.systab .split{grid-template-columns:minmax(0,1fr)}#main>.systab>.split>div:first-child>h2.sec:first-child,#main>.systab>h2.sec:first-child{margin-top:0}}

@@ -2413,6 +2413,16 @@ console.log("\nMEMBER · COMPUTER");
   const d = await device("computer", { viewport: { width: 1440, height: 900 } });
   const p = d.page;
   await signedIn(d, "tester");
+  /* 2026-12-23 glass, on a computer: a menu stuck to the bottom edge is a phone's sheet; the song bar was a strip across the foot */
+  await step(d, "glass on a computer: the profile menu is a card in the middle of the page; the song bar floats clear of the edges", async () => {
+    await p.locator('.side [data-tab="profile"]').click(); await p.waitForSelector("#profmenu"); await p.locator("#profmenu").click(); await p.waitForSelector(".c-menu, .cs"); await p.waitForTimeout(400);
+    const m = await p.evaluate(() => { const r = document.querySelector(".c-menu, .cs").getBoundingClientRect(), s = document.querySelector(".side").getBoundingClientRect().right; return { off: Math.abs(r.left + r.width / 2 - (s + innerWidth) / 2), top: r.top, below: innerHeight - r.bottom }; });
+    ok(m.off < 3 && m.below > 20 && m.top > 20, "the menu isn't a card in the middle: " + JSON.stringify(m));
+    await p.keyboard.press("Escape"); await p.evaluate(() => { const x = document.querySelector(".c-mbg, .cs-bg"); if (x) x.click(); }); await p.waitForTimeout(300);
+    const n = await p.evaluate(() => { document.body.classList.add("has-now"); if (!PLAYERBAR) paintPlayer(); const b = document.querySelector(".nowbar"), was = b.style.display; b.style.display = "block"; document.body.classList.remove("now-dock"); const r = b.getBoundingClientRect(), s = document.querySelector(".side").getBoundingClientRect().right; b.style.display = was; document.body.classList.remove("has-now"); return { left: r.left - s, right: innerWidth - r.right, below: innerHeight - r.bottom }; });
+    ok(n.left >= 12 && n.right >= 12 && n.below >= 12, "the song bar touches the edge: " + JSON.stringify(n));
+    await p.locator('.side [data-tab="showroom"]').click(); await p.waitForTimeout(300);
+  });
   await step(d, "sidebar instead of a bottom bar", async () => {
     ok(await p.locator(".side").count() === 1 && (await p.locator(".app > .nav").count()) === 0, "wrong frame for a computer");
   });
