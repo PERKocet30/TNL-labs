@@ -1,4 +1,4 @@
-/* LABS admin — the shell v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
+/* LABS admin — the shell v1.1, 2026-12-23 (glass: what floats is see-through and frosted — see the end). v1.0, 2026-12-23 (1-shell.js): laid out like Claude's app, in LABS's own hand — the sidebar, the top
    bar, search, small menus, and the calmer page underneath (quiet tabs and buttons, one hairline, more air). Loaded after
    ui.css, so what it says about a shared piece wins. Every colour is a palette variable (/palette.css). */
 :root{--ground:color-mix(in srgb,var(--el) 50%,var(--bg))}
@@ -78,3 +78,21 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 /* Settings, as in Claude: its tabs down the left */
 @media(min-width:1024px){#main:has(>.systab){display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:36px;align-items:start}#main:has(>.systab)>.pg-hd{grid-column:1/-1}#main:has(>.systab)>.utabs{flex-direction:column;position:sticky;top:24px;margin:0}#main:has(>.systab)>.utabs button{text-align:left}
   #main>.systab .split{grid-template-columns:minmax(0,1fr)}#main>.systab>.split>div:first-child>h2.sec:first-child,#main>.systab>h2.sec:first-child{margin-top:0}}
+
+/* Glass (2026-12-23, "I like the semi transparent interface, incorporate that into LABS"): what floats over the page — the top
+   bar's buttons, the composer, menus, search, the phone's sidebar and Needs you — lets the page through, frosted. One recipe, in src/palette.js (the app's too):
+   --glass (a control), --glass2 (something with words on it, thicker so they read), --frost, --rim. Someone who asks their
+   device for less transparency gets it solid. A glass thing never sits inside another: the inner one would frost nothing. */
+.top>.sib,.top-r>.sib,.eh-needs,.eh-down,.eh-box,.pal .gsrch,.shm,.modal .box{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim)}
+.top>.sib,.top-r>.sib,.eh-needs,.eh-down{background:var(--glass)}
+.eh-box,.pal .gsrch,.shm,.modal .box,[data-theme="dark"] :is(.eh-box,.shm,.pal .gsrch){background:var(--glass2)}
+/* the top bar: no bar, only its buttons; the page blurs away behind them */
+.top{background:none;gap:8px;min-height:60px;pointer-events:none}.top>*,.top-r>*{pointer-events:auto}
+.top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 10%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
+.top-r{gap:8px}.top>.sib,.top-r>.sib{width:44px;height:44px;border-radius:50%;color:var(--tx)}
+.eh-needs{height:44px;border-radius:999px;padding:0 14px;color:var(--tx)}
+:is(.top>.sib,.top-r>.sib,.eh-needs,.eh-down):hover,.eh-needs.on{background:color-mix(in srgb,var(--tx) 10%,var(--glass))}
+.shm,.modal .box{border-radius:18px}.shm{padding:6px}.shm button{border-radius:var(--rad-m)}.pal .gsrch{border-radius:22px}
+.shm button:hover,.shm button:focus,.gres .li:hover,.gres .li.at,.gall:hover,.gall.at{background:color-mix(in srgb,var(--tx) 9%,transparent)}
+@media(max-width:1023px){.side.open{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-right:1px solid var(--rim);border-radius:0 24px 24px 0}.side-x{background:var(--shade)}}
+@media(max-width:700px){.eh-needs{padding:0 12px}}

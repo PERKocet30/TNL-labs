@@ -1,4 +1,4 @@
-/* ADMIN · MOTION v1.1 (2026-12-23: the sidebar, search and the small menus) v1.0 — 2026-11-05. The design language's motion in /admin (ARRIVE · ANSWER · LAND,
+/* ADMIN · MOTION v1.2 (2026-12-23: an arrival lets go when it ends, so glass keeps its frost; the sidebar, search and the small menus) v1.0 — 2026-11-05. The design language's motion in /admin (ARRIVE · ANSWER · LAND,
    the app's src/app/styles/motion.css; logic admin-app/1-motion.js). Same tokens, same curve:
    --mv-fast .14s a press · --mv-base .28s a move · --mv-slow .42s an arrival · --mv-step .05s one part
    after another. Transform and opacity only; with reduced motion, none of it (the shimmer stands still). */
@@ -25,7 +25,7 @@
 @media (prefers-reduced-motion:no-preference){
   .ask-k i,.ask-av,.ask-b{animation:amvShim 1.3s linear infinite}
   /* ARRIVE: a section's parts, one after another; inside them, the first cards and numbers */
-  #main.mv-in>*,#main.mv-land>*,#main.mv-in :is(.kpi,.rc,.card),#main.mv-land :is(.kpi,.rc,.card){animation:amvRise var(--mv-slow) var(--mv-ease) both;animation-delay:var(--mvd,0s)}
+  #main.mv-in>*,#main.mv-land>*,#main.mv-in :is(.kpi,.rc,.card),#main.mv-land :is(.kpi,.rc,.card){animation:amvRise var(--mv-slow) var(--mv-ease) backwards;animation-delay:var(--mvd,0s)}
   #main>*:nth-child(2),#main :is(.kpi,.rc,.card):nth-child(2){animation-delay:calc(var(--mvd,0s) + var(--mv-step))}
   #main>*:nth-child(3),#main :is(.kpi,.rc,.card):nth-child(3){animation-delay:calc(var(--mvd,0s) + var(--mv-step) * 2)}
   #main>*:nth-child(4),#main :is(.kpi,.rc,.card):nth-child(4){animation-delay:calc(var(--mvd,0s) + var(--mv-step) * 3)}
@@ -36,10 +36,10 @@
   #main .ask{animation:none}
   /* overlays come in: the sidebar from the left (a phone), search and a confirm over a scrim, a small menu, a toast */
   .side.open.mv-in{animation:amvSide var(--mv-base) var(--mv-ease)}
-  .pal .gsrch,.shm{animation:amvRise var(--mv-base) var(--mv-ease) both}
+  .pal .gsrch,.shm{animation:amvRise var(--mv-base) var(--mv-ease) backwards}
   .modal,.pal{animation:amvFade var(--mv-base) var(--mv-ease)}
-  .modal .box{animation:amvRise var(--mv-base) var(--mv-ease) both}
-  .toast{animation:amvToast var(--mv-base) var(--mv-ease) both}
+  .modal .box{animation:amvRise var(--mv-base) var(--mv-ease) backwards}
+  .toast{animation:amvToast var(--mv-base) var(--mv-ease) backwards}
   /* ANSWER: every tap presses; what turned on pops */
   :is(.btn,.nv,.sa,.sib,.rec1,.eh-send,button.li,.chip,.ib):active{transform:scale(.97)}
   :is(.btn,.nv,.sa,.sib,.rec1,.eh-send,button.li,.chip,.ib){transition:transform var(--mv-fast) var(--mv-ease)}

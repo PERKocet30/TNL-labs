@@ -1,4 +1,4 @@
-/* LABS admin — Echo Home v2.0, 2026-12-23 ("look and function more like Claude"): a conversation is an open column down the
+/* LABS admin — Echo Home v2.1, 2026-12-23 (the conversation runs under a glass composer: ehFit). v2.0, 2026-12-23 ("look and function more like Claude"): a conversation is an open column down the
    middle — your words in a bubble, Echo's answer as plain text with what it looked at above it — over a floating composer; a new one opens on a
    greeting with the composer under it; Needs you is a panel on the right you open and close (remembered; over the page on a phone);
    the conversation's name in the top bar holds Brief me, Read aloud and New conversation; Recents and New conversation
@@ -78,10 +78,17 @@ function ehComposerHTML() {
   const att = EH.att || [], has = !!(EH.draft.trim() || att.length), talk = typeof evCan === "function" && evCan();
   const ready = (EH.draft.trim() || att.some((a) => a.url)) && !att.some((a) => !a.url) && !EH.busy;
   return `<div class="eh-box ${EH.busy ? "busy" : ""} ${has || !talk ? "has" : ""}">${ehAttHTML()}<textarea id="ehdraft" rows="1" aria-label="Message Echo" placeholder="${EH.listening ? "Listening…" : ehIsNew() ? "How can Echo help?" : "Reply to Echo"}">${esc(EH.draft)}</textarea>
-    <div class="eh-boxr"><input type="file" id="ehfile" accept="image/*,application/pdf" multiple hidden><button class="eh-ib" id="ehphoto" aria-label="Add a photo or PDF" title="Add a photo or PDF">${SI.plus}</button><span class="eh-sp"></span>
-      <button class="eh-model" id="ehmodel" aria-haspopup="menu" aria-label="Which model answers"><span>${esc(ehShort())}</span>${SI.caret}</button>${ehCanDictate() ? `<button class="eh-ib ${EH.listening ? "live" : ""}" id="ehmic" aria-label="${EH.listening ? "Stop listening" : "Speak"}" title="Speak">${di('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18)}</button>` : ""}${talk ? `<button class="eh-talk" id="ehtalk" aria-label="Talk with Echo" title="Talk with Echo">${NAVI.echo}</button>` : ""}<button class="eh-send" id="ehsend" aria-label="Send" ${ready ? "" : "disabled"}>${SI.up}</button></div></div>`;
+    <div class="eh-boxr"><input type="file" id="ehfile" accept="image/*,application/pdf" multiple hidden><button class="eh-ib" id="ehphoto" aria-label="Add a photo or PDF" title="Add a photo or PDF">${SI.plus}</button><button class="eh-model" id="ehmodel" aria-haspopup="menu" aria-label="Which model answers"><span>${esc(ehShort())}</span>${SI.caret}</button><span class="eh-sp"></span>
+      ${ehCanDictate() ? `<button class="eh-ib ${EH.listening ? "live" : ""}" id="ehmic" aria-label="${EH.listening ? "Stop listening" : "Speak"}" title="Speak">${di('<rect x="9" y="3" width="6" height="11"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18)}</button>` : ""}${talk ? `<button class="eh-talk" id="ehtalk" aria-label="Talk with Echo" title="Talk with Echo">${NAVI.echo}</button>` : ""}<button class="eh-send" id="ehsend" aria-label="Send" ${ready ? "" : "disabled"}>${SI.up}</button></div></div>`;
 }
-function ehPaintFeed() { const f = $("#ehfeed"); if (!f) return; f.innerHTML = ehFeedHTML(); ehWireFeed(f); ehFrame(); f.scrollTop = f.scrollHeight; ehDownShow(); }
+function ehPaintFeed() { const f = $("#ehfeed"); if (!f) return; f.innerHTML = ehFeedHTML(); ehWireFeed(f); ehFrame(); ehFit(); f.scrollTop = f.scrollHeight; ehDownShow(); }
+/* the composer floats over the conversation, so the conversation ends above it: its height, kept as it grows; at the latest you stay at the latest */
+function ehFit() {
+  const c = $(".eh-chat"), F = $("#ehfoot"), f = $("#ehfeed"); if (!c || !F || !f) return;
+  const end = f.scrollHeight - f.scrollTop - f.clientHeight < 8, h = F.offsetHeight + "px";
+  if (c.style.getPropertyValue("--foot") === h) return;
+  c.style.setProperty("--foot", h); if (end) f.scrollTop = f.scrollHeight;
+}
 /* what hangs on whether the conversation is new: the greeting's layout, the suggestions, the name in the top bar */
 function ehFrame() {
   const c = $(".eh-chat"); if (c) c.classList.toggle("new", ehIsNew());
@@ -91,7 +98,7 @@ function ehFrame() {
 /* the ↓ to the latest, as in Claude: shown once you've scrolled up past a screen's worth of the conversation */
 function ehDownShow() { const f = $("#ehfeed"), b = $("#ehdown"); if (!f || !b) return; b.classList.toggle("on", f.scrollHeight - f.scrollTop - f.clientHeight > 240); }
 function ehWireScroll() { const f = $("#ehfeed"), b = $("#ehdown"); if (!f || !b) return; f.onscroll = ehDownShow; b.onclick = () => f.scrollTo({ top: f.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); ehDownShow(); }
-function ehPaintFoot() { const f = $("#ehfoot"); if (!f) return; const d = $("#ehdraft"), had = d && document.activeElement === d; f.innerHTML = ehComposerHTML(); ehWireFoot(f); if (had) { const d2 = $("#ehdraft"); if (d2) { d2.focus(); d2.setSelectionRange(d2.value.length, d2.value.length); } } }
+function ehPaintFoot() { const f = $("#ehfoot"); if (!f) return; const d = $("#ehdraft"), had = d && document.activeElement === d; f.innerHTML = ehComposerHTML(); ehWireFoot(f); ehFit(); if (had) { const d2 = $("#ehdraft"); if (d2) { d2.focus(); d2.setSelectionRange(d2.value.length, d2.value.length); } } }
 async function ehAsk(q, brief = false) {
   q = (q || "").trim(); const att = (EH.att || []).filter((a) => a.url);
   if (EH.busy || !ehOn() || (!q && !brief && !att.length)) return;
@@ -150,7 +157,7 @@ function ehWireFeed(f) {
 }
 function ehWireFoot(F) {
   const d = $("#ehdraft", F);
-  if (d) { const fit = () => { d.style.height = "auto"; d.style.height = Math.min(240, d.scrollHeight) + "px"; }; fit();
+  if (d) { const fit = () => { d.style.height = "auto"; d.style.height = Math.min(240, d.scrollHeight) + "px"; ehFit(); }; fit();
     d.oninput = () => { EH.draft = d.value; fit(); const bx = $(".eh-box", F); if (bx) bx.classList.toggle("has", !!(d.value.trim() || (EH.att || []).length || !$("#ehtalk", F))); const s = $("#ehsend"); if (s) s.disabled = (!d.value.trim() && !(EH.att || []).some((a) => a.url)) || EH.busy; };
     d.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ehAsk(d.value); } }; }
   const s = $("#ehsend", F); if (s) s.onclick = () => ehAsk(EH.draft);
@@ -161,6 +168,7 @@ function ehWireFoot(F) {
   $$("[data-ehattx]", F).forEach((b) => b.onclick = () => { EH.att.splice(+b.dataset.ehattx, 1); ehPaintFoot(); });
 }
 WIRES.echohome = () => {
+  ehFit();
   const f = $("#ehfeed"); if (f) { ehWireFeed(f); if (EH.stick) { f.scrollTop = f.scrollHeight; EH.stick = false; } }
   ehWireScroll(); todoWire(); ehTopWire();
   const st = $("#ehstart"); if (st) ehWireFeed(st);

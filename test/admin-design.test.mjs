@@ -38,6 +38,7 @@ const shell = R(dir + "1-shell.js"), sh = R(dir + "shell.css");
 t("one shell: sidebar, top bar, search and menus in 1-shell.js — no bottom bar or More sheet left", /class="side /.test(shell) && /id="ehnew"/.test(shell) && /id="recents"/.test(shell) && !/bbar|msheet|PHONE_BAR/.test(shell + core + css.map(([, s]) => s).join("")));
 t("the branding stays LABS's: its wordmark in the sidebar, Helvetica, no other typeface", /labs-wordmark-ink\.png/.test(shell) && /Helvetica/.test(html) && !/font-family:(?!ui-monospace)/.test(noCom(sh + R(dir + "echo-home.css"))));
 t("shell.css loads after ui.css, the shell after the core", html.indexOf("ui.css?v") < html.indexOf("shell.css?v") && html.indexOf("1-core.js?v") < html.indexOf("1-shell.js?v") && html.indexOf("1-shell.js?v") < html.indexOf("1-find.js?v"));
+t("glass: what floats is frosted, in Safari too, from the palette — and solid for someone who asks for less transparency", /-webkit-backdrop-filter:var\(--frost\);backdrop-filter:var\(--frost\)/.test(sh) && sh.includes('background:var(--glass2)') && !/--glass:|blur\(2/.test(sh));
 t("1-motion.js stays small", mjs.length < 24 * 1024);
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

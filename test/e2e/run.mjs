@@ -323,11 +323,25 @@ console.log("\nMEMBER · PHONE");
     return { id: b.dataset.like, on: b.classList.contains("on"), n: b.querySelector(".igact-n").textContent }; });
   const serverPost = async (id) => (await api("/api/feed/showroom", token)).posts.find((x) => String(x.id) === id);
 
+  /* 2026-12-23 glass: "add the glass design into our design language and update the whole app" */
+  await step(d, "glass: the feed runs under the top bar and the tab bar, starts and ends clear of both; nothing above switches the frost off", async () => {
+    await p.evaluate(() => { TAB = "showroom"; PROFILE = null; render(); }); await p.waitForSelector("#sr-grid [data-like]"); await p.waitForTimeout(900);
+    const look = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), s = document.querySelector("#showroom"), kids = [...s.children].filter((e) => e.offsetHeight);
+      const off = []; for (const q of [".app > .nav", ".app > .top .ib"]) for (let e = document.querySelector(q).parentElement; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.opacity !== "1" || c.filter !== "none" || (c.backdropFilter || "none") !== "none") off.push(q + " in " + e.className); }
+      return { top: r("#showroom").top, end: r("#showroom").bottom, vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, bar: r(".app > .top").bottom, nav: r(".app > .nav").top, first: kids[0].getBoundingClientRect().top, last: kids[kids.length - 1].getBoundingClientRect().bottom,
+        frost: getComputedStyle(document.querySelector(".app > .nav")).backdropFilter, off }; });
+    let g = await look();
+    ok(g.top <= 0 && g.end >= g.vh - 1 && g.first >= g.bar - 1 && /blur/.test(g.frost) && !g.off.length && g.sw <= g.vw, "the feed isn't under glass bars, or starts behind the top one: " + JSON.stringify(g));
+    await p.evaluate(() => { const s = document.querySelector("#showroom"); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200); g = await look();
+    ok(g.last <= g.nav + 1, "the end of the feed hides behind the tab bar: " + JSON.stringify(g));
+    await p.evaluate(() => { document.querySelector("#showroom").scrollTop = 0; TAB = "labs"; LAB = null; render(); }); await p.waitForSelector("#lxlist .lx");
+    ok(await p.evaluate(() => [...document.querySelectorAll("#lxlist .lx")].every((e) => e.getBoundingClientRect().right <= innerWidth)), "a lab card runs off the side of the phone");
+  });
   await step(d, "like: counts once, matches the server, feed doesn't repaint or jump", async () => {
     await p.evaluate(() => { TAB = "showroom"; render(); });
     await p.waitForSelector("#sr-grid [data-like]"); await p.waitForTimeout(600);
     await p.evaluate(() => { document.querySelector("#sr-grid .sr-card").dataset.mark = "e2e"; });
-    await p.locator("#sr-grid [data-like]").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+    await p.locator("#sr-grid [data-like]").first().evaluate((b) => b.scrollIntoView({ block: "center" })); await p.waitForTimeout(200);   // clear of the glass tab bar: a tap under it would make the browser scroll
     const scroll0 = await p.evaluate(() => document.getElementById("showroom").scrollTop);
     const c0 = await card();
     await p.locator("#sr-grid [data-like]").first().tap();
@@ -2796,6 +2810,13 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     ok(m.scrolls > 400, "the conversation doesn't scroll in its own box (it grows the page instead)");
     ok(m.chatH <= m.vh, "the conversation box is taller than the screen");
     ok(m.page <= m.vh + 1, "the page scrolls as well as the conversation");
+    /* 2026-12-23 glass: the conversation runs under the composer and the top bar, but its last words end above the composer — also when the box grows */
+    const under = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), all = document.querySelectorAll(".eh-a"); return { box: r(".eh-box").top, feedTop: r("#ehfeed").top, feedEnd: r("#ehfeed").bottom, last: all[all.length - 1].getBoundingClientRect().bottom, frost: getComputedStyle(document.querySelector(".eh-box")).backdropFilter }; });
+    let g = await under();
+    ok(g.feedTop < 1 && g.feedEnd > g.box + 40 && g.last <= g.box && /blur/.test(g.frost), "the conversation doesn't run under a frosted composer, or its last words hide behind it: " + JSON.stringify(g));
+    await p.locator("#ehdraft").fill("one\ntwo\nthree\nfour\nfive"); await p.waitForTimeout(100); g = await under();
+    ok(g.last <= g.box, "a taller message box covers the last words: " + JSON.stringify(g));
+    await p.locator("#ehdraft").fill("");
     ok(m.atEnd < 8 && !(await p.locator("#ehdown.on").count()), "it didn't open on the latest message, or ↓ shows at the bottom");
     await p.evaluate(() => { const f = document.querySelector("#ehfeed"); f.scrollTop = 0; f.dispatchEvent(new Event("scroll")); });
     await fast(p, 2000, () => p.locator("#ehdown.on").waitFor(), "the ↓ after scrolling up");

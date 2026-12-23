@@ -1,13 +1,14 @@
-/* LABS admin — Echo Home v2.0, 2026-12-23 (admin-app/2-echo-home.js). Laid out like Claude: the conversation is an open column
+/* LABS admin — Echo Home v2.1, 2026-12-23 (the conversation runs the full height of the screen, under the glass top bar and the glass composer — shell.css; --foot is the composer's height, ehFit). v2.0, 2026-12-23 (admin-app/2-echo-home.js). Laid out like Claude: the conversation is an open column
    down the middle of the page, no box; your words in a quiet bubble, Echo's answer as text; a floating composer; a new
    conversation opens on a greeting; Needs you is a panel on the right. v1.3, 2026-11-04 (Talk). v1.2 (the conversation scrolls
    in its own box, with a ↓ to the latest). Every colour is a palette variable (/palette.css). */
-.eh{display:flex;height:calc(100dvh - 52px - env(safe-area-inset-top))}
+.top.echo{margin-bottom:calc(-60px - env(safe-area-inset-top))}
+.eh{--bar:calc(60px + env(safe-area-inset-top));display:flex;height:100dvh}
 .eh-chat{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
 .eh-fw{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.eh-feed{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 16px 20px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.eh-feed{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(var(--bar) + 12px) 16px calc(var(--foot,120px) + 16px);scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .eh-col,.eh-box{width:100%;max-width:740px;margin:0 auto}
-.eh-down{position:absolute;left:50%;bottom:10px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:var(--bg);color:var(--tx);border:1px solid var(--line2);box-shadow:0 4px 14px color-mix(in srgb,var(--tx) 12%,transparent);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .16s,transform .16s;z-index:2}
+.eh-down{position:absolute;left:50%;bottom:calc(var(--foot,120px) + 8px);width:40px;height:40px;margin-left:-20px;border-radius:50%;color:var(--tx);box-shadow:var(--lift);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .16s,transform .16s;z-index:2}
 .eh-down.on{opacity:1;transform:none;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.eh-down{transition:none}}
 /* a new conversation: the greeting, the composer, a few ways to start */
@@ -16,8 +17,8 @@
 .eh-chat.new .eh-feed{display:flex;flex-direction:column;justify-content:center}
 .eh-chips{display:none}.eh-chat.new .eh-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:740px;margin:14px auto 0;padding:0 16px}
 .eh-chips .pill{border-radius:var(--rad-s);font-size:13.5px;padding:7px 12px}
-@media(min-width:1024px){.eh-chat.new{justify-content:center;padding-bottom:12vh}.eh-chat.new .eh-fw{flex:none}.eh-chat.new .eh-feed{overflow:visible;padding-bottom:26px}.eh-chat.new textarea{min-height:52px}}
-@media(max-width:1023px){.eh-chat.new .eh-foot{order:3}.eh-chat.new .eh-chips{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;flex-shrink:0}.eh-chips::-webkit-scrollbar{display:none}.eh-hello{flex-direction:column}}
+@media(min-width:1024px){.eh-chat.new{justify-content:center;padding-bottom:12vh}.eh-chat.new .eh-fw{flex:none}.eh-chat.new .eh-feed{overflow:visible;padding:0 16px 26px}.eh-chat.new textarea{min-height:52px}}
+@media(max-width:1023px){.eh-chat.new .eh-feed{padding-bottom:20px}.eh-chat.new .eh-foot{order:3}.eh-chat.new .eh-chips{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;flex-shrink:0}.eh-chips::-webkit-scrollbar{display:none}.eh-hello{flex-direction:column}}
 /* the top bar's pieces */
 .eh-title{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding:6px 8px;border-radius:var(--rad-s);color:var(--tx2)}.eh-title:hover{background:var(--el)}.eh-title svg{color:var(--dim)}
 .top.echo h1{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:520px}
@@ -48,14 +49,15 @@
 .eh-off{padding:12vh 0 0;font-size:15px;line-height:1.6;max-width:560px;margin:0 auto}.eh-off b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em;margin-bottom:8px}.eh-off code{font-family:ui-monospace,Menlo,monospace;background:var(--el);padding:1px 5px;border-radius:5px}.eh-off a{text-decoration:underline;cursor:pointer}
 /* the composer */
 .eh-foot{padding:0 16px calc(16px + env(safe-area-inset-bottom));flex-shrink:0}
-.eh-box{border:1px solid var(--line2);border-radius:20px;background:var(--bg);display:flex;flex-direction:column;padding:14px 10px 10px 16px;box-shadow:0 4px 20px color-mix(in srgb,var(--tx) 5%,transparent)}
-.eh-box:focus-within{border-color:color-mix(in srgb,var(--tx) 45%,transparent)}[data-theme="dark"] .eh-box{background:var(--el)}
+.eh-chat:not(.new) .eh-foot{position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none}.eh-chat:not(.new) .eh-box{pointer-events:auto}
+.eh-box{border-radius:28px;display:flex;flex-direction:column;padding:16px 10px 10px 18px;box-shadow:var(--lift)}
+.eh-box:focus-within{border-color:color-mix(in srgb,var(--tx) 34%,transparent)}
 .eh-box textarea{border:0;background:none;resize:none;min-height:26px;max-height:240px;font-size:16px;line-height:1.5;padding:0 6px 0 0;outline:none;width:100%}.eh-box textarea::placeholder{color:var(--dim)}
-.eh-boxr{display:flex;align-items:center;gap:4px;margin:10px 0 0 -8px}.eh-sp{flex:1}
-.eh-ib{width:34px;height:34px;border-radius:var(--rad-s);color:var(--tx2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.eh-ib:hover{background:var(--el);color:var(--tx)}
+.eh-boxr{display:flex;align-items:center;gap:8px;margin:12px 0 0 -8px}.eh-sp{flex:1}
+.eh-ib{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--tx);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.eh-ib:hover,.eh-model:hover{background:color-mix(in srgb,var(--tx) 13%,transparent)}
 .eh-ib.live{color:var(--on-accent);background:var(--accent-fill);animation:ehPulse 1.1s ease-in-out infinite}
-.eh-model{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 8px;border:0;background:none;border-radius:var(--rad-s);color:var(--tx2);font-size:13.5px;max-width:170px;cursor:pointer}.eh-model:hover{background:var(--el)}.eh-model span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.eh-send,.eh-talk{width:34px;height:34px;margin-left:2px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--fill);color:var(--on-fill)}
+.eh-model{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 12px 0 16px;border:0;background:color-mix(in srgb,var(--tx) 7%,transparent);border-radius:999px;color:var(--tx);font-size:14px;max-width:180px;cursor:pointer}.eh-model span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-send,.eh-talk{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--fill);color:var(--on-fill)}
 .eh-send:disabled{opacity:.35}.eh-box.has .eh-talk,.eh-box:not(.has) .eh-send{display:none}
 .eh-att{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .eh-atti{position:relative;width:72px;height:72px;border-radius:var(--rad-m,12px);overflow:hidden;background:var(--el);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
@@ -66,10 +68,10 @@
 .eh-pdf{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:var(--rad-m,12px);background:var(--card);border:1px solid var(--line);font-size:12.5px;text-decoration:none;max-width:200px}
 .eh-pdf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Needs you, the panel on the right (over the page on a phone) */
-.eh-side{width:380px;flex-shrink:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);padding:0 16px 20px}
-.eh-side-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;height:48px;background:var(--bg);font-size:14px}.eh-side-h b{font-weight:600}
+.eh-side{width:380px;flex-shrink:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);padding:var(--bar) 16px 20px}
+.eh-side-h{display:flex;align-items:center;justify-content:space-between;height:48px;font-size:14px}.eh-side-h b{font-weight:600}
 .eh-side .rc{border:0;background:none;margin:0 -16px 12px;border-radius:0}.eh-side .rc>header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
-@media(max-width:1023px){.eh-side{position:fixed;inset:0;z-index:30;width:auto;border:0;background:var(--bg);padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom))}}
+@media(max-width:1023px){.eh-side{position:fixed;inset:0;z-index:30;width:auto;border:0;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom))}}
 @media(min-width:1024px) and (max-width:1240px){.eh-side{width:320px}}
 .mkt-tabs{margin:0 0 10px}
 /* Talk (2-echo-voice.js, 2026-11-04): the full screen voice conversation */
