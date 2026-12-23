@@ -23,7 +23,7 @@
 /* cards and panels */
 .ui-card,.beat,.bcard,.lx,.lx:last-child,.ev-banner,.ev-invite,.ev-link,.ev-note,.ev-cap,
 .crung,.soldbar,.acceptbar,.paybar,.failbar,.ratebar,.dseller,.lcard,.simcard,.pickc,.revitem,
-.installc-in,.c-post,.pf-card,.sk-card,.distro,.pcmus-list,.st-privacy,.gx-out,.bag-g,.sst,
+.installc-in,.c-post,.pf-card,.sk-card,.distro,.pcmus-list,.gx-out,.bag-g,.sst,
 .pe-link,.pq,.pc-ment,.lpage .lbar{border-radius:var(--rad)}
 .c-post{overflow:hidden}
 @media(min-width:601px){.sr-card{border-radius:var(--rad)}}

@@ -46,34 +46,40 @@ function renderSearchOnly(){
   wirePanels();
 }
 
-/* The Studio is 80KB+ and most visits never open it, so it no longer blocks
-   the first paint: it loads in the background after boot, or on first use. */
-/* Admin → Settings → Studio. Off (the default) hides the beat maker: its room,
-   its button and Remix. Beats already posted still play. */
-const studioOn=()=>SITE.studioOpen===true;
+/* THE STUDIO (v2, 2026-12-23): public/studio/*.js + studio.css, a multitrack studio over the whole
+   screen. Loaded on first use, in order; most visits never open it.
+   Admin → Settings → Studio. Off (the default) hides it from members; an admin still sees its button in
+   // Music, to try it first. */
+const studioOn=()=>SITE.studioOpen===true||!!(ME&&ME.isAdmin);
+const STUDIO_V="?v=1.0",STUDIO_PARTS=["1-dsp","3-sounds","4-model","5-engine","7-record","8-app","9-timeline","10-sheets","11-notes"];
 function ensureStudio(){
   if(window.TNLStudio)return Promise.resolve();
-  if(!STUDIOLOAD)STUDIOLOAD=new Promise((ok,no)=>{
-    const s=document.createElement("script");s.src="/studio.js";
-    s.onload=ok;s.onerror=()=>{STUDIOLOAD=null;no(new Error("studio didn't load"))};
-    document.head.appendChild(s)});
+  if(!STUDIOLOAD){
+    window.LABS_STUDIO_V=STUDIO_V;
+    const put=(tag,at)=>new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,at);e.onload=ok;e.onerror=()=>no(new Error("studio didn't load"));document.head.appendChild(e)});
+    const css=put("link",{rel:"stylesheet",href:"/studio/studio.css"+STUDIO_V});
+    STUDIOLOAD=Promise.all([css,...STUDIO_PARTS.map(f=>put("script",{src:"/studio/"+f+".js"+STUDIO_V,async:false}))]).catch(e=>{STUDIOLOAD=null;throw e});
+  }
   return STUDIOLOAD;
 }
-function withStudio(fn){ensureStudio().then(fn,()=>toast("Couldn't load the Studio — check your connection"))}
+function withStudio(fn){ensureStudio().then(fn,()=>toast("Couldn't load the Studio. Check your connection."))}
 
+/* The Studio lays itself over the page (#labs-studio, outside #app), so a repaint underneath never touches it. */
 function mountStudio(){
   const el=$("#studiomount");
   if(!el)return;
   if(!window.TNLStudio)return withStudio(()=>{if($("#studiomount"))mountStudio()});
+  if(AUDIO&&!AUDIO.paused)AUDIO.pause();
   TNLStudio.mount(el,{
-    api,
-    toast,
-    onPublish:()=>openLab("culture","talk"),
-    uploadAudio:async(blob)=>{
-      const up=await uploadStream(blob);   // streamed — a kit file can be big
-      return up.url;
-    },
-    // metadata only — never the audio. see studio_events in db.js.
+    api,toast,user:myName(),inapp:!!INAPP,
+    confirm:uiConfirm,prompt:uiPrompt,
+    colors:Object.values(ACCENTS).filter(a=>!a.legacy&&!a.neutral).map(a=>a.hex),ink:onAccent,
+    upload:async b=>(await uploadStream(b)).url,
+    close:()=>navBack(()=>{TAB="labs";try{openLab("culture")}catch(e){}}),
+    join:()=>needAccount("Join to save and publish your music."),
+    /* out of the Studio and into // Music, with the new song's name and cover sheet open */
+    published:t=>{TNLStudio.unmount();TAB="labs";openLab("culture","work");TRACKS=null;TRKEDIT={id:t.id,title:t.title,artworkUrl:t.artworkUrl||"",busy:false,fresh:true};render();toast("Published")},
+    // what gets used, never the audio (studio_events, db.js)
     event:(kind,d)=>{ if(!ME)return;
       req("/api/studio/event",{method:"POST",body:{kind,...d}}).catch(()=>{}) },
   });

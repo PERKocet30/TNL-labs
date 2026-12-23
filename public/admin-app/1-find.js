@@ -60,11 +60,11 @@ const FIND_MAP = [
   ["By seller", "Analytics › Trade", "analytics", () => { ATAB = "trade"; }, "top sellers"],
   ["Any dates", "The date range on every page", "analytics", () => { RPICK = true; }, "custom date range period calendar from to"],
   ["What the numbers mean", "Analytics", "analytics", null, "dictionary definitions meaning"],
-  ["Studio stats", "Analytics", "studio", null, "beat maker sounds"],
+  ["Studio stats", "Analytics", "studio", null, "studio songs recording beat maker sounds"],
   ["Echo open to everyone", "Help desk", "echo", null, "switch members help admins only"],
   // the switches
   ...[["Signups open", "invite only join closed"], ["Guests can look around", "guest access"], ["Skip email confirmation", "auto verify"], ["Google", "sign in with"], ["Apple", "sign in with"], ["Facebook", "sign in with"],
-    ["Market", "buying selling on off"], ["Studio", "beat maker on off"], ["Loop market", "loops"], ["Offer distribution", "distro music core"], ["Weekly reminders", "nudge email"], ["Banner across the app", "announcement"]]
+    ["Market", "buying selling on off"], ["Studio", "studio recording beat maker on off"], ["Loop market", "loops"], ["Offer distribution", "distro music core"], ["Weekly reminders", "nudge email"], ["Banner across the app", "announcement"]]
     .map(([l, k]) => [l, "Settings › Switches", "settings", () => { SYSTAB = "settings"; }, k + " switch setting toggle"]),
 ];
 /* a number from the dictionary opens the Analytics tab that shows it */

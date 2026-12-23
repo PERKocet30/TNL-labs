@@ -14,23 +14,7 @@
 video[data-auto]{cursor:pointer}
 .sr-card .vwrap{margin:0}
 /* your sounds */
-.st-sounds{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.st-sh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
-.st-sh b{font-size:14px}
-.st-kit{margin-top:12px}
-.st-kitname{letter-spacing:.02em;margin-bottom:6px}
-.st-snd{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.st-sp{width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);background:var(--el);color:var(--green);font-size:11px;padding:0;flex-shrink:0}
-.st-sn2{flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st-use{background:var(--el);border:1px solid var(--line2);color:var(--tx);border-radius:999px;padding:4px 9px;font-family:inherit;font-size:11px;letter-spacing:.02em;white-space:nowrap}
-.st-use:hover{border-color:var(--accent-fill);color:var(--green)}
 .st-custom{font-size:12px;color:var(--green);padding:6px 0}
-.st-stabs{display:flex;gap:6px;margin-bottom:10px}
-.st-lslots{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 6px}
-.st-lmeta{letter-spacing:.02em;margin-bottom:8px}
-.st-share{width:26px;height:26px;border-radius:999px;border:1px solid var(--line2);background:var(--el);color:var(--dim);font-size:11px;padding:0;flex-shrink:0}
-.st-share.on{border-color:var(--accent-fill);color:var(--green);background:color-mix(in srgb, var(--accent-fill) 14%, transparent)}
-.st-privacy{margin-top:8px;font-size:11px;letter-spacing:.02em;line-height:1.7;color:var(--dim);border:1px solid var(--line);border-radius:0;padding:8px 10px}
 .st-link{background:none;border:none;color:var(--dim);text-decoration:underline;font-size:12px;padding:0;font-family:inherit}
 .st-link:hover{color:var(--tx)}
 /* selling a sound */
@@ -51,25 +35,6 @@ video[data-auto]{cursor:pointer}
 .simglyph{width:100%;aspect-ratio:1/1;background:var(--el);display:flex;align-items:center;justify-content:center;color:var(--green);font-size:22px}
 .announce{background:color-mix(in srgb, var(--accent-fill) 14%, transparent);border-bottom:1px solid color-mix(in srgb, var(--accent-fill) 40%, transparent);padding:9px 15px;font-size:12.5px;line-height:1.5;color:var(--tx2);text-align:center}
 .closed{border:1px solid var(--line2);border-radius:999px;padding:9px 16px;color:var(--dim);letter-spacing:.02em;font-size:11px;display:inline-block}
-/* held notes + slides */
-.st-c.tail{background:color-mix(in srgb, var(--accent-fill) 30%, transparent);border-color:color-mix(in srgb, var(--accent-fill) 45%, transparent)}
-.st-c.slide{color:#000;font-size:11px;font-weight:900;line-height:1}
-.st-c.on.slide{background:var(--accent-fill);border-color:var(--accent-fill)}
-/* note editor */
-.st-noteedit{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:75}
-@media(min-width:620px){.st-noteedit{align-items:center}}
-.st-nec{width:100%;max-width:400px;padding:18px;max-height:80vh;overflow-y:auto}
-.st-neh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
-.st-neh b{font-size:15px}
-.st-nel{letter-spacing:.02em;margin:14px 0 6px}
-.st-vrow,.st-lpre{display:flex;gap:5px;flex-wrap:wrap}
-.st-lrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.st-lrow input{flex:1;accent-color:var(--accent-fill)}
-.st-slide{width:100%;display:flex;align-items:center;gap:11px;background:var(--el);border:1px solid var(--line);border-radius:0;padding:11px;text-align:left;color:var(--tx)}
-.st-slide.on{border-color:var(--accent-fill);background:color-mix(in srgb, var(--accent-fill) 12%, transparent)}
-.st-slide b{font-size:13px}
-.st-sglyph{font-size:22px;color:var(--green);width:26px;text-align:center;flex-shrink:0}
-.st-chip.sm{font-size:12px;padding:4px 8px}
 /* the archive — a masonry wall of everything ever posted */
 .archbar{display:flex;gap:8px;padding:12px 14px 8px;align-items:center}
 .archq{flex:1}
@@ -154,7 +119,6 @@ video[data-auto]{cursor:pointer}
    trade worth making. ── */
 input, textarea, select, .in, .search { font-size: 16px !important; }
 .cform .in { font-size: 16px !important; }
-.st-bar2 select, .sel { font-size: 16px !important; }
 /* keep them from looking oversized now they're bigger */
 .in { padding: 11px 13px; }
 .cform .in { padding: 9px 12px; }

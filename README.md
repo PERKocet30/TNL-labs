@@ -54,7 +54,10 @@ src/db.js                           schema, migrations, rep engine, levels, fees
 src/pay.js                          Stripe Connect
 src/mail.js                         email via Resend
 src/palette.js                      every colour
-public/studio.js                    the Studio (beat maker; off by default, loads only when used)
+public/studio/*.js · studio.css      the Studio (v2, 2026-12-23: a multitrack studio; loads only when opened; off = admins only).
+                                    1-dsp signal maths · 2-worklets audio thread · 3-sounds kits and instruments · 4-model the project and
+                                    its edits · 5-engine playing and rendering · 6-worker · 7-record mic and on-phone copies · 8-app the
+                                    song that's open · 9-timeline · 10-sheets · 11-notes
 public/admin.html                   the admin dashboard (shell; app in public/admin-app/)
 public/door.js                      the door's vial loader and mark
 public/sw.js                        service worker (installable app, offline shell)

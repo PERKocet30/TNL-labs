@@ -3180,6 +3180,39 @@ console.log("\nGOOGLE / APPLE · PHONE");
   await d.ctx.close();
 }
 
+/* ---- the Studio (2026-12-23) ---- */
+{
+  const d = await device("studio", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await d.ctx.addInitScript(() => { localStorage.setItem("tnl-token", "e2e-tester-session"); localStorage.setItem("tnl-intro-seen", "1"); sessionStorage.setItem("tnl-in", "1"); });
+  const p = d.page;
+  await step(d, "the Studio opens from // Music, and a demo plays on one tap", async () => {
+    await p.goto(B + "/"); await p.waitForFunction(() => typeof ME !== "undefined" && ME && SITE, null, { timeout: 8000 });
+    ok(await p.evaluate(() => { SITE.studioOpen = false; const was = ME.isAdmin; ME.isAdmin = false; const off = studioOn(); ME.isAdmin = true; const adm = studioOn(); ME.isAdmin = was; SITE.studioOpen = true; return !off && adm; }), "switched off, members still see it (or admins don't)");
+    await p.evaluate(() => openLab("culture")); await p.locator("#openstudio").tap(); await p.waitForSelector("[data-demo]", { timeout: 8000 }); await p.locator("[data-demo]").tap();
+    await p.waitForFunction(() => LabsStudio.eng.playing && LabsStudio.eng.now() > 1 && LabsStudio.eng.level(LabsStudio.eng.g.an[0]) > 0.05, null, { timeout: 15000 });
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "something runs off the side");
+    await p.locator("[data-play]").tap(); ok(await p.evaluate(() => !LabsStudio.eng.playing), "stop didn't stop");
+  });
+  await step(d, "a take lands on the beat (the song played back into the mic, measured)", async () => {
+    await p.locator("[data-home]").tap(); await p.locator('[data-new="drum"]').tap(); await p.waitForTimeout(400);
+    const r = await p.evaluate(async () => { const X = LabsStudio, { S, M, eng, R } = X; await X.wake(); const out = eng.ctx.createMediaStreamDestination(); eng.g.out.connect(out); navigator.mediaDevices.getUserMedia = async () => out.stream.clone();
+      const delay = await R.checkTiming(eng.ctx, eng.g.out); R.pref("delay", (delay || 0) * 1000); X.edit((q) => { q.bpm = 120; }); X.addPart(S.tr, [0, 1, 2, 3].map((b) => ({ p: 3, s: b, l: 0.25, v: 1 })), 1); X.edit((q) => { q.tracks[0].regions[0].len = 12; }); eng.pos = 0;
+      const v = X.addTrack("audio"); X.edit(() => { v.fx = M.fx(); }); await X.record(); await new Promise((ok) => setTimeout(ok, 2000 + 2800)); await X.stopRec(); const g = M.T(S.p, v.id).regions[0]; if (!g) return { delay, off: [] };
+      const b = eng.bank.raw.get(g.src), x = b.getChannelData(0), sr = b.sampleRate, off = []; for (let k = 0; k < 5; k++) { const s = Math.floor((g.off + k * 0.5 - 0.1) * sr), e = s + Math.floor(0.25 * sr); let m = 0; for (let i = s; i < e; i++) m = Math.max(m, Math.abs(x[i])); for (let i = s; i < e; i++) if (Math.abs(x[i]) > m * 0.3) { off.push((i / sr - g.off - k * 0.5) * 1000); break; } } return { delay, off }; });
+    ok(r.delay != null, "the timing check heard nothing"); ok(r.off.length === 5 && r.off.every((v) => Math.abs(v) < 5), "takes are off the beat by " + r.off.map((v) => v.toFixed(1)).join(", ") + " ms");
+  });
+  await step(d, "with the pads open: what you play is added to the groove, and Record stops it", async () => {
+    await p.evaluate(() => { const X = LabsStudio; X.R.pref("count", false); X.eng.pos = 0; X.openNotes(X.S.p.tracks[0].regions[0].id); X.edit((q) => { q.tracks[0].regions[0].notes = [{ p: 0, s: 0, l: 0.25, v: 1 }]; }); });
+    await p.locator("[data-rec]").tap(); await p.waitForFunction(() => LabsStudio.S.rec, null, { timeout: 5000 }); await p.waitForTimeout(400); await p.locator('[data-hit="1"]').tap(); await p.waitForTimeout(400); await p.locator("[data-rec]").tap();
+    await p.waitForFunction(() => !LabsStudio.S.rec && LabsStudio.S.p.tracks[0].regions.some((r) => r.notes.some((n) => n.p === 1) && r.notes.some((n) => n.p === 0)), null, { timeout: 4000 }); await p.locator("[data-nclose]").tap();
+  });
+  await step(d, "it saves by itself, and publishes to // Music", async () => {
+    await p.evaluate(() => { LabsStudio.S.dirty = true; return LabsStudio.save(); }); await p.waitForFunction(() => LabsStudio.S.state === "Saved" && Object.values(LabsStudio.S.p.audio).every((a) => a.url), null, { timeout: 10000 });
+    await p.locator('[data-sheet="finish"]').tap(); await p.fill("#lsTitle", "Studio test"); await p.locator("[data-publish]").tap(); await p.waitForFunction(() => !document.querySelector("#labs-studio") && TRKEDIT && TRKEDIT.title === "Studio test", null, { timeout: 30000 });
+  });
+  await d.ctx.close();
+}
+
 await browser.close();
 stop();
 console.log(`\n  ${pass} passed, ${fail} failed`);

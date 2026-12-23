@@ -23,7 +23,7 @@ t("the bar, the round buttons and the admin's take it", [".app>.nav{", ".app>.to
 t("no colour typed in the glass styles", !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(g));
 for (const [n, s] of [["app", g], ["admin", sh]]) t(`${n}: every frost has Safari's spelling beside it`, (s.match(/(?<!-webkit-)backdrop-filter:/g) || []).length === (s.match(/-webkit-backdrop-filter:/g) || []).length);
 console.log("\nEVERYWHERE SOMETHING FLOATS");
-for (const s of [".enter-fr", ".toast", ".upd", ".sr-new", ".pq", ".st-nec", ".vplay", ".vmute", ".caro-n", ".galn", ".msize", ".app>.nav", ".app>.top .ib", ".nowbar", ".pickc", ".c-menu", ".cs", ".ui-alert", ".lbar", ".cx-th", ".composer", ".echo-box", ".c-jump", ".po-x", ".sheetc"]) t(`${s} is glass`, g.split("}").some((r) => r.includes(s) && /var\(--glass2?\)|var\(--(frost|clear)\)/.test(r)));
+for (const s of [".enter-fr", ".toast", ".upd", ".sr-new", ".pq", ".vplay", ".vmute", ".caro-n", ".galn", ".msize", ".app>.nav", ".app>.top .ib", ".nowbar", ".pickc", ".c-menu", ".cs", ".ui-alert", ".lbar", ".cx-th", ".composer", ".echo-box", ".c-jump", ".po-x", ".sheetc"]) t(`${s} is glass`, g.split("}").some((r) => r.includes(s) && /var\(--glass2?\)|var\(--(frost|clear)\)/.test(r)));
 t("posts, pictures and cards stay solid", !/\.(post|sr-card|post-img|lcard|bcard|lx)\b[^{}]*\{[^}]*--(glass|frost)/.test(g));
 const order = read("src/app/order.mjs");
 t("the glass styles load last", order.indexOf('"styles/glass.css"') > order.indexOf('"styles/wide.css"'));

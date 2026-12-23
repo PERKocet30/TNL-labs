@@ -16,11 +16,10 @@
 .nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{background:var(--glass2)}
 .c-jump,.nowbar{box-shadow:var(--lift)}
 /* on a picture or a video (its play, its sound, its count), and what pops up over a screen: a word, a pill, an upload */
-.vplay,.vmute,.climb-x,.galn,.caro-n,.mlike:not(.big),.msize,.toast,.upd,.sr-new,.pq,.st-nec{color:var(--tx);border:1px solid var(--rim);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.vplay,.vmute,.climb-x,.galn,.caro-n,.mlike:not(.big),.msize,.toast,.upd,.sr-new,.pq{color:var(--tx);border:1px solid var(--rim);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 .vplay,.vmute,.climb-x{border-radius:50%;background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
 .galn,.caro-n,.msize,.toast,.upd,.sr-new{border-radius:999px}
 .toast,.upd,.sr-new,.pq{box-shadow:var(--lift)}
-.st-nec{border-radius:24px 24px 0 0}@media(min-width:620px){.st-nec{border-radius:24px}}
 
 /* the door: the whole screen is one sheet of glass, lit by the newest work in the Showroom (doorLight, public/door.js); the tap clears it */
 .enter-art,.enter-fr{position:absolute;inset:0}
@@ -30,7 +29,7 @@
 .enter-fr{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 
 /* sheets from the bottom: round at the top, and a lighter shade behind so the page is there to see through */
-.pick,.c-mbg,.cs-bg,.st-noteedit,.ui-ov.ui-alertov{background:var(--shade)}   /* never frosted itself: the sheet would have nothing to frost */
+.pick,.c-mbg,.cs-bg,.ui-ov.ui-alertov{background:var(--shade)}   /* never frosted itself: the sheet would have nothing to frost */
 .pickc,.c-menu,.cs{border-radius:24px 24px 0 0;border-bottom:0}
 .ui-ov .ui-alert,.ui-ov .ui-choose{border-radius:24px 24px 0 0}
 .pickrow:hover,.c-ma:active,.cs-a:active,.cx-pick:active{background:color-mix(in srgb,var(--tx) 8%,transparent)}

@@ -299,8 +299,9 @@ app.get("/api/admin/source", auth, admin, (req, res) => {
   const include = [
     "src/server.js", "src/assemble.mjs", "src/app/order.mjs", "src/server/order.mjs", ...parts, "src/server.runtime.js",
     "src/db.js", "src/pay.js", "src/mail.js", "src/palette.js",
-    "public/index.html", "public/studio.js", "public/admin.html", "public/door.js", "public/sw.js",
+    "public/index.html", "public/admin.html", "public/door.js", "public/sw.js",
     ...(existsSync(join(root, "public/admin-app")) ? readdirSync(join(root, "public/admin-app")).sort().map((f) => "public/admin-app/" + f) : []),
+    ...readdirSync(join(root, "public/studio")).sort().map((f) => "public/studio/" + f),
     "public/manifest.webmanifest",
     "package.json", "README.md", "RAILWAY.md",
   ].filter((f) => existsSync(join(root, f)));
