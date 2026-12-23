@@ -1,38 +1,108 @@
-/* POST v2.4 — 2026-10-30 ("12 likes" on every post). v2.3 — the maker's "12 likes" line. v2.2 — 2026-10-25. Captions the way Instagram's feed has them: in
-   the feed, the name and the caption up to its first line break, then
-   "… more" right after the words (capHTML, app/posts/extras) opens the
-   rest in place; the opened post shows it all. Line breaks are kept
-   ("A TEAM🪖⏎⏎The latest drop…" was one run-on line).
-   POST v2 — 2026-10-12 (logic: postHTML in
-   app/posts/archive-posts.js, srCardHTML in app/showroom/showroom.js, helpers in
-   app/posts/extras.js). Name line, then the song or the place; the
-   caption after the buttons; the time; tagged people on the picture. */
+/* POST v3.0 — 2026-12-23 ("remake how posts show up to match Claude's user interface"). A post reads like
+   a message in a conversation: who and when, what they said, then the work, then quiet buttons. In the
+   feed the work is a soft card; opened, it's shown whole and square, edge to edge. Comments are
+   replies in plain text, and an opened post's box floats at the bottom (glass.css).
+   Drawn by srCardHTML (app/showroom/showroom), postHTML and commentsHTML (app/posts/archive-posts),
+   helpers in app/posts/extras. In the feed the words stop at the first line break or about two
+   lines, then "… more" opens the rest in place; line breaks are kept. */
+.sr-card{break-inside:avoid;margin-bottom:11px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.sr-card .sr-head,.post-h{display:flex;align-items:center;gap:10px}
+.sr-card .sr-head{padding:14px 10px 10px 16px}
+.sr-who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.sr-who .av.sm,.post-h>.av{width:36px;height:36px}
+.sr-more,.post-h .pmore{flex:none;width:40px;height:40px;padding:0;margin-left:auto}
 .post-hw{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.post-names{font-size:14px;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.post-names .post-by{font-size:14px;font-weight:700}
+.post-names{font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post-names .post-by{font-size:15px;font-weight:700}
 .post-names .lvl{font-size:10px;margin:0 2px 0 4px;vertical-align:1px}
-.post-loc{font-size:12px;line-height:16px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.post-hw .muschip{font-size:12px;color:var(--tx2)}
-.post-cap,.post-body,.sr-body{white-space:pre-line}
+.post-sub{display:flex;align-items:center;gap:5px;min-width:0;font-size:13px;line-height:17px;color:var(--dim);white-space:nowrap}
+.post-when{flex:none}
+.post-when+*::before{content:"·";flex:none;margin-right:5px;color:var(--dim)}
+.post-loc{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.post-sub .muschip{min-width:0;margin:0;font-size:13px;line-height:17px;color:var(--tx2)}
+.post-sub .muschip::before{margin-right:0}
+.post-sub .muschip .dim{overflow:hidden;text-overflow:ellipsis}
+
+/* what they said */
+.sr-body,.post-cap,.post-body{font-size:15px;line-height:1.5;color:var(--tx);white-space:pre-line;overflow-wrap:anywhere}
+.sr-body{margin:0 16px 12px}
+.post-cap,.post-body{margin:10px 0 12px}
 .cap-full,.open>.cap-prev{display:none}
 .open>.cap-full{display:inline}
 .capmore{border:0;background:none;margin:0;padding:0;font:inherit;line-height:inherit;color:var(--dim);cursor:pointer}
+
+/* the work */
 .post-media{position:relative}
+.sr-card .post-media{margin:0 16px;border-radius:var(--rad);overflow:hidden}
+.sr-card .caro{margin-top:0;border:0}
+.sr-img{width:100%;display:block;cursor:zoom-in}
+.sr-txt{font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.sr-card .post-media:has(>.sr-txt){border-radius:0}
 .px-tagbtn{position:absolute;left:10px;bottom:10px;z-index:2;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.post-cap{font-size:14px;line-height:1.45;color:var(--tx);margin-top:8px;word-break:break-word}
-.post-capu,.sr-body b{font-weight:700;cursor:pointer;margin-right:2px}
-.post-when{font-size:12px;line-height:16px;color:var(--dim);margin-top:6px}
-.post .ig-viewc,.sr-card .ig-viewc{padding-top:4px}
-.c-quick{display:flex;justify-content:space-between;padding:12px 2px 2px}
-.c-quick button{background:none;border:0;font-size:24px;line-height:1;padding:4px;cursor:pointer}
 /* a picture that can't load (app/media/img-fallback.js) keeps its space */
 .img-gone{width:100%;display:flex;align-items:center;justify-content:center;background:var(--el);color:var(--dim);font-size:13px}
-.px-likers{display:block;margin-top:8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:18px;font-weight:700;text-align:left;cursor:pointer}
+
+/* the buttons: small and quiet, a thumb's size to hit */
+.sr-meta{padding:6px 16px 14px}
+.sr-acts,.post-acts{display:flex;align-items:center;gap:2px;margin-left:-10px}
+:is(.sr-acts,.post-acts) .igact{min-width:42px;height:42px;padding:0 10px;gap:6px;justify-content:center;border-radius:999px;color:var(--tx2)}
+:is(.sr-acts,.post-acts) .igact svg{width:20px;height:20px}
+:is(.sr-acts,.post-acts) .igact.on{color:var(--green)}
+.igact-n{font-size:13px;font-weight:600}
+.igact-n:empty{display:none}
+@media(hover:hover) and (pointer:fine){:is(.sr-acts,.post-acts) .igact:hover{background:var(--el);color:var(--tx)}}
+/* who liked it: "12 likes" beside an opened post's buttons; "Liked by …" with faces on a card */
+.px-likers{margin-left:auto;padding:10px 0;border:0;background:none;color:var(--tx2);font:inherit;font-size:13px;line-height:18px;font-weight:600;cursor:pointer}
 .px-likers.zero{font-weight:400;color:var(--dim)}
 .px-likers.theirs.zero{visibility:hidden}
-/* "Liked by … and N others" on a Showroom card (2026-11-04) */
-.px-likedby{display:flex;align-items:center;gap:8px;margin:2px 0 6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:18px;text-align:left;cursor:pointer;min-height:22px}
-.px-likedby b{font-weight:700}
+.px-likedby{display:flex;align-items:center;gap:8px;margin:0;padding:2px 0 4px;border:0;background:none;color:var(--tx2);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;min-height:24px}
+.px-likedby b{font-weight:700;color:var(--tx)}
 .lb-avs{display:flex;flex:none}
 .lb-avs .av{width:20px;height:20px;font-size:8px}
 .lb-avs .av+.av{margin-left:-7px}
+
+/* comments: replies, in plain text */
+.ig-viewc{background:none;border:0;color:var(--dim);font:inherit;font-size:14px;padding:4px 0;cursor:pointer;text-align:left}
+.cwrap{padding-top:4px}
+.crow{display:flex;gap:10px;padding:10px 0}
+.crow>.av.sm{width:30px;height:30px}
+.cbody{flex:1;min-width:0}
+.cby{font-weight:700;font-size:14px;margin-right:6px;cursor:pointer}
+.cwhen,.c-none{font-size:13px;color:var(--dim)}
+.c-none{padding:10px 0 4px}
+.ctext{font-size:15px;line-height:1.5;color:var(--tx);margin-top:1px;overflow-wrap:anywhere}
+.cmore{flex:none;width:36px;height:36px;margin:-4px -8px 0 0;padding:0;border-radius:50%;color:var(--dim)}
+.cform{display:flex;align-items:center;gap:4px;margin-top:8px;padding:5px;border:1px solid var(--line2);border-radius:26px}
+.cform .in{flex:1;min-width:0;padding:8px 12px;background:none;border-color:transparent}
+.cform .send{flex:none;width:38px;height:38px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cjoin{width:100%;margin-top:8px;min-height:44px;background:var(--el);border:0;color:var(--tx);border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.c-quick{display:none;justify-content:space-between;padding:4px 6px}
+:is(.cwrap,.po-foot):focus-within .c-quick{display:flex}
+.c-quick button{background:none;border:0;font-size:22px;line-height:1;padding:6px;cursor:pointer}
+
+/* a post in a lab's Talk: the same message, on a soft card */
+.c-row.card .post{border:0;border-radius:var(--rad);background:color-mix(in srgb,var(--tx) 4%,transparent);padding:12px 14px 6px}
+.c-row.card .post-media{border-radius:var(--rad-m);overflow:hidden}
+.c-row.card .post-media :is(.post-img,.post-vid,.caro){margin:0;border:0}
+
+/* an opened post: one column of reading, the work whole and square */
+.po-body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.po-body .post{border:0;background:none;padding:6px 0 4px}
+.po-body .post>*{margin-left:16px;margin-right:16px}
+.po-body .post>.post-h{margin-right:10px}
+.po-body .post>.post-media{margin:0}
+.po-body .post>.post-acts{margin:6px 16px 0 6px}
+.po-body .post>.px-shop{margin:0 2px}
+.po-body :is(.post-img,.post-vid,.caro){margin:0;border:0}
+.po-body .post-img{max-height:none}
+.po-foot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.po-foot>*{pointer-events:auto;margin-top:0}
+
+/* a phone's feed: posts sit on the page, space between them and no lines */
+@media(max-width:600px){
+.sr-grid{padding:0 0 30px}
+.sr-card{border:0;background:transparent;margin-bottom:0}
+.sr-meta{padding-bottom:22px}
+.sk-card{border:0;padding:14px 16px}
+.sk-card .sk-img{border-radius:var(--rad)}
+}

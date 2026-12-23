@@ -40,27 +40,27 @@ const av = (u, cls = "") => u && u.avatarUrl ? `<img class="av ${cls}" src="${es
   : `<span class="av ${cls}">${esc(((u && (u.displayName || u.username)) || "?").slice(0, 2).toUpperCase())}</span>`;
 
 /* drawn icons — same geometry as the app */
-const di = (d, s = 16, fill = "none") => `<svg class="di" viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${d}</svg>`;
+const di = (d, s = 16, fill = "none") => `<svg class="di" viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill}" stroke="currentColor" stroke-width="${s<17?1.9:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
   check: di('<path d="M5 12l5 5 9-10"/>'), x: di('<path d="M6 6l12 12M18 6L6 18"/>', 18), out: di('<path d="M8 16L16 8M9.5 8H16v6.5"/>', 14),
-  msg: di('<path d="M4 5h16v11H9l-5 4z"/>', 14), pin: di('<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>', 14), trash: di('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', 14),
+  msg: di('<path d="M6.8 4.5h10.4A2.8 2.8 0 0 1 20 7.3v6.4a2.8 2.8 0 0 1-2.8 2.8H9.6l-4 3.1A1 1 0 0 1 4 18.8V7.3a2.8 2.8 0 0 1 2.8-2.8z"/>', 14), pin: di('<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>', 14), trash: di('<path d="M4.5 7h15M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M6.5 7l.8 11.1a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7M10.2 11v5M13.8 11v5"/>', 14),
   down: di('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>', 14), sun: di('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 16),
   moon: di('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', 16), chev: di('<path d="M9 5l7 7-7 7"/>', 14),
 };
 /* the side menu's icons, one per section */
 const NAVI = {
-  home: di('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', 18),
-  market: di('<path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/>', 18), orders: di('<path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/>', 18), listings: di('<path d="M4 4h16v16H4zM4 14l5-5 4 4 3-3 4 4M15 8h.01"/>', 18),
-  sellers: di('<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2M12 11v6M9.5 14h5"/>', 18),
+  home: di('<path d="M4.5 11a2 2 0 0 1 .7-1.5l5.5-4.7a2 2 0 0 1 2.6 0l5.5 4.7a2 2 0 0 1 .7 1.5v6.5a2.5 2.5 0 0 1-2.5 2.5h-2v-5.5H9V20H7a2.5 2.5 0 0 1-2.5-2.5z"/>', 18),
+  market: di('<path d="M6.5 7h11a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zM8.5 7V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1M4 12.5h16"/>', 18), orders: di('<path d="M6.5 7h11a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zM8.5 7V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1M4 12.5h16"/>', 18), listings: di('<path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3zM4 15l4.5-4.5 4.5 4.5 2.5-2.5L20 16M15 8.5h.01"/>', 18),
+  sellers: di('<path d="M5 8h14l-.8 9.7a2.5 2.5 0 0 1-2.5 2.3H8.3a2.5 2.5 0 0 1-2.5-2.3zM9 8V6.5a3 3 0 0 1 6 0V8M12 11.5v5M9.5 14h5"/>', 18),
   analytics: di('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', 18), health: di('<path d="M3 12h4l2-6 4 12 2-6h6"/>', 18),
-  systems: di('<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>', 18),
-  settings: di('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>', 18),
+  systems: di('<path d="M6 4.5h12a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-2.5a2 2 0 0 1 2-2zM6 13h12a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-2.5a2 2 0 0 1 2-2zM8 7.8h.01M8 16.2h.01"/>', 18),
+  settings: di('<circle cx="12" cy="12" r="3"/><path d="M10.3 5.3L10.7 3.1L13.3 3.1L13.7 5.3L15.5 6.1L17.4 4.8L19.2 6.6L17.9 8.5L18.7 10.3L20.9 10.7L20.9 13.3L18.7 13.7L17.9 15.5L19.2 17.4L17.4 19.2L15.5 17.9L13.7 18.7L13.3 20.9L10.7 20.9L10.3 18.7L8.5 17.9L6.6 19.2L4.8 17.4L6.1 15.5L5.3 13.7L3.1 13.3L3.1 10.7L5.3 10.3L6.1 8.5L4.8 6.6L6.6 4.8L8.5 6.1z"/>', 18),
   more: di('<path d="M4 7h16M4 12h16M4 17h16"/>', 18),
   instagram: di('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><path d="M16.5 7.5h.01"/>', 18),
   echo: di('<path d="M4 12h2M8 7v10M12 4v16M16 7v10M20 10v4"/>', 18), echohome: di('<path d="M4 12h2M8 7v10M12 4v16M16 7v10M20 10v4"/>', 18),
-  knowledge: di('<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>', 18),
+  knowledge: di('<path d="M12 7a2.5 2.5 0 0 0-2.5-2.5H5a1 1 0 0 0-1 1V17a1 1 0 0 0 1 1h4.5A2.5 2.5 0 0 1 12 20.5zM12 7a2.5 2.5 0 0 1 2.5-2.5H19a1 1 0 0 1 1 1V17a1 1 0 0 1-1 1h-4.5a2.5 2.5 0 0 0-2.5 2.5"/>', 18),
   people: di('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"/>', 18),
-  content: di('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', 18), events: di('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v3M8 20h8M10 17h4v3h-4z"/>', 18),
+  content: di('<path d="M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5zM5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5zM15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5zM15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1-1.5 1.5h-3.5a1.5 1.5 0 0 1-1.5-1.5v-3.5a1.5 1.5 0 0 1 1.5-1.5z"/>', 18), events: di('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v3M8 20h8M10 17h4v3h-4z"/>', 18),
 };
 
 async function req(path, opts = {}) {

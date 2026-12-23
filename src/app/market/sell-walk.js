@@ -90,7 +90,7 @@ function swWhoHTML(f){
 }
 /* 3 · photos: the form's own picker, so its wiring (upload, cover, remove) is the same */
 function swPhotosHTML(f){
-  const X=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const X=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   return `<p class="sw-p">${sellOne(f)?"Show the piece as it is — front, back, any flaws. The first photo is the cover.":"The first photo is the cover. Add the back, the details, and it on someone."}</p>
     <section class="pf-card"><div class="pf-media">
       ${SELLIMGS.map((im,i)=>`<div class="pf-img"><button type="button" class="pf-imgbtn" data-scover="${i}" aria-label="${i?"Make cover":"Cover photo"}"><img src="${esc(im)}" alt=""></button>

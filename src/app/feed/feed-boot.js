@@ -171,10 +171,12 @@ function wireFeed(){
     try{await api.delPost(b.dataset.delpost);toast("Deleted");loadFeed(true)}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=async()=>{
     const id=+b.dataset.comments;
+    if(b.closest("#poov")){poToComments();return focusDraft()}   // an opened post: its comments are already there
     if(OPENCOMMENTS===id){OPENCOMMENTS=null;CEDIT=null;return paintComments()}
     OPENCOMMENTS=id;CEDIT=null;COMMENTS=[];paintComments();   // opens in place (app/posts/comments.js)
     try{COMMENTS=(await api.comments(id)).comments;if(OPENCOMMENTS===id){paintComments();setTimeout(focusDraft,60)}}catch(e){toast(e.message)}});
   /* quick emoji over the comment box: a tap adds it */
+  document.querySelectorAll("[data-cq]").forEach(b=>b.onmousedown=e=>e.preventDefault());   // the box keeps the keyboard
   document.querySelectorAll("[data-cq]").forEach(b=>b.onclick=()=>{const d=$("#cdraft");if(!d)return;d.value+=b.dataset.cq;d.focus()});
   const cs=$("#csend");if(cs){const go=async()=>{
     const t=$("#cdraft").value.trim();if(!t)return;
@@ -185,7 +187,7 @@ function wireFeed(){
       COMMENTS=[...COMMENTS,{id:"tmp"+Date.now(),body:t,createdAt:Date.now(),editedAt:null,pending:true,
         author:{username:ME.username,displayName:ME.displayName,avatarUrl:ME.avatarUrl,role:ME.role,level:levelFor(ME.rep).id}}];
       bumpComments(id,1);
-      paintComments();setTimeout(focusDraft,40);
+      paintComments();setTimeout(()=>{focusDraft();if(POSTOPEN)poToComments(true)},40);
     }
     try{
       if(editing){await api.editComment(editing,t);CEDIT=null}
@@ -200,12 +202,7 @@ function wireFeed(){
     cs.onclick=go;$("#cdraft").onkeydown=e=>{if(e.key==="Enter")go()}}
   const cc=$("#ccancel");if(cc)cc.onclick=()=>{CEDIT=null;paintComments()};
   const cj=$("#cjoinb");if(cj)cj.onclick=()=>needAccount("Join to comment.");
-  document.querySelectorAll("[data-cedit]").forEach(b=>b.onclick=()=>{CEDIT=+b.dataset.cedit;paintComments();setTimeout(focusDraft,60)});
-  document.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{
-    if(!(await uiConfirm("Delete this comment?","",{okLabel:"Delete",danger:true})))return;
-    try{await api.delComment(b.dataset.cdel);bumpComments(OPENCOMMENTS,-1);COMMENTS=(await api.comments(OPENCOMMENTS)).comments;paintComments()}catch(e){toast(e.message)}});
-  document.querySelectorAll("[data-report]").forEach(b=>b.onclick=()=>reportPost(findAnyPost(b.dataset.report)));   // app/posts/report
-  document.querySelectorAll("[data-crep]").forEach(b=>b.onclick=()=>reportThing({kind:"comment",id:+b.dataset.crep,username:b.dataset.crepu}));
+  document.querySelectorAll("[data-cmore]").forEach(b=>b.onclick=()=>commentMenu(+b.dataset.cmore));   // app/posts/comments
   document.querySelectorAll("[data-repfail]").forEach(b=>b.onclick=()=>reportProblem("A post didn't send"));
   wireProfileLinks();
 }

@@ -664,6 +664,30 @@ console.log("\nMEMBER · PHONE");
     ok(await p.evaluate(() => document.querySelectorAll('#sr-grid .sr-card:not([data-mark="keep"])').length) === 0, "the grid was rebuilt");
     ok(await p.locator("#sr-new").isHidden(), "a reorder alone shouldn't offer new work");
   });
+  /* 2026-12-23 "remake how posts show up to match Claude's user interface" */
+  await step(d, "a post reads like a message, and an opened one like a conversation: the box floats, keeps your words, and ··· holds a comment's actions", async () => {
+    const o = await p.evaluate(() => { const c = [...document.querySelectorAll("#sr-grid .sr-card")].find((x) => x.querySelector(".sr-body") && x.querySelector("img.sr-img") && x.querySelector("[data-comments]")); if (!c) return null;
+      const y = (q) => c.querySelector(q).getBoundingClientRect().top, m = getComputedStyle(c.querySelector(".post-media"));
+      return { id: +c.dataset.pid, order: [y(".sr-name"), y(".post-when"), y(".sr-body"), y(".post-media"), y(".sr-acts")], round: parseFloat(m.borderTopLeftRadius), name: c.querySelector(".sr-body b") }; });
+    ok(o && o.order.every((v, i) => !i || v > o.order[i - 1]) && o.round > 0 && !o.name, "the card isn't name → time → words → the work → buttons, with the work a soft card: " + JSON.stringify(o));
+    await p.evaluate((id) => openPostById(id), o.id);
+    await p.waitForSelector("#poov .po-foot #cdraft", { timeout: 5000 }); await settled(p);
+    const box = () => p.evaluate(() => { const r = document.querySelector("#poov .cform").getBoundingClientRect(); return { top: Math.round(r.top), gap: innerHeight - r.bottom }; });
+    const b0 = await box();
+    ok(b0.gap >= 0 && b0.gap < 60, "the comment box isn't floating at the bottom: " + JSON.stringify(b0));
+    await p.evaluate(() => { document.querySelector("#poov .po-body").scrollTop = 400; });
+    ok((await box()).top === b0.top, "the box scrolled away with the post");
+    await p.locator("#poov #cdraft").fill("floating " + d.name); await p.locator("#poov #csend").tap();
+    const mine = p.locator("#poov .crow").filter({ hasText: "floating " + d.name }).last();
+    await mine.locator(".cmore").waitFor({ timeout: 6000 }); await settled(p);
+    await p.locator("#poov #cdraft").fill("half written");
+    await mine.locator(".cmore").tap(); await p.getByText("Edit", { exact: true }).last().tap();
+    await p.waitForSelector("#poov #ccancel", { timeout: 4000 });
+    ok((await p.locator("#poov #cdraft").inputValue()) === "floating " + d.name, "Edit didn't put the comment in the box");
+    await p.locator("#poov #ccancel").tap();
+    ok((await p.locator("#poov #cdraft").inputValue()) === "half written", "editing a comment threw away what you were writing");
+    await p.evaluate(() => { POSTOPEN = null; OPENCOMMENTS = null; render(); }); await p.waitForTimeout(300);
+  });
   /* 2026-10-14: every post anywhere — a Talk message, a share — made every open
      Showroom re-rank. Only new finished work refreshes it now, once, after a
      short random wait. */
@@ -1177,10 +1201,11 @@ console.log("\nMEMBER · PHONE");
     ok(await p.locator(".pick").getByText("@friend").count() === 1, "tapping the person icon didn't list who's tagged");
     await p.locator("#pickx").tap();
     ok(/Brooklyn/.test(await p.locator("#poov .post-h .post-loc").first().textContent()), "no place under the name");
-    /* …and the caption comes after the buttons, "username caption", then the time */
-    ok(await p.evaluate(() => { const po = document.querySelector("#poov .post"), a = po.querySelector(".post-acts"), c = po.querySelector(".post-cap"), w = po.querySelector(".post-when");
-      return !!(a && c && w) && !!(a.compareDocumentPosition(c) & 4) && !!(c.compareDocumentPosition(w) & 4) && /^tester\s/.test(c.textContent.trim()) && /ago|Just now/.test(w.textContent); }),
-      "the post is in the wrong order: buttons → \"tester caption\" → time");
+    /* …and it reads like a message (2026-12-23): the time under the name, the words, the work, then the buttons */
+    ok(await p.evaluate(() => { const po = document.querySelector("#poov .post"), parts = [".post-h .post-when", ".post-cap", ".post-media", ".post-acts"].map((q) => po.querySelector(q));
+      return parts.every((e, i) => e && (!i || (parts[i - 1].compareDocumentPosition(e) & 4))) && !/^tester\s/.test(parts[1].textContent.trim()) && /ago|Just now/.test(parts[0].textContent); }),
+      "the post is in the wrong order: name and time → words → the work → buttons");
+    ok(await p.evaluate(() => !document.querySelector("#poov .po-foot")), "a comment box floats over a post with comments off");
     ok(await p.locator('#poov .igact[data-comments]').isHidden(), "comment button still showing");
     /* 2026-10-18 "errors in … post on profiles": the app went soft, but a post is a post — no rounded frame, a square picture */
     ok(await p.evaluate(() => { const po = document.querySelector("#poov .post"), m = po.querySelector(".post-img, .post-vid");

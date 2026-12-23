@@ -12,7 +12,7 @@
    art says "finish" where clothes say "colour".
    v1 (2026-09-30): a free-typed row per size/colour. */
 const PV_SIZES=["XS","S","M","L","XL","XXL"];
-const pvX=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const pvX=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
 const pvKey=(s,c)=>(s||"").trim().toUpperCase()+"|"+(c||"").trim().toLowerCase();
 const pvRank=(s,set)=>{const k=(set||PV_SIZES).findIndex(x=>x.toUpperCase()===(s||"").toUpperCase());return k<0?50:k};
 

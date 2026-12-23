@@ -149,6 +149,7 @@ textarea.c-in{resize:none;min-height:42px;max-height:120px;line-height:1.35;font
 .c-mrx button.on{box-shadow:inset 0 0 0 2px var(--accent-fill)}
 .c-mlist{padding-top:4px}
 .c-ma{display:flex;align-items:center;gap:14px;width:100%;padding:13px 8px;background:none;border:0;color:var(--tx);font-size:15px;text-align:left}
+.c-ma .igi svg{width:20px;height:20px}
 .c-ma:active,.cs-a:active,.cx-pick:active{background:var(--el)}
 .c-ma.danger,.cs-a.danger{color:#E5484D}
 .cs{max-height:86vh;max-height:86dvh;display:flex;flex-direction:column}

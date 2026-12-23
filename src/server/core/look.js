@@ -6,7 +6,7 @@
    Same design language as the app and the emails: white by default,
    Black if this browser chose dark in the app (the tnl-theme key),
    Helvetica Neue / Archivo, square cards, pill buttons, the // mark as
-   the only Reagent, drawn icons with 2px square-capped strokes. No
+   the only Reagent, thin drawn icons with round ends. No
    monospace, no emoji. Every page calls lookPage(); change it here.
 ================================================================ */
 /* Colours come from src/palette.js (paletteCss(), inlined by lookPage). */
@@ -58,13 +58,13 @@ h2{font-size:17px;line-height:22px;font-weight:700;margin:0 0 8px}
 
 const lookEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/* Drawn icons: 24px box, 2px stroke, square caps — same as the app. */
+/* Drawn icons: 24px box, a thin line, round ends — same as the app. */
 const LOOK_ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   alert: '<path d="M12 3L2.5 20h19z"/><path d="M12 10v4.5M12 17v.5"/>',
   lock: '<path d="M5 11h14v10H5z"/><path d="M8 11V7.5a4 4 0 018 0V11"/>',
 };
-const lookIcon = (k, size = 40) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${LOOK_ICONS[k] || ""}</svg>`;
+const lookIcon = (k, size = 40) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${size<17?1.9:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LOOK_ICONS[k] || ""}</svg>`;
 
 /* "1 like", "3 likes". */
 const lookCount = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;

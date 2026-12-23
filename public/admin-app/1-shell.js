@@ -12,9 +12,9 @@
 let SHUT = false; try { SHUT = localStorage.getItem("tnl-admin-side") === "shut"; } catch (e) {}
 const SI = {
   side: di('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/>', 18), plus: di('<path d="M12 5v14M5 12h14"/>', 18), search: di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18),
-  menu: di('<path d="M4 8h16M4 16h11"/>', 20), pen: di('<path d="M12 5H5v14h14v-7M10 14l1-4 8-8 3 3-8 8z"/>', 18), caret: di('<path d="M7 10l5 5 5-5"/>', 14), updown: di('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>', 14),
-  stop: di('<rect x="8" y="8" width="8" height="8" fill="currentColor"/>', 18), dots: di('<path d="M5 12h.01M12 12h.01M19 12h.01"/>', 18),
-  up: di('<path d="M12 19V6M6 11l6-6 6 6"/>', 18), needs: di('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>', 18), chat: di('<path d="M4 5h16v11H9l-5 4z"/>', 16),
+  menu: di('<path d="M4 8h16M4 16h11"/>', 20), pen: di('<path d="M12 4.5H7.2A2.7 2.7 0 0 0 4.5 7.2v9.6a2.7 2.7 0 0 0 2.7 2.7h9.6a2.7 2.7 0 0 0 2.7-2.7V12M18 3.9a1.5 1.5 0 0 1 2.1 2.1l-7.6 7.6-3 .9.9-3z"/>', 18), caret: di('<path d="M7 10l5 5 5-5"/>', 14), updown: di('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>', 14),
+  stop: di('<rect x="8" y="8" width="8" height="8" fill="currentColor"/>', 18), dots: di('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>', 18),
+  up: di('<path d="M12 19V6M6 11l6-6 6 6"/>', 18), needs: di('<path d="M6 10a6 6 0 0 1 12 0c0 3.3.7 5 1.7 6.2a.9.9 0 0 1-.7 1.5H5a.9.9 0 0 1-.7-1.5C5.3 15 6 13.3 6 10z"/><path d="M10 20.5a2.3 2.3 0 0 0 4 0"/>', 18), chat: di('<path d="M6.8 4.5h10.4A2.8 2.8 0 0 1 20 7.3v6.4a2.8 2.8 0 0 1-2.8 2.8H9.6l-4 3.1A1 1 0 0 1 4 18.8V7.3a2.8 2.8 0 0 1 2.8-2.8z"/>', 16),
 };
 const shWide = () => matchMedia("(min-width:1024px)").matches;
 const shKey = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘" : "Ctrl ";

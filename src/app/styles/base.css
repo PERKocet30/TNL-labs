@@ -112,16 +112,12 @@ h1,h2,h3{letter-spacing:-.02em}
 
 .msg.pending{opacity:.55}
 .post{background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px 13px}
-.post-h{display:flex;align-items:center;gap:9px}
 .av{width:32px;height:32px;border-radius:50%;background:var(--el);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-family:inherit;font-size:12px;flex-shrink:0;cursor:pointer}
 .post-by{font-weight:700;font-size:13px;cursor:pointer}
 .post-by:hover{color:var(--green)}
 .lvl{background:var(--accent-fill);color:var(--on-accent);font-family:inherit;font-size:11px;padding:1px 5px;border-radius:999px;margin-left:5px}
 
-.post-body{font-size:14px;line-height:1.55;color:var(--tx2);margin:8px 0 2px;word-break:break-word}
 .shared-tag{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-size:12px;font-weight:600;color:var(--green);letter-spacing:0;margin-bottom:6px}
-.post-acts{display:flex;align-items:center;gap:18px;margin-top:11px}
-.igflag{margin-left:auto;color:var(--dim)}
 .igpill{background:var(--accent-fill);color:var(--on-accent);border:0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
 .igpill.ghost{background:transparent;color:var(--tx);border:1px solid var(--line2);margin-left:6px}   /* Not this time (2026-11-15) */
 .igact{background:none;border:0;padding:0;color:var(--tx);display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -133,9 +129,6 @@ h1,h2,h3{letter-spacing:-.02em}
 .igact.on .igi-h{animation:igpop .28s ease}
 @keyframes igpop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.igact.on .igi-h{animation:none}}
-.igact-n{color:var(--tx);font-size:13px;font-weight:600;min-width:6px}
-.ig-viewc{background:none;border:0;color:var(--dim);font-size:13px;padding:8px 0 0;cursor:pointer;font-family:inherit;text-align:left}
-.ig-viewc:hover{color:var(--tx)}
 .ui-ov{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--shade);animation:uifade .15s ease}
 @keyframes uifade{from{opacity:0}to{opacity:1}}
 .ui-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line2);border-radius:0;padding:22px;animation:uipop .18s cubic-bezier(.2,.9,.3,1.15)}
@@ -167,7 +160,7 @@ h1,h2,h3{letter-spacing:-.02em}
 /* post detail — po-* — sits over the profile, full height, theme vars only */
 .po-ov{position:fixed;inset:0;z-index:130;background:var(--bg);display:flex;flex-direction:column}
 .po-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);flex-shrink:0}
-.po-ttl{font-size:14px;font-weight:800}
+.po-ttl{font-size:15px;font-weight:700}
 .po-sp{width:34px}
 .po-x{background:none;border:0;color:var(--tx);font-size:20px;line-height:1;width:34px;text-align:left;cursor:pointer}
 .po-x:active{opacity:.55}

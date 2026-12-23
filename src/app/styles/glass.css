@@ -60,6 +60,10 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
 .po-body::before{content:"";display:block;height:60px}
 .po-x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
 .po-sp{width:44px}
+/* …and its comment box floats over it, like the box in a conversation */
+.po-foot>:is(.cform,.c-quick){border:1px solid var(--rim);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);box-shadow:var(--lift)}
+.po-foot>.cform{border-radius:28px;padding:6px}
+.po-foot>.c-quick{border-radius:22px;margin-bottom:6px}
 /* behind a bar with no edge: the page blurs away under the buttons */
 .po-top::before,.app>.top::before{content:"";position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 88%,transparent) 40%,transparent);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
 

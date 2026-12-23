@@ -63,6 +63,9 @@ function pxNames(p){
 }
 /* The line under the name: the song if there is one, else the place. */
 const pxSub=p=>musChipHTML(p)||(p.location?`<div class="post-loc">${esc(p.location)}</div>`:"");
+/* under the name: when, then the song or the place */
+const pxWhen=p=>`<div class="post-sub">${p.pending||p.failed?"":`<span class="post-when">${igAgo(p.createdAt)}${p.editedAt?", edited":""}</span>`}${pxSub(p)}</div>`;
+const pxHasMedia=p=>!!(p.imageUrl||p.videoUrl||(p.images&&p.images.length)||p.beat);
 /* the like count, unless the maker hid it (they still see it) */
 const pxLikeN=p=>(p.hideLikes&&p.author&&p.author.username!==myName())?"":(p.likeCount||"");
 const PX_PERSON=`<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>`;
@@ -84,7 +87,7 @@ document.addEventListener("click",e=>{
    the feed: the name and the caption up to its first line break, cut near
    two lines, then "… more" right after the words; a tap opens the rest in
    place, line breaks and all. The opened post (CSLOTPO) shows it all. */
-const CAP_PREV=80;
+const CAP_PREV=72;   // two lines at 15px on a phone (80 ran to three, 2026-12-23)
 function capHTML(body){
   const t=String(body||"").trim();
   if(CSLOTPO)return rich(t);
