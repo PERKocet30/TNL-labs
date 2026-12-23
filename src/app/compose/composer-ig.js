@@ -18,7 +18,7 @@ const PC_CAP_MAX=2200;
 /* the pins over the current slide, drawn into the composer's media block */
 function pcPinsHTML(c,i){
   const pins=(c.tags||[]).filter(u=>u.x!=null&&(u.i||0)===i);
-  return `${c.tagMode?`<div class="pc-taghint">Tap the photo where they are</div>`:""}<div class="pc-pinbox">${pins.map(u=>`<button class="pc-pin" style="left:${(u.x*100).toFixed(1)}%;top:${(u.y*100).toFixed(1)}%" data-pcpin="${esc(u.username)}" aria-label="Remove ${esc(u.username)}">${esc(u.displayName||u.username)}<i>${PC_X}</i></button>`).join("")}</div>`;
+  return `${c.tagMode?`<button type="button" class="pc-taghint">${pins.length?`Tap to tag someone else · <b>Done</b>`:"Tap the photo where they are"}</button>`:""}<div class="pc-pinbox">${pins.map(u=>`<button class="pc-pin" style="left:${(u.x*100).toFixed(1)}%;top:${(u.y*100).toFixed(1)}%" data-pcpin="${esc(u.username)}" aria-label="Remove ${esc(u.username)}">${esc(u.displayName||u.username)}<i>${PC_X}</i></button>`).join("")}</div>`;
 }
 /* the picture is drawn letterboxed (object-fit: contain): the box the pins live
    in is the drawn picture, not the slide — so a pin lands on the same spot on
@@ -43,7 +43,7 @@ function pcTagPick(c,at){
     .map(u=>({label:u.displayName,sub:"@"+u.username+(u.role?" · "+u.role:""),avatar:u.avatarUrl,u}));
   openPicker({title:"Tag people",search:"Search people",loading:true,note:"They'll be told they're in it.",
     onSearch:async q=>toTag((await api.mentionable(q)).people||[]),
-    onPick:it=>{if(PCOMPOSE===c&&it.u){(c.tags=c.tags||[]).push(at?{...it.u,x:at.x,y:at.y,i:c.idx||0}:it.u);c.tagMode=false;render()}}});
+    onPick:it=>{if(PCOMPOSE===c&&it.u){(c.tags=c.tags||[]).push(at?{...it.u,x:at.x,y:at.y,i:c.idx||0}:it.u);c.tagMode=!!at&&!isWide();render()}}});   // a phone: the big picture stays so the pin is seen; Done puts it away
   api.mentionable("").then(d=>{if(PICKER){PICKER.items=toTag(d.people||[]);PICKER.loading=false;render()}}).catch(()=>{});
 }
 function pcTagWire(c){

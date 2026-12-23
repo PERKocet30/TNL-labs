@@ -1151,7 +1151,7 @@ console.log("\nMEMBER · PHONE");
   await step(d, "share closes at once and posts in the background; tags, place and comments-off land", async () => {
     const before = (await myPosts()).length;
     await p.evaluate(() => { PCOMPOSE.tags = [{ username: "friend", displayName: "Friend" }]; PCOMPOSE.location = "Brooklyn"; render(); });
-    await p.locator("#pcadv").tap(); await p.waitForSelector("#pccoff");   // 2026-10-21: commenting lives in Advanced settings
+    await toDetails(p); await p.locator("#pcadv").tap(); await p.waitForSelector("#pccoff");   // 2026-10-21: commenting lives in Advanced settings
     await p.locator("#pccoff").check(); await p.locator("#pcadvdone").tap(); await p.waitForTimeout(200);
     await p.locator("#pcgo").tap();
     ok(await p.evaluate(() => !PCOMPOSE), "the creator didn't close straight away");
@@ -1218,7 +1218,7 @@ console.log("\nMEMBER · PHONE");
   });
   /* 2026-12-23 "Remake … the market" */
   await step(d, "Market: Browse · Saved · Orders is one switch; filters sit in the search box and come off as chips; the order is one word", async () => {
-    await p.evaluate(() => { TAB = "market"; MKTVIEW = "browse"; MKTFILT = {}; MKTFILTOPEN = false; render(); }); await p.waitForSelector("#mktgrid [data-mopen]");
+    await p.evaluate(() => { TAB = "market"; MKTVIEW = "browse"; MKTFILT = {}; MKTFILTOPEN = false; render(); }); await p.waitForSelector("#mktgrid [data-mopen]"); await p.waitForTimeout(700);   // measured once it has arrived
     const y0 = (await p.locator(".mk-tabs").boundingBox()).y;
     await p.locator("#mktfiltbtn").tap(); await p.locator('[data-range="100-"]').tap();
     await p.waitForSelector('[data-mkoff="range"]', { timeout: 5000 });
@@ -1282,7 +1282,7 @@ console.log("\nMEMBER · PHONE");
     w = await back();
     ok(w.tab === "showroom", "back from the Market didn't return to the Showroom: " + JSON.stringify(w));
     const d0 = await p.evaluate(() => history.state && history.state.nav);
-    await p.evaluate(() => openProfile(SRPOSTS[0].author.username)); await p.waitForSelector("#sheetx");
+    await p.evaluate(() => openProfile(SRPOSTS.find((x) => x.author.username !== ME.username).author.username)); await p.waitForSelector("#sheetx");
     await p.locator("#sheetx").tap(); await p.waitForTimeout(450);
     const cl = await p.evaluate(() => ({ prof: !!PROFILE, nav: history.state && history.state.nav }));
     ok(!cl.prof && cl.nav === d0, "closing a profile with ✕ left its back step behind (back would do nothing): " + JSON.stringify(cl) + " vs " + d0);
@@ -1756,6 +1756,7 @@ console.log("\nMEMBER · PHONE");
     await p.locator(".pickrow", { hasText: "friend" }).first().tap(); await p.waitForTimeout(400);
     const pin = await p.evaluate(() => (PCOMPOSE.tags || []).find((u) => u.username === "friend"));
     ok(pin && Math.abs(pin.x - 0.5) < 0.05 && Math.abs(pin.y - 0.25) < 0.05 && await p.locator("#pctrack .pc-pin").count() === 1, "the tap didn't become a pin where the tap was: " + JSON.stringify(pin));
+    ok(/Done/.test(await p.locator(".pc-taghint").innerText()), "no Done after placing a pin"); await p.locator(".pc-taghint").tap(); await p.waitForSelector(".pc-box .pc-th img");
     await p.locator("#pcadv").tap(); await p.waitForSelector("#pchide");
     await p.locator("#pchide").check(); await p.locator("#pcalt").fill("A blue test picture"); await p.locator("#pcadvdone").tap(); await p.waitForTimeout(200);
     ok(await p.evaluate(() => PCOMPOSE.hideLikes === true && PCOMPOSE.alt === "A blue test picture"), "Advanced settings didn't stick");

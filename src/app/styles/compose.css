@@ -121,7 +121,7 @@
 /* 2026-10-21: Instagram-level parts (app/compose/composer-ig.js) */
 .pc-slide{position:relative}
 .pc-track.tagging .pc-slide{cursor:crosshair}
-.pc-taghint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.78);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.pc-taghint{position:absolute;border:0;font-family:inherit;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.78);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
 .pc-pinbox{position:absolute;pointer-events:none}
 .pc-pin{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;pointer-events:auto;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.82);color:#fff;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pc-pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:rgba(0,0,0,.82);transform:translateX(-50%) rotate(45deg)}
