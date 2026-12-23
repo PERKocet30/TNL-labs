@@ -120,7 +120,7 @@ async function brainRun(user, token, name, args, askId = 0) {
   const a = args && typeof args === "object" ? args : {};
   if (echoIsHand(name)) return echoHandPropose(user, askId, name, a);   // a card, not an act (echo/hands.js)
   if (name === "web_search") return gemSearch(user, a);   // only Gemini-as-Echo asks for it here: Claude's web search runs on Anthropic's side and never reaches this
-  if (name === "knowledge_file") return knowFileOpen(a.id);   // the file itself, private to admins (knowledge/files.js)
+  if (name === "knowledge_file") return knowFileOpen(a.id, a.part);   // the file itself, private to admins (knowledge/files.js)
   if (name === "ask_gemini") return asEchoAsk(user, a);   // Echo asks Google's model; only the question it wrote leaves (admin/assist.js)
   if (name === "knowledge_add" || name === "knowledge_edit") {
     const r = name === "knowledge_add" ? knowAdd(a, user.id, "echo")

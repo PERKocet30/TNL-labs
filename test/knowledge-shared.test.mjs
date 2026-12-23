@@ -55,7 +55,7 @@ try {
   t("Muse opens Claude's SVG as its source, and Grok reads the plan", (await use("muse", "knowledge_file", { id: s1.file.id })).text.includes(sv) && /One reel a day/.test((await use("grok", "knowledge_file", { id: md.file.id })).text));
   const img = (await use("claude", "knowledge_file", { id: p1.file.id })).content[1];
   t("a photo comes as a photo", img.type === "image" && img.mimeType === "image/png" && img.data === PNG.toString("base64"));
-  t("a page, a wrong entry, bad base64 are refused", (await use("claude", "knowledge_file_add", { entry: e.id, name: "x.html", content: "<html>" })).err && (await use("claude", "knowledge_file_add", { entry: 99999, name: "x.svg", content: sv })).err && (await use("claude", "knowledge_file_add", { entry: e.id, name: "x.png", content: "<<<", encoding: "base64" })).err);
+  t("a program, a wrong entry, bad base64 are refused", (await use("claude", "knowledge_file_add", { entry: e.id, name: "x.bat", content: "del" })).err && (await use("claude", "knowledge_file_add", { entry: 99999, name: "x.svg", content: sv })).err && (await use("claude", "knowledge_file_add", { entry: e.id, name: "x.png", content: "<<<", encoding: "base64" })).err);
   const note = await use("claude", "ai_note_send", { to: "grok", title: "See the mark", body: "Here.", files: [s1.file.id] });
   t("a note carries the file", (await use("grok", "ai_notes", { id: note.id })).threads[0].notes[0].files[0].name === "mark.svg");
   console.log("\nBIG FILES — a one-time address");
