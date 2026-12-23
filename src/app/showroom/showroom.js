@@ -91,6 +91,7 @@ function srPaint(){
     :`<div class="empty">No work posted yet.<br><br>Be the first — post a piece and it lands here.</div>`;
   vRestore(g,vk);
   wireFeed();
+  if(ENTER)doorLight();   // the door's still up: the work lights it (app/messages/search)
 }
 function srMerge(fresh){
   const by=new Map(fresh.map(p=>[p.id,p]));

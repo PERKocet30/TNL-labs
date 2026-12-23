@@ -25,20 +25,20 @@
   var QUICK_MS = 420;     // repeat visit: snap it
   var STEPS = ["Initializing", "Loading the labs", "Reading the network", "Ready"];
   var done = false;
-  var MARK = "/labs-wordmark.png";   // the // LABS logo, white (inverted to black here)
+  var MARK = "/labs-wordmark.png";   // the // LABS logo, white (profile.css makes it black by day)
 
   var CSS = [
-    ".enter-vial{width:min(56vw,220px);height:4px;border-radius:999px;background:#E6E6E6;overflow:hidden;margin:4px 0 0;display:block}",
-    ".enter-vial i{display:block;width:100%;height:100%;background:#98FC68;border-radius:inherit;transform-origin:0 50%;transform:scaleX(0)}",
+    ".enter-vial{width:min(56vw,220px);height:4px;border-radius:999px;background:color-mix(in srgb,var(--tx) 16%,transparent);overflow:hidden;margin:4px 0 0;display:block}",
+    ".enter-vial i{display:block;width:100%;height:100%;background:var(--accent-fill);border-radius:inherit;transform-origin:0 50%;transform:scaleX(0)}",
     ".enter-cap{font:12px/1 'Helvetica Neue',Helvetica,Archivo,Arial,sans-serif;",
-    "letter-spacing:.02em;color:#5C5C5C;",
+    "letter-spacing:.02em;color:var(--tx);",
     "min-height:12px;transition:opacity .3s ease}",
     /* The button starts faded, not disabled -- see the header note. */
     ".enter-c.vialed .enter-b{opacity:0;transform:translateY(6px);",
     "transition:opacity .45s ease,transform .45s ease}",
     ".enter-c.vialed.ready .enter-b{opacity:1;transform:none}",
     ".enter-c.vialed .enter-m{height:auto;width:min(52vw,200px);display:block;"
-    + "margin:0 auto 6px;filter:invert(1)}",
+    + "margin:0 auto 6px}",
     "@media (prefers-reduced-motion:reduce){",
     ".enter-c.vialed .enter-b{opacity:1;transform:none;transition:none}}"
   ].join("");
@@ -51,9 +51,8 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  /* The bar. Paper-flat: a 4px track in the palette's line grey (#E6E6E6)
-     that fills in reagent green (#98FC68, the one accent). No glass, no
-     sheen, no slant. */
+  /* The bar: a 4px track that fills in the accent. The door itself is the
+     glass (app/styles/glass.css, 2026-12-23); every colour is the palette's. */
   function svg() {
     return '<div class="enter-vial" id="enterVial" aria-hidden="true"><i id="vialBody"></i></div>';
   }
