@@ -1,13 +1,13 @@
-/* LABS admin — Knowledge's files v1.0, 2026-12-22 ("why can't the knowledge be files"). The real
+/* LABS admin — Knowledge's files v1.1, 2026-12-23 (text files; which AI kept one). v1.0, 2026-12-22 ("why can't the knowledge be files"). The real
    files kept with an entry (server/knowledge/files.js): attach from the entry, tap one to save it,
    take one off and put it back while editing. The same chips sit under Echo's answer on Echo Home
    when it opened one. The files are private, so each is fetched with the admin's own session —
    there is no link to copy. */
-const KFILE_TYPES = ".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.zip,image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf,application/zip";
+const KFILE_TYPES = ".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.zip,.md,.txt,.csv,.json,image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf,application/zip,text/plain,text/markdown,text/csv,application/json";
 const KFILE_MAX = 50 * 1024 * 1024, KFPICS = new Map();   // file id → a blob: address for its little picture
 const kfSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 const kfIcon = (f) => (/^(image|svg)$/.test(f.kind) && f.bytes < 4 * 1048576 ? `<i class="kf-pic" data-kfpic="${f.id}">${KFPICS.has(f.id) ? `<img src="${KFPICS.get(f.id)}" alt="">` : ""}</i>` : `<i class="kf-pic">${NAVI.knowledge}</i>`);
-const kfChips = (files) => ((files || []).length ? `<div class="kf-row">${files.map((f) => `<button class="kf" data-kfsave="${f.id}" data-name="${esc(f.name)}" aria-label="Save ${esc(f.name)}">${kfIcon(f)}<span><b>${esc(f.name)}</b><small>${kfSize(f.bytes)}</small></span>${I.down}</button>`).join("")}</div>` : "");
+const kfChips = (files) => ((files || []).length ? `<div class="kf-row">${files.map((f) => `<button class="kf" data-kfsave="${f.id}" data-name="${esc(f.name)}" aria-label="Save ${esc(f.name)}">${kfIcon(f)}<span><b>${esc(f.name)}</b><small>${kfSize(f.bytes)}${f.by ? " · from " + esc(noteName(f.by)) : ""}</small></span>${I.down}</button>`).join("")}</div>` : "");
 /* while editing: take one off, or put one back */
 const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Take off</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfback="${f.id}">Put back</button></div>`).join("")}` : "");
 async function kfFetch(id) {

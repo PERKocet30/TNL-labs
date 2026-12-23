@@ -100,7 +100,7 @@ try {
   const kt = tools.find((x) => x.name === "knowledge");
   t("a `knowledge` tool, marked read-only", kt && kt.annotations.readOnlyHint === true && /creed/.test(kt.description));
   const wt = tools.filter((x) => /^knowledge_/.test(x.name)).map((x) => x.name).sort();
-  t("two write tools and no other: knowledge_add and knowledge_edit, marked not read-only, never destructive", wt.join() === "knowledge_add,knowledge_edit" && tools.filter((x) => /^knowledge_/.test(x.name)).every((x) => x.annotations.readOnlyHint === false && x.annotations.destructiveHint === false));
+  t("the write tools are these and no other: entries, files, notes (2026-12-23) — none destructive", wt.join() === "knowledge_add,knowledge_edit,knowledge_file,knowledge_file_add" && tools.filter((x) => x.annotations.readOnlyHint === false).map((x) => x.name).sort().join() === "ai_note_send,knowledge_add,knowledge_edit,knowledge_file_add" && tools.every((x) => x.annotations.destructiveHint === false));
   t("the add tool names every kind and asks for plain words, never private things", /decision \(Decisions\)/.test(JSON.stringify(tools.find((x) => x.name === "knowledge_add").inputSchema)) && /never.*private/i.test(tools.find((x) => x.name === "knowledge_add").description));
   const kr = JSON.parse((await rpc("tools/call", { name: "knowledge", arguments: { kind: "creed" } })).result.content[0].text);
   t("Claude reads the creed through it", kr.entries.some((e) => e.title === "The creed" && /take over/.test(e.body)) && kr.entries.every((e) => e.kind === "creed"));
@@ -123,7 +123,7 @@ try {
   t("a kind that doesn't exist, or no words, is refused — including 'constructor' and '__proto__' (not kinds, whatever an object says)", (await rpc("tools/call", { name: "knowledge_add", arguments: { kind: "secrets", title: "x", body: "y" } })).result?.isError === true && (await rpc("tools/call", { name: "knowledge_add", arguments: { kind: "constructor", title: "x", body: "y" } })).result?.isError === true && (await rpc("tools/call", { name: "knowledge_edit", arguments: { id: wrj.id, kind: "__proto__" } })).result?.isError === true && (await A("POST", "/api/admin/knowledge", { kind: "constructor", title: "x", body: "y" })).s === 400 && (await rpc("tools/call", { name: "knowledge_add", arguments: { kind: "note", title: "x" } })).result?.isError === true);
   t("editing an entry that isn't there is an error", (await rpc("tools/call", { name: "knowledge_edit", arguments: { id: 999999, body: "z" } })).result?.isError === true);
   t("the connector can't put away or delete: archived is ignored, and there is no such tool", !(await rpc("tools/call", { name: "knowledge_edit", arguments: { id: wrj.id, archived: true } })).result?.isError && (await entry(wrj.id)).archived === false && (await rpc("tools/call", { name: "knowledge_delete", arguments: { id: wrj.id } })).result?.isError === true);
-  t("nothing else can be written through it (no tool that writes members, settings, orders or posts)", !tools.some((x) => x.annotations.readOnlyHint === false && !/^knowledge_/.test(x.name)));
+  t("nothing else can be written through it (no tool that writes members, settings, orders or posts)", !tools.some((x) => x.annotations.readOnlyHint === false && !/^(knowledge_|ai_note_)/.test(x.name)));
   /* Grok, from its own callback, writes as Grok */
   const greg = (await call(null, "POST", "/oauth/register", { redirect_uris: ["https://grok.com/connectors/oauth/callback"] })).j;
   const gv = "g".repeat(50), gch = createHash("sha256").update(gv).digest("base64url");

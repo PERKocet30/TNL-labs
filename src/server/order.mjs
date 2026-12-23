@@ -165,6 +165,7 @@ export const SERVER = [
   // connector
   "connector/oauth.js",
   "connector/tools.js",
+  "knowledge/shared.js",   // what the linked AIs share: notes and files (2026-12-23); after the connector it adds tools to
   "connector/songs.js",
   "connector/insights-people.js",
   "connector/insights-shop.js",
