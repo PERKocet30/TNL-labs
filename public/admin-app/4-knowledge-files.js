@@ -1,4 +1,4 @@
-/* LABS admin — Knowledge's files v1.1, 2026-12-23 (any kind of file but a program; which AI kept one). v1.0, 2026-12-22 ("why can't the knowledge be files"). The real
+/* LABS admin — Knowledge's files v1.2, 2026-12-23 (Replace: a new version in an old one's place; Delete, for one that's off). v1.1, 2026-12-23 (any kind of file but a program; which AI kept one). v1.0, 2026-12-22 ("why can't the knowledge be files"). The real
    files kept with an entry (server/knowledge/files.js): attach from the entry, tap one to save it,
    take one off and put it back while editing. The same chips sit under Echo's answer on Echo Home
    when it opened one. The files are private, so each is fetched with the admin's own session —
@@ -8,7 +8,7 @@ const kfSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ma
 const kfIcon = (f) => (/^(image|svg)$/.test(f.kind) && f.bytes < 4 * 1048576 ? `<i class="kf-pic" data-kfpic="${f.id}">${KFPICS.has(f.id) ? `<img src="${KFPICS.get(f.id)}" alt="">` : ""}</i>` : `<i class="kf-pic kf-ext">${esc((/\.([a-z0-9]{1,5})$/i.exec(f.name) || [0, "file"])[1].toUpperCase())}</i>`);
 const kfChips = (files) => ((files || []).length ? `<div class="kf-row">${files.map((f) => `<button class="kf" data-kfsave="${f.id}" data-name="${esc(f.name)}" aria-label="Save ${esc(f.name)}">${kfIcon(f)}<span><b>${esc(f.name)}</b><small>${kfSize(f.bytes)}${f.by ? " · from " + esc(noteName(f.by)) : ""}</small></span>${I.down}</button>`).join("")}</div>` : "");
 /* while editing: take one off, or put one back */
-const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Take off</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfback="${f.id}">Put back</button></div>`).join("")}` : "");
+const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfnew="${f.id}" data-name="${esc(f.name)}">Replace</button><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Take off</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span><s>${esc(f.name)}</s>${f.until ? `<small>until ${new Date(f.until).toLocaleDateString([], { month: "short", day: "numeric" })}</small>` : ""}</span><button class="btn ghost sm" data-kfback="${f.id}">Put back</button><button class="btn ghost sm" data-kfdel="${f.id}" data-name="${esc(f.name)}">Delete</button></div>`).join("")}` : "");
 async function kfFetch(id) {
   const r = await fetch(`${API}/api/admin/knowledge/files/${id}`, { headers: { Authorization: "Bearer " + TOKEN } });
   if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Couldn't get that file"); }
@@ -42,23 +42,25 @@ async function kfJpg(f) {
   try { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); return b ? new File([b], f.name.replace(/\.hei[cf]$/i, ".jpg"), { type: "image/jpeg" }) : f; }
   catch (e) { return f; } finally { URL.revokeObjectURL(url); }
 }
-/* Pick files for an entry; they go up one at a time. */
-function kfAttach(btn) {
-  const pick = document.createElement("input"); pick.type = "file"; pick.multiple = true; pick.id = "kfpick"; pick.hidden = true;
+/* Pick files for an entry; they go up one at a time. With `old`, one file that takes its place. A name already there asks first: two of the same is how they pile up. */
+const kfSend = async (path, f) => { const r = await fetch(`${API}/api/admin/knowledge/${path}?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); };
+function kfAttach(btn, { old = 0, here = [], then = load } = {}) {
+  const pick = document.createElement("input"); pick.type = "file"; pick.multiple = !old; pick.id = "kfpick"; pick.hidden = true;
   $("#kfpick")?.remove(); document.body.appendChild(pick);
   pick.onchange = async () => {
     const files = [...pick.files]; pick.remove(); if (!files.length) return;
-    let ok = 0, why = ""; btn.disabled = true; toast("Sending…");
+    let ok = 0, swapped = 0, why = ""; btn.disabled = true; toast("Sending…");
     for (let f of files) {
       if (/\.hei[cf]$/i.test(f.name)) f = await kfJpg(f);
       if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
       try {
-        const r = await fetch(`${API}/api/admin/knowledge/${btn.dataset.kfadd}/files?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f });
-        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); ok++;
+        const twin = old ? null : here.find((x) => x.name.toLowerCase() === f.name.toLowerCase());
+        if (twin && !(await confirmIt(`Replace “${twin.name}”?`, "It's already here. The old one can be put back for 30 days, then it's cleared.", { ok: "Replace" }))) continue;
+        await kfSend(old || twin ? `files/${old || twin.id}/replace` : `${btn.dataset.kfadd}/files`, f); ok++; if (old || twin) swapped++;
       } catch (e) { why = `${f.name}: ${e.message}`; }
     }
     btn.disabled = false;
-    toast(why || (ok === 1 ? "File added" : `${ok} files added`)); if (ok) load();
+    if (why || ok) toast(why || (swapped === ok ? (ok === 1 ? "Replaced" : `${ok} files replaced`) : ok === 1 ? "File added" : `${ok} files added`)); if (ok) then();
   };
   pick.click();
 }

@@ -39,7 +39,7 @@ VIEWS.knowledge = () => {
       <div class="kn-act"><button class="ib" id="knm${e.id}" data-knm="${e.id}" data-kfadd="${e.id}" aria-haspopup="menu" aria-label="More for ${esc(e.title)}">${SI.dots}</button></div></div>`).join("")}</div>`).join("")
     : `<div class="empty">${KNOWQ ? "Nothing matches." : KNOWARCH ? "Nothing put away." : "Nothing here yet — tap Add."}</div>`;
   return `${head}${notesView()}${chips}${KNOWEDIT && !KNOWEDIT.id ? form(KNOWEDIT) : ""}${list}
-    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude, Grok, Gemini and Muse can add and edit here, open the files and add their own (Systems → Connected apps). Each one says who did it, keeps the version before, and is in the admin log. They can't take a file off, put anything away or delete. Not the raw data — members, posts and orders already live in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
+    <p class="dim" style="margin-top:16px;font-size:12.5px">Claude, Grok, Gemini and Muse can add and edit here, open the files, add their own and replace those with newer ones (Systems → Connected apps). Each one says who did it, keeps the version before, and is in the admin log. They can't take a file off, put anything away or delete. Not the raw data — members, posts and orders already live in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
 };
 WIRES.knowledge = () => {
   const d = D.knowledge; if (!d) return;
@@ -47,8 +47,11 @@ WIRES.knowledge = () => {
   /* what you do now and then sits behind ⋯, as in Claude (2026-12-23): the export here, Edit and Attach on each entry */
   const km = $("#knowmore"); if (km) km.onclick = () => shMenu(km, [{ icon: I.down, label: "Export as text", sub: "To paste into any model", run: () => knowExport(km, "text") }, { icon: I.down, label: "Export as JSON", sub: "For a program", run: () => knowExport(km, "json") }]);
   const kEdit = (id) => { KNOWEDIT = { ...d.entries.find((e) => e.id === id) }; KNOWHIST = null; paint(); };
-  $$("[data-knm]").forEach((b) => { const id = +b.dataset.knm, e = d.entries.find((x) => x.id === id); b.onclick = () => shMenu(b, [{ icon: SI.pen, label: "Edit", run: () => kEdit(id) }, ...(e.archived ? [] : [{ icon: SI.plus, label: "Attach a file", run: () => kfAttach(b) }])]); });
-  const kfMove = async (id, on) => { const words = read(); if (await act(() => req(`/api/admin/knowledge/files/${id}${on ? "/back" : ""}`, { method: on ? "POST" : "DELETE" }), on ? "Put back" : "Taken off")) { await LOADERS.knowledge(); const e = D.knowledge.entries.find((x) => x.id === KNOWEDIT.id); KNOWEDIT = { ...KNOWEDIT, ...words, files: e.files, filesOff: e.filesOff }; paint(); } };   // what's typed in the form stays
+  $$("[data-knm]").forEach((b) => { const id = +b.dataset.knm, e = d.entries.find((x) => x.id === id); b.onclick = () => shMenu(b, [{ icon: SI.pen, label: "Edit", run: () => kEdit(id) }, ...(e.archived ? [] : [{ icon: SI.plus, label: "Attach a file", run: () => kfAttach(b, { here: e.files || [] }) }])]); });
+  const kfAgain = async (words) => { await LOADERS.knowledge(); const e = D.knowledge.entries.find((x) => x.id === KNOWEDIT.id); KNOWEDIT = { ...KNOWEDIT, ...words, files: e.files, filesOff: e.filesOff }; paint(); };   // what's typed in the form stays
+  $$("[data-kfnew]").forEach((b) => b.onclick = () => kfAttach(b, { old: +b.dataset.kfnew, then: () => kfAgain(read()) }));
+  const kfMove = async (id, on) => { const words = read(); if (await act(() => req(`/api/admin/knowledge/files/${id}${on ? "/back" : ""}`, { method: on ? "POST" : "DELETE" }), on ? "Put back" : "Taken off")) await kfAgain(words); };
+  $$("[data-kfdel]").forEach((b) => b.onclick = async () => { const words = read(); if (await confirmIt(`Delete “${b.dataset.name}”?`, "It's gone for good and can't be put back.", { ok: "Delete", danger: true }) && await act(() => req(`/api/admin/knowledge/files/${b.dataset.kfdel}/now`, { method: "DELETE" }), "Deleted")) await kfAgain(words); });
   $$("[data-kfoff]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfoff, false));
   $$("[data-kfback]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfback, true));
   $$("[data-knowkind]").forEach((b) => b.onclick = () => { KNOWKIND = b.dataset.knowkind; KNOWEDIT = null; load(); });

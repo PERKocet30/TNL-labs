@@ -62,6 +62,10 @@ try {
   const bomb = deflateRawSync(Buffer.alloc(300 * 1024 * 1024, 65)), t0 = Date.now(), trap = await up("bomb.xlsx", book("", { "xl/worksheets/sheet1.xml": bomb }));
   t("a small file that unpacks to 300MB is stopped, quickly", trap.s === 200 && /couldn't be read/.test(await read(trap)) && Date.now() - t0 < 15000);
   t("a damaged one says so", /couldn't be read/.test(await read(await up("bad.docx", zip({ "word/document.xml": Buffer.from("not packed") })))));
+  const stuck = { "a.xlsx": book("", { "xl/sharedStrings.xml": "<si>".repeat(1e6) }), "b.xlsx": book("<row>".repeat(1e6)), "c.odt": zip({ "content.xml": "<body>" + "<annotation>".repeat(6e5) + "</body>" }) }; id = await entry("Stuck");
+  const ids = await Promise.all(Object.entries(stuck).map(([n, b]) => up(n, b))), t1 = Date.now(), opening = Promise.all(ids.map((f) => read(f))); let slowest = 0, asks = 0, open = true; opening.finally(() => { open = false; });
+  while (open) { const a0 = Date.now(); await (await fetch(B + "/api/admin/me", { headers: { authorization: "Bearer tok-boss" } })).text(); slowest = Math.max(slowest, Date.now() - a0); asks++; await new Promise((r) => setTimeout(r, 200)); }
+  t("a few KB of tags that never close: stopped by the clock, and LABS answers everyone meanwhile", (await opening).every((x) => /took too long|couldn't be read/.test(x)) && Date.now() - t1 < 60000 && asks > 20 && slowest < 1500);
   t("the server never blinked", (await fetch(B + "/api/admin/knowledge", { headers: { authorization: "Bearer tok-boss" } })).status === 200 && srv.exitCode === null);
 } catch (e) { fail++; console.log("  ✗  threw: " + e.stack + "\n" + log.slice(-1200)); }
 finally { srv.kill(); }

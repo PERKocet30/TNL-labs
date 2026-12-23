@@ -1,5 +1,5 @@
 /* ================================================================
-   KNOWLEDGE · office v1.0 — 2026-12-23 ("can spreadsheets be added? Optimize
+   OFFICE · read v1.1 — 2026-12-23 (a module now: it only ever runs in office/worker.js, never in the server itself). v1.0 — 2026-12-23 ("can spreadsheets be added? Optimize
    for all file types"): the words inside a spreadsheet, a Word document or a
    deck, so an AI can read one instead of only holding it. All three are zips
    of XML; this reads the few parts that carry the words. No dependency, and
@@ -8,6 +8,7 @@
    Bounds, because a small zip can unpack into a huge one: 16MB a part, 40MB a
    file, 600,000 characters of words. test/knowledge-office.test.mjs
 ================================================================ */
+import zlib from "node:zlib";
 const OFFICE_PART = 16 * 1024 * 1024, OFFICE_ALL = 40 * 1024 * 1024, OFFICE_WORDS = 600000, OFFICE_COLS = 200;
 /* A zip's table of contents: name → where its bytes are. */
 function zipParts(buf) {
@@ -103,3 +104,4 @@ function officeText(kind, buf) {
   try { return kind === "sheet" ? sheetText(buf) : kind === "doc" ? docText(buf) : kind === "slides" ? slidesText(buf) : null; }
   catch (e) { return null; }   // locked with a password, damaged, or unpacking past the bounds
 }
+export { zipParts, zipReader, xmlSay, xmlAttr, sheetDay, sheetCell, officeText, OFFICE_WORDS, OFFICE_COLS };

@@ -71,11 +71,16 @@ try {
   t("after 15 minutes it's gone", (await fetch(old.download)).status === 404);
   const cut = await use("grok", "knowledge_file_add", { entry: e.id, name: "late.pdf" }); d.prepare(`UPDATE mcp_tokens SET revoked = 1 WHERE name = 'Grok'`).run();
   t("Disconnect kills its addresses too", (await put(cut.upload)).status === 404);
+  const ends = await use("claude", "knowledge_file", { id: gj.file.id, link: true }); d.prepare(`UPDATE mcp_tokens SET expires_at = 1 WHERE hash = ?`).run(createHash("sha256").update(K.claude).digest("hex"));
+  t("…and so does the key running out", (await fetch(ends.download)).status === 404); d.prepare(`UPDATE mcp_tokens SET expires_at = ? WHERE hash = ?`).run(now + 1e9, createHash("sha256").update(K.claude).digest("hex"));
+  d.prepare(`INSERT INTO knowledge_files (entry_id, name, file, kind, media, bytes, removed, by_app, created_at) VALUES (?,'x','x','file','x',?,1,'grok',1)`).run(e.id, 500 * 1024 * 1024);
+  t("the AIs share 500MB, taken-off files counted; the owner can still attach", /500MB/.test((await use("muse", "knowledge_file_add", { entry: e.id, name: "a.md", content: "a" })).err) && (await fetch(`${B}/api/admin/knowledge/${e.id}/files?name=mine.md`, { method: "POST", headers: { authorization: "Bearer tok-boss", "content-type": "application/octet-stream" }, body: "mine" })).status === 200);
+  d.prepare(`DELETE FROM knowledge_files WHERE file = 'x'`).run();
   t("the address isn't kept in the open: only its hash", !JSON.stringify(d.prepare(`SELECT * FROM know_links`).all()).includes(cut.upload.split("/").pop()) && !log.includes(cut.upload.split("/").pop()));
   console.log("\nLIGHT — a wide search doesn't pour everything out");
   const all = await use("claude", "knowledge", {}), one = await use("claude", "knowledge", { id: e.id });
   t("everything comes as titles and first lines", all.entries.length > 50 && all.entries.every((x) => !("body" in x) && x.starts.length <= 221) && /by its id/.test(all.how) && all.text.length < 90000);
-  t("one entry comes whole, with its files", one.entries[0].body === "The brand files." && one.entries[0].files.length === 4);
+  t("one entry comes whole, with its files", one.entries[0].body === "The brand files." && one.entries[0].files.length === 5);
   console.log("\nJORGE'S SIDE — and nobody else's");
   const J = (await api("tok-boss", "GET", "/api/admin/ai-notes")).j;
   t("Jorge sees every open thread, with the entries named", J.threads.length >= 2 && J.apps.muse === "Muse");

@@ -1,0 +1,76 @@
+// KNOWLEDGE · replace v1.0 (2026-12-23): a new version takes an old file's place. The real server and a
+// throwaway database: the owner and the linked AIs replace, an old one comes back, and after 30 days
+// only what was replaced is cleared from the disk.
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { mkdirSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), ".."), DATA = join(ROOT, "test/.tmp/knowledge-replace");
+rmSync(DATA, { recursive: true, force: true }); mkdirSync(DATA, { recursive: true });
+process.env.TNL_DATA = DATA; process.env.TNL_NO_WATCH = "1";
+let pass = 0, fail = 0; const t = (n, ok) => { ok ? pass++ : fail++; console.log("  " + (ok ? "✓" : "✗") + "  " + n); };
+const { db } = await import("../src/db.js"); const now = Date.now();
+const U = (n, a, m = 0) => { const id = Number(db.prepare(`INSERT INTO users (username, display_name, email, password_hash, created_at, email_verified, is_admin) VALUES (?,?,?,?,?,1,?)`).run(n, n, n + "@x.test", "h", now, a).lastInsertRowid); db.prepare(`UPDATE users SET is_mod = ? WHERE id = ?`).run(m, id); db.prepare(`INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)`).run("tok-" + n, id, now); return id; };
+const boss = U("boss", 1); U("ana", 0); U("mo", 0, 1); db.close();
+const PORT = 19700 + (process.pid % 200), B = `http://127.0.0.1:${PORT}`;
+const srv = spawn(process.execPath, ["--experimental-sqlite", "src/server.js"], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PUBLIC_URL: B }, stdio: ["ignore", "pipe", "pipe"] });
+let log = ""; srv.stdout.on("data", (d) => log += d); srv.stderr.on("data", (d) => log += d);
+for (let i = 0; i < 150 && !/listening/.test(log); i++) await new Promise((r) => setTimeout(r, 100));
+const { DatabaseSync } = await import("node:sqlite"); const d = new DatabaseSync(join(DATA, "tnl.db")); d.exec("PRAGMA busy_timeout=3000");
+const key = (name, client) => { const k = "labs_mcp_" + randomBytes(32).toString("hex"), h = (x) => createHash("sha256").update(x).digest("hex"); d.prepare(`INSERT INTO mcp_tokens (hash, refresh_hash, user_id, client_id, name, created_at, expires_at) VALUES (?,?,?,?,?,?,?)`).run(h(k), h(k + "r"), boss, client, name, now, now + 1e9); return k; };
+const K = { claude: key("Claude", "c1"), grok: key("Grok", "c2"), muse: key("Muse", "pasted"), fake: key("Claude", "pasted") };
+const api = async (tok, method, path, body) => { const r = await fetch(B + path, { method, headers: { "content-type": "application/json", authorization: "Bearer " + tok }, body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
+const raw = async (who, name, args = {}) => (await api(K[who], "POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).j.result;
+const use = async (who, name, args) => { const r = await raw(who, name, args); let j = {}; try { j = JSON.parse(r.content[0].text); } catch (e) {} return { ...j, err: r.isError ? r.content[0].text : "", text: r.content[0].text, content: r.content }; };
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+let srv2;
+try {
+  const files = async (id) => (await api("tok-boss", "GET", `/api/admin/knowledge?id=${id}`)).j.entries[0], entry = async (title) => (await use("claude", "knowledge_add", { kind: "note", title, body: title })).id;
+  const send = async (path, body, tok = "tok-boss") => { const r = await fetch(B + "/api/admin/knowledge/" + path, { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/octet-stream" }, body }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
+  const disk = () => readdirSync(join(DATA, "knowledge-files")).filter((f) => /^\d/.test(f)).length;
+  console.log("\nTHE OWNER REPLACES");
+  const e = await entry("Plans"), a = (await send(`${e}/files?name=plan.md`, "one")).j.file, b = await send(`files/${a.id}/replace?name=plan-v2.md`, "two"); let x = await files(e);
+  t("the new one takes its place; the old one waits 30 days", b.s === 200 && x.files.map((f) => f.name).join() === "plan-v2.md" && x.filesOff[0].id === a.id && Math.abs(x.filesOff[0].until - Date.now() - 30 * 86400000) < 60000);
+  t("the old number leads an AI to the one in use", new RegExp(`in use is file ${b.j.file.id}`).test((await use("claude", "knowledge_file", { id: a.id })).err));
+  t("replacing the old one again is refused, and says which is in use", /was replaced/.test((await send(`files/${a.id}/replace?name=x.md`, "x")).j.error));
+  await api("tok-boss", "POST", `/api/admin/knowledge/files/${a.id}/back`); x = await files(e);
+  t("put back: they trade places, never both", x.files.map((f) => f.id).join() === String(a.id) && x.filesOff.map((f) => f.id).join() === String(b.j.file.id) && x.filesOff[0].until > 0);
+  t("a program, an empty file: refused, and the old one stays", (await send(`files/${a.id}/replace?name=x.exe`, "MZ")).s === 400 && (await send(`files/${a.id}/replace?name=x.md`, "")).s === 400 && (await files(e)).files[0].id === a.id);
+  const full = await entry("Full"); let last; for (let i = 0; i < 12; i++) last = (await send(`${full}/files?name=f${i}.md`, "f" + i)).j.file;
+  t("a full entry can still take a new version", (await send(`${full}/files?name=z.md`, "z")).s === 400 && (await send(`files/${last.id}/replace?name=f11.md`, "new")).s === 200 && (await files(full)).files.length === 12);
+  t("members, Mods and a bare key can't", (await send(`files/${a.id}/replace?name=x.md`, "x", "tok-ana")).s === 403 && (await send(`files/${a.id}/replace?name=x.md`, "x", "tok-mo")).s === 403 && (await send(`files/${a.id}/replace?name=x.md`, "x", K.claude)).s >= 401);
+  console.log("\nTHE AIS REPLACE");
+  const g = await entry("Shared"), c1 = await use("claude", "knowledge_file_add", { entry: g, name: "sheet.csv", content: "a,b\n1,2" }), note = await use("claude", "ai_note_send", { to: "grok", title: "The sheet", body: "Here.", files: [c1.file.id] });
+  t("the same name twice is refused, and says how", /knowledge_file_replace/.test((await use("grok", "knowledge_file_add", { entry: g, name: "Sheet.csv", content: "x" })).err));
+  const c2 = await use("grok", "knowledge_file_replace", { file: c1.file.id, content: "a,b\n3,4" });
+  t("Grok puts a new version in place of Claude's, under the same name", c2.ok && c2.file.name === "sheet.csv" && c2.file.by === "grok" && (await files(g)).files.length === 1 && /3,4/.test((await use("muse", "knowledge_file", { id: c2.file.id })).text));
+  t("a note that carried the old one now carries the new one", (await use("grok", "ai_notes", { id: note.id })).threads[0].notes[0].files[0].id === c2.file.id);
+  const up = await use("claude", "knowledge_file_replace", { file: c2.file.id, name: "sheet.csv" }), pr = await (await fetch(up.upload, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: "a,b\n5,6" })).json();
+  t("a big one by its one-time address", pr.ok && (await files(g)).files.map((f) => f.id).join() === String(pr.file.id));
+  const late = await use("claude", "knowledge_file_replace", { file: pr.file.id }); await use("grok", "knowledge_file_replace", { file: pr.file.id, content: "a,b\n7,8" });
+  const lost = await fetch(late.upload, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: "late" });
+  t("an address whose file was replaced meanwhile is refused", lost.status === 409 && (await files(g)).files.length === 1);
+  const mine = (await send(`${g}/files?name=mine.md`, "mine")).j.file;
+  t("a file Jorge attached is his: no AI replaces it", /only he/.test((await use("claude", "knowledge_file_replace", { file: mine.id, content: "no" })).err) && /another name/.test((await use("claude", "knowledge_file_add", { entry: g, name: "mine.md", content: "no" })).err) && (await files(g)).files.some((f) => f.id === mine.id));
+  t("each one is in the admin log", d.prepare(`SELECT COUNT(*) n FROM admin_log WHERE action = 'connector knowledge_file_replace'`).get().n === 4);
+  console.log("\nTHE OWNER DELETES");
+  const h = (await send(`${g}/files?name=old.md`, "old")).j.file, hf = d.prepare(`SELECT file FROM knowledge_files WHERE id = ?`).get(h.id).file, now1 = (tok, id = h.id) => api(tok, "DELETE", `/api/admin/knowledge/files/${id}/now`);
+  t("not while it's in use", (await now1("tok-boss")).s === 400 && existsSync(join(DATA, "knowledge-files", hf)));
+  await api("tok-boss", "DELETE", `/api/admin/knowledge/files/${h.id}`);
+  t("not a member, a Mod or a connected AI", (await now1("tok-ana")).s === 403 && (await now1("tok-mo")).s === 403 && (await now1(K.claude)).s >= 401 && existsSync(join(DATA, "knowledge-files", hf)));
+  t("once it's off: the bytes go, it isn't offered back, and the log says so", (await now1("tok-boss")).s === 200 && !existsSync(join(DATA, "knowledge-files", hf)) && !((await files(g)).filesOff || []).some((f) => f.id === h.id) && (await api("tok-boss", "POST", `/api/admin/knowledge/files/${h.id}/back`)).s === 404 && (await now1("tok-boss")).s === 404 && !!d.prepare(`SELECT 1 FROM admin_log WHERE action = 'knowledge file delete'`).get());
+  console.log("\nCLEARING — after 30 days, replaced ones only");
+  await api("tok-boss", "DELETE", `/api/admin/knowledge/files/${mine.id}`);
+  const before = disk(), waiting = d.prepare(`SELECT id, file FROM knowledge_files WHERE replaced_by IS NOT NULL`).all(), keep = waiting.pop();
+  for (const w of waiting) d.prepare(`UPDATE knowledge_files SET replaced_at = ? WHERE id = ?`).run(Date.now() - 31 * 86400000, w.id);
+  srv.kill(); await new Promise((r) => setTimeout(r, 500));
+  srv2 = spawn(process.execPath, ["--experimental-sqlite", "src/server.js"], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PUBLIC_URL: B, KNOW_CLEAR_TEST: "1" }, stdio: ["ignore", "pipe", "pipe"] }); let l2 = ""; srv2.stdout.on("data", (x) => l2 += x);
+  for (let i = 0; i < 150 && !(/listening/.test(l2) && /cleared/.test(l2)); i++) await new Promise((r) => setTimeout(r, 100));
+  const on = (f) => existsSync(join(DATA, "knowledge-files", f));
+  t("the old versions' bytes are gone, and nothing else", waiting.length > 2 && waiting.every((w) => !on(w.file)) && disk() === before - waiting.length);
+  t("one still in its 30 days, and one only taken off, stay", on(keep.file) && on(d.prepare(`SELECT file FROM knowledge_files WHERE id = ?`).get(mine.id).file));
+  t("a cleared one isn't offered back, and its number still leads on", !(await files(g)).filesOff.some((f) => f.id === c1.file.id) && (await api("tok-boss", "POST", `/api/admin/knowledge/files/${c1.file.id}/back`)).s === 404 && /in use is file/.test((await use("claude", "knowledge_file", { id: c1.file.id })).err));
+} catch (e) { fail++; console.log("  ✗  threw: " + e.stack + "\n" + log.slice(-1500)); }
+finally { srv.kill(); srv2?.kill(); d.close(); }
+console.log(`\n  ${pass} passed, ${fail} failed\n`); process.exit(fail ? 1 : 0);
