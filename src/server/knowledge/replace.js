@@ -3,8 +3,10 @@
    tool so old files don't pile up"). A new version takes an old file's
    place on its entry: the old one leaves the list at once, waits 30 days in
    case it's wanted back, then its bytes and everything made from them are
-   cleared. Only a REPLACED file is ever cleared; one simply taken off stays.
+   cleared. Only a REPLACED file is cleared by itself; one simply taken off stays
+   until the owner deletes it ("delete button is good too").
      POST /api/admin/knowledge/files/:fid/replace?name=   raw bytes → { file }
+     DELETE /api/admin/knowledge/files/:fid/now           gone for good: the owner only, and only once it's off
      knowledge_file_replace                               the linked AIs (shared.js)
    An AI replaces what an AI added, never a file the owner attached: a second
    version of his is his to make, and nothing of his is ever cleared by one.
@@ -46,16 +48,25 @@ app.post("/api/admin/knowledge/files/:fid/replace", auth, admin, rateLimit({ max
   knowFileReceive(req, res, { entryId: f.entry_id, name: req.query.name || f.name, userId: req.user.id, app: "", replaces: f.id });
 });
 
+/* The bytes, and every picture or text made from them. */
+function knowFileClear(f) {
+  rmSync(join(KNOW_FILE_DIR, f.file), { force: true });
+  for (const v of readdirSync(KNOW_VIEW_DIR)) if (v.startsWith(`view-${f.id}-`)) rmSync(join(KNOW_VIEW_DIR, v), { force: true });
+  db.prepare(`UPDATE knowledge_files SET cleared = 1, bytes = 0 WHERE id = ?`).run(f.id);
+}
+app.delete("/api/admin/knowledge/files/:fid/now", auth, admin, (req, res) => {
+  if (req.mcp) return res.status(403).json({ error: "Not through a connector" });
+  const f = knowFileGet(req.params.fid); if (!f || f.cleared) return res.status(404).json({ error: "No such file" });
+  if (!f.removed) return res.status(400).json({ error: "Take it off first" });
+  knowFileClear(f);
+  db.prepare(`INSERT INTO admin_log (admin_id, action, target, detail, created_at) VALUES (?,?,?,?,?)`).run(req.user.id, "knowledge file delete", String(f.entry_id), JSON.stringify({ file: f.id, name: f.name }), Date.now());
+  res.json({ ok: true });
+});
 /* The clearing: replaced, off, and past its 30 days. */
 function knowOldClear() {
   const old = db.prepare(`SELECT id, file FROM knowledge_files WHERE removed = 1 AND cleared = 0 AND replaced_by IS NOT NULL AND replaced_at < ? LIMIT 200`).all(Date.now() - KNOW_OLD_MS);
   if (!old.length) return 0;
-  const views = readdirSync(KNOW_VIEW_DIR);
-  for (const f of old) {
-    rmSync(join(KNOW_FILE_DIR, f.file), { force: true });
-    for (const v of views) if (v.startsWith(`view-${f.id}-`)) rmSync(join(KNOW_VIEW_DIR, v), { force: true });
-    db.prepare(`UPDATE knowledge_files SET cleared = 1, bytes = 0 WHERE id = ?`).run(f.id);
-  }
+  for (const f of old) knowFileClear(f);
   console.log(`[knowledge] cleared ${old.length} replaced file${old.length === 1 ? "" : "s"}`);
   return old.length;
 }

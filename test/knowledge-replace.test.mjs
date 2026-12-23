@@ -54,6 +54,12 @@ try {
   const mine = (await send(`${g}/files?name=mine.md`, "mine")).j.file;
   t("a file Jorge attached is his: no AI replaces it", /only he/.test((await use("claude", "knowledge_file_replace", { file: mine.id, content: "no" })).err) && /another name/.test((await use("claude", "knowledge_file_add", { entry: g, name: "mine.md", content: "no" })).err) && (await files(g)).files.some((f) => f.id === mine.id));
   t("each one is in the admin log", d.prepare(`SELECT COUNT(*) n FROM admin_log WHERE action = 'connector knowledge_file_replace'`).get().n === 4);
+  console.log("\nTHE OWNER DELETES");
+  const h = (await send(`${g}/files?name=old.md`, "old")).j.file, hf = d.prepare(`SELECT file FROM knowledge_files WHERE id = ?`).get(h.id).file, now1 = (tok, id = h.id) => api(tok, "DELETE", `/api/admin/knowledge/files/${id}/now`);
+  t("not while it's in use", (await now1("tok-boss")).s === 400 && existsSync(join(DATA, "knowledge-files", hf)));
+  await api("tok-boss", "DELETE", `/api/admin/knowledge/files/${h.id}`);
+  t("not a member, a Mod or a connected AI", (await now1("tok-ana")).s === 403 && (await now1("tok-mo")).s === 403 && (await now1(K.claude)).s >= 401 && existsSync(join(DATA, "knowledge-files", hf)));
+  t("once it's off: the bytes go, it isn't offered back, and the log says so", (await now1("tok-boss")).s === 200 && !existsSync(join(DATA, "knowledge-files", hf)) && !((await files(g)).filesOff || []).some((f) => f.id === h.id) && (await api("tok-boss", "POST", `/api/admin/knowledge/files/${h.id}/back`)).s === 404 && (await now1("tok-boss")).s === 404 && !!d.prepare(`SELECT 1 FROM admin_log WHERE action = 'knowledge file delete'`).get());
   console.log("\nCLEARING — after 30 days, replaced ones only");
   await api("tok-boss", "DELETE", `/api/admin/knowledge/files/${mine.id}`);
   const before = disk(), waiting = d.prepare(`SELECT id, file FROM knowledge_files WHERE replaced_by IS NOT NULL`).all(), keep = waiting.pop();

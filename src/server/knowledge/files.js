@@ -10,7 +10,7 @@
    (admin/mods.js lists what they may do); a key alone opens no route here.
    A photo, a PDF, an SVG or a zip must be what its ending says; a file is
    never served as a page: attachment, nosniff, a sandbox on top.
-   Taking a file off keeps it (only a file a newer one replaced is cleared, after 30 days; a
+   Taking a file off keeps it (until the owner deletes it; one a newer file replaced is cleared after 30 days; a
    conversation of Echo's that opened it still replays the same bytes).
    Echo's brain opens one with knowledge_file (knowFileOpen, knowledge/look.js) and the file
    itself sits under its answer. Members' Echo never gets the bytes or
@@ -168,7 +168,7 @@ function knowFileSend(res, f) {
 }
 const knowFileSet = (removed) => (req, res) => {
   const f = knowFileGet(req.params.fid); if (!f) return res.status(404).json({ error: "No such file" });
-  if (!removed && f.cleared) return res.status(404).json({ error: "That version was cleared: 30 days had passed" });
+  if (!removed && f.cleared) return res.status(404).json({ error: "That file was deleted" });
   const swaps = !removed && f.replaced_by && !knowFileNewest(f).removed;   // one steps aside, so the count stays
   if (!removed && !swaps && f.removed && db.prepare(`SELECT COUNT(*) n FROM knowledge_files WHERE entry_id = ? AND removed = 0`).get(f.entry_id).n >= KNOW_FILES_EACH) return res.status(400).json({ error: `${KNOW_FILES_EACH} files is the most one entry holds` });
   if (!removed) knowFileBack(f); else if (!f.removed) db.prepare(`UPDATE knowledge_files SET removed = 1 WHERE id = ?`).run(f.id);

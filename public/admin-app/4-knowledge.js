@@ -49,6 +49,7 @@ WIRES.knowledge = () => {
   const kfAgain = async (words) => { await LOADERS.knowledge(); const e = D.knowledge.entries.find((x) => x.id === KNOWEDIT.id); KNOWEDIT = { ...KNOWEDIT, ...words, files: e.files, filesOff: e.filesOff }; paint(); };   // what's typed in the form stays
   $$("[data-kfnew]").forEach((b) => b.onclick = () => kfAttach(b, { old: +b.dataset.kfnew, then: () => kfAgain(read()) }));
   const kfMove = async (id, on) => { const words = read(); if (await act(() => req(`/api/admin/knowledge/files/${id}${on ? "/back" : ""}`, { method: on ? "POST" : "DELETE" }), on ? "Put back" : "Taken off")) await kfAgain(words); };
+  $$("[data-kfdel]").forEach((b) => b.onclick = async () => { const words = read(); if (await confirmIt(`Delete “${b.dataset.name}”?`, "It's gone for good and can't be put back.", { ok: "Delete", danger: true }) && await act(() => req(`/api/admin/knowledge/files/${b.dataset.kfdel}/now`, { method: "DELETE" }), "Deleted")) await kfAgain(words); });
   $$("[data-kfoff]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfoff, false));
   $$("[data-kfback]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfback, true));
   $$("[data-knowkind]").forEach((b) => b.onclick = () => { KNOWKIND = b.dataset.knowkind; KNOWEDIT = null; load(); });
