@@ -24,7 +24,7 @@ VIEWS.home = () => {
   const work = D.topwork || [];
   return `
   ${pageHead("Home", `${today} · what needs you, then the last ${p.days} days`, rangeHTML())}
-  ${card(`Needs you`, `<div class="body"><div class="q">${needs.length ? needs.map(queueHTML).join("") : `<div class="clear">${I.check} Nothing waiting. Go make something.</div>`}</div></div>`, needs.length ? `${needs.length} thing${needs.length === 1 ? "" : "s"}` : "")}
+  ${card(`Needs you`, `<div class="body"><div class="q">${needs.length ? needs.map(queueHTML).join("") : `<div class="clear">${I.check} You're all caught up.</div>`}</div></div>`, needs.length ? `${needs.length} thing${needs.length === 1 ? "" : "s"}` : "")}
   <div class="grid g2 g4" style="margin-top:12px">
     ${kpiHTML("Took part", num(n.active), { now: n.active, before: b.active, share: `${pct(n.active, M)} of ${num(M)} members`, series: S.series.active })}
     ${kpiHTML("Joined", num(n.signups), { now: n.signups, before: b.signups, share: `${num(p.seen)} opened the app`, series: S.series.signups })}
@@ -55,7 +55,7 @@ function queueHTML(it) {
     ${it.event ? `<button class="btn ghost sm" data-ev-open="${it.event}">Open ${I.chev}</button>` : go ? `<button class="btn ghost sm" data-go="${esc(go)}">${go === "content" ? "Review" : "Open"} ${I.chev}</button>` : ""}</div>`;
 }
 function tourHTML(T) {
-  if (!T) return `<div class="panel"><div class="clear">No tournament yet. <button class="btn sm" data-go="events">Set one up ${I.chev}</button></div></div>`;
+  if (!T) return `<div class="panel"><div class="clear">No tournament yet. <button class="btn sm" data-go="events">Create event ${I.chev}</button></div></div>`;
   const ph = T.phase, left = ph.end ? ph.end - Date.now() : null;
   const stage = ph.phase === "upcoming" ? (ph.end ? "Opens in " + leftText(ph.end - Date.now()) : "Not scheduled")
     : ph.phase === "results" ? "Finished" : `${phName(ph)}${left > 0 ? " · ends in " + leftText(left) : ""}`;
@@ -69,7 +69,7 @@ function tourHTML(T) {
       <div><b>${num(T.entries)}</b><span>entries</span></div><div><b>${num(T.voters)}</b><span>people voted</span></div>
       <div><b>${num(T.votesDay)}</b><span>votes in 24h · ${num(T.votes)} total</span></div>
     </div>
-    <p class="mono" style="margin:0">Instagram is for reach — post the scoreboard and each entry's vote link from Run it → Instagram.</p>
+    <p class="mono" style="margin:0">To promote the event, share the scoreboard and vote links from Manage → Instagram.</p>
   </div>`;
 }
 
@@ -122,7 +122,7 @@ function wireWelcome() {
   $$("[data-welcome]").forEach((b) => b.onclick = async () => {
     const who = b.dataset.welcome.split(",");
     const text = await promptIt(`Say hi to ${who.length} member${who.length === 1 ? "" : "s"}`, { multi: true, ok: "Send",
-      body: "Lands as a DM from you, one chat each.", value: "Welcome to the lab — glad you're here. What are you working on right now? Post it in your lab with a #tag, and the tournament's on if you want in." });
+      body: "Sends as a message from you.", value: "Welcome to LABS. What are you working on right now? You can share it in a lab with a #tag, and the tournament is open if you'd like to enter." });
     if (!text || !text.trim()) return;
     let sent = 0;
     for (const u of who) { try { await req("/api/chats/with/" + encodeURIComponent(u), { method: "POST", body: { body: text.trim() } }); sent++; } catch (e) {} }

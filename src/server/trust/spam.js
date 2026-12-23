@@ -84,14 +84,14 @@ function spamGroups(evId) {
 
 app.get("/api/admin/events/:id/spam", auth, admin, (req, res) => {
   const ev = db.prepare(`SELECT id FROM events WHERE id = ?`).get(Number(req.params.id) || 0);
-  if (!ev) return res.status(404).json({ error: "No such event." });
+  if (!ev) return res.status(404).json({ error: "Event not found." });
   const groups = spamGroups(ev.id);
   res.json({ groups, accounts: groups.reduce((s, g) => s + g.size, 0), phonesSince: "2026-10-27", networksSince: "2026-10-26" });
 });
 
 const spamNames = (b) => [...new Set((Array.isArray(b?.usernames) ? b.usernames : []).map((u) => String(u || "").trim().toLowerCase()).filter(Boolean))].slice(0, 200);
 app.post("/api/admin/spam/remove", auth, admin, rateLimit({ max: 60, windowMs: 60000, key: "user" }), (req, res) => {
-  const names = spamNames(req.body); if (!names.length) return res.status(400).json({ error: "Pick who to remove." });
+  const names = spamNames(req.body); if (!names.length) return res.status(400).json({ error: "Choose accounts to remove." });
   const now = Date.now(); let accounts = 0, votes = 0; const skipped = [];
   db.exec("BEGIN");
   try {
@@ -112,7 +112,7 @@ app.post("/api/admin/spam/remove", auth, admin, rateLimit({ max: 60, windowMs: 6
   res.json({ ok: true, accounts, votes, skipped });
 });
 app.post("/api/admin/spam/restore", auth, admin, rateLimit({ max: 60, windowMs: 60000, key: "user" }), (req, res) => {
-  const names = spamNames(req.body); if (!names.length) return res.status(400).json({ error: "Pick who to restore." });
+  const names = spamNames(req.body); if (!names.length) return res.status(400).json({ error: "Choose accounts to restore." });
   let accounts = 0, votes = 0;
   db.exec("BEGIN");
   try {

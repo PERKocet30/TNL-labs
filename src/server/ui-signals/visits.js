@@ -22,7 +22,7 @@
                              device, country; filter by source, device,
                              new or returning; any dates (the dictionary's period)
      GET /api/admin/now      who's here in the last 5 and 30 minutes
-   Admins only, counts only. test/visits.test.mjs
+   Admin access required, counts only. test/visits.test.mjs
 ================================================================ */
 db.exec(`CREATE TABLE IF NOT EXISTS visits (
   id TEXT PRIMARY KEY, viewer TEXT NOT NULL, user_id INTEGER, day INTEGER NOT NULL, started_at INTEGER NOT NULL, last_at INTEGER NOT NULL,

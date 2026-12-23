@@ -30,13 +30,13 @@ function wireGate(){
 
   /* ── log in ── */
   on("#go",async()=>{
-    if(!f.username.trim()||!f.password){G.err="Enter your username or email and your password.";return render()}
+    if(!f.username.trim()||!f.password){G.err="Enter your username or email, and your password.";return render()}
     G.busy=true;G.err="";render();
     try{const d=await api.login({identifier:f.username.trim(),username:f.username.trim().toLowerCase(),password:f.password});
       TOKEN=d.token;localStorage.setItem("tnl-token",TOKEN);ME=d.user;
       if(GNEXT){location.replace(GNEXT);return}   // sent here to log in (Admin's Log in): straight back
       gateClose();
-      applyAccent(ME.accentHex);startStream();refreshBadges();loadUnreads();if(!labNext()&&!evBackTo())render()}   // signed in from "Join to vote": that piece, with what this member may do
+      applyAccent(ME.accentHex);startStream();refreshBadges();loadUnreads();if(!labNext()&&!evBackTo())render()}   // signed in from "Sign up to vote": that piece, with what this member may do
     catch(e){G.busy=false;G.err=e.message||"Couldn't log in. Try again.";render()}});
 
   /* ── forgot ── */
@@ -63,7 +63,7 @@ function wireGate(){
   document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const r=b.dataset.r;
     if(f.roles.includes(r))f.roles=f.roles.filter(x=>x!==r);
     else if(f.roles.length<5)f.roles=[...f.roles,r];
-    else{toast("Up to 5");return}
+    else{toast("You can add up to 5.");return}
     b.classList.toggle("on",f.roles.includes(r));
     const c=$("#rcount");if(c){c.textContent=f.roles.length+" of 5 selected";gxBump(c)}
     const n=nx();if(n)n.disabled=!f.roles.length});
@@ -72,15 +72,15 @@ function wireGate(){
   on("#gxnext",async()=>{G.err="";
     if(G.step==="email"){if(!emailOk()){G.err="Enter a valid email address.";return render()}
       f.email=f.email.trim();G.step="password";gxForward();return render()}
-    if(G.step==="password"){if(!pwOk(f)){G.err="Your password needs everything on the list.";return render()}
+    if(G.step==="password"){if(!pwOk(f)){G.err="Your password doesn't meet all the requirements.";return render()}
       G.step="name";gxForward();return render()}
-    if(G.step==="name"){if(!f.displayName.trim()){G.err="Add your name.";return render()}
+    if(G.step==="name"){if(!f.displayName.trim()){G.err="Enter your name.";return render()}
       f.displayName=f.displayName.trim();
       if(!f.username){f.username=gxSlug(f.displayName);G.un={state:"",msg:"",sugg:[]}}
       G.step="username";gxForward();render();return gxCheck()}
-    if(G.step==="username"){if(G.un.state!=="ok"){G.err=G.un.msg||"Pick an available username.";return render()}
+    if(G.step==="username"){if(G.un.state!=="ok"){G.err=G.un.msg||"Choose an available username.";return render()}
       G.step="roles";gxForward();return render()}
-    if(G.step==="roles"){if(!f.roles.length){G.err="Pick at least one.";return render()}
+    if(G.step==="roles"){if(!f.roles.length){G.err="Choose at least one.";return render()}
       return gxCreate()}
     if(G.step==="photo"){if(!(ME&&ME.avatarUrl)){const fi=$("#gxfile");if(fi)fi.click();return}
       return gxAfterPhoto()}
@@ -101,11 +101,11 @@ function wireGate(){
     G.busy=true;G.err="";render();
     try{const data=await compressImage(file,500,.85);const d=await api.avatar(data);
       if(d&&d.user)ME=d.user;   // the server answers with the whole account (2026-10-19: the photo never showed here)
-      if(!ME.avatarUrl)throw new Error("That photo didn't upload. Try another.")}
-    catch(e){G.err=e.message||"That photo didn't upload. Try another."}
+      if(!ME.avatarUrl)throw new Error("Couldn't upload this photo. Try another one.")}
+    catch(e){G.err=e.message||"Couldn't upload this photo. Try another one."}
     G.busy=false;render()};
   on("#gxresend",async()=>{G.err="";G.note="";
-    try{const d=await api.resend();G.note=d&&d.already?"Already confirmed.":"Sent again. Check your inbox and spam folder."}catch(e){G.err=e.message}
+    try{const d=await api.resend();G.note=d&&d.already?"Already confirmed.":"Email sent. Check your inbox and spam folder."}catch(e){G.err=e.message}
     render()});
   /* the link is usually tapped in the mail app: when they come back, this moves on by itself */
   clearInterval(GXPOLL);if(G.step==="verify")GXPOLL=setInterval(()=>{if(GFLOW!==G||G.step!=="verify")return clearInterval(GXPOLL);gxVerified(false)},4000);
@@ -135,7 +135,7 @@ function gxCheck(){
   clearTimeout(GXT);
   if(!u){G.un={state:"",msg:"",sugg:[]};return paint()}
   if(!/^[a-z0-9._]{2,20}$/.test(u)){G.un={state:"bad",msg:"2–20 characters: lowercase letters, numbers, . and _",sugg:[]};return paint()}
-  if(u.endsWith(".")){G.un={state:"bad",msg:"Can't end with a full stop — links drop it",sugg:[]};return paint()}
+  if(u.endsWith(".")){G.un={state:"bad",msg:"Usernames can't end with a period.",sugg:[]};return paint()}
   G.un={state:"wait",msg:"",sugg:[]};paint();
   GXT=setTimeout(async()=>{
     try{const d=await api.usernameCheck(u);if(GFLOW!==G||G.f.username!==u)return;
@@ -161,12 +161,12 @@ async function gxCreate(){
     startStream();refreshBadges();render();
   }catch(e){
     G.busy=false;const m=String(e.message||"");
-    if(GFLOW!==G){try{toast("Something broke — reload the page")}catch(x){}throw e}
+    if(GFLOW!==G){try{toast("Something went wrong. Reload the page.")}catch(x){}throw e}
     if(G.oauth&&/expired/i.test(m)){G.err=m}
-    else if(/username/i.test(m)){G.step="username";G.un={state:"taken",msg:"That username was just taken.",sugg:[]};render();return gxCheck()}
-    if(/email/i.test(m)){G.step="email";G.err=/already/i.test(m)?"There's already an account with this email. Log in instead.":"Enter a valid email address."}
+    else if(/username/i.test(m)){G.step="username";G.un={state:"taken",msg:"That username is no longer available.",sugg:[]};render();return gxCheck()}
+    if(/email/i.test(m)){G.step="email";G.err=/already/i.test(m)?"An account with this email already exists. Log in instead.":"Enter a valid email address."}
     else if(/password/i.test(m)){G.step="password";G.err=m}   // the server's rule, in its words (server/auth/passwords)
-    else if(/name/i.test(m)){G.step="name";G.err="Add your name."}
+    else if(/name/i.test(m)){G.step="name";G.err="Enter your name."}
     else G.err=m||"Something went wrong. Try again.";
     render();
   }
@@ -183,11 +183,11 @@ function gxAfterPhoto(){const G=GFLOW;if(!G)return;G.step="colour";render()}
 /* a line about you, and where else to find you; then people to follow */
 async function gxSaveBio(){
   const G=GFLOW;if(!G)return;const f=G.f,ig=f.ig.trim().replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/[/?#].*$/,"");
-  if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){G.err="That doesn't look like an Instagram username.";return render()}
+  if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig)){G.err="Enter a valid Instagram username.";return render()}
   G.busy=true;G.err="";render();
   try{const body={bio:f.bio.trim()};if(ig)body.links=[{url:"https://instagram.com/"+ig}];
     const d=await api.updateMe(body);if(d&&d.user)ME=d.user;G.busy=false;return gxAfterBio()}
-  catch(e){G.busy=false;G.err=e.message||"That didn't save. Try again.";render()}
+  catch(e){G.busy=false;G.err=e.message||"Couldn't save. Try again.";render()}
 }
 async function gxAfterBio(){
   const G=GFLOW;if(!G)return;

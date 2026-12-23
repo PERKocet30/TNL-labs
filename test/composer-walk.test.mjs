@@ -21,8 +21,8 @@ t("a restored draft opens on the post", q.includes('draftId:it.d.id,idx:0,step:"
 console.log("\nWHERE IT BELONGS");
 t("one tap picks its lab — your labs first, each with what it's for; tap again takes it out", /labsOrdered\(\)\.map/.test(w) && /LAB_ID\[l\.id\]\|\|\{\}\)\.for/.test(w) && /if\(pcwLabId\(c\)===l\.id\)c\.ch=null/.test(w) && /const h=labHome\(l\);c\.ch=\{id:h\.id,label:l\.name,lab:l\.name\}/.test(w));
 t("#tags people use in that lab, one tap each (a shimmer while they load)", /papi\.tags\(lab,""\)/.test(w) && /pcw-sk/.test(w));
-t("…or your own", /id="pcwtagq"[^>]*placeholder="Add your own"/.test(w));
-t("optional — it stays on your profile, and the lab screen never blocks posting", !w.includes("pcwskip") && /It's on your profile either way/.test(w));
+t("…or your own", /id="pcwtagq"[^>]*placeholder="Add a tag"/.test(w));
+t("optional — it stays on your profile, and the lab screen never blocks posting", !w.includes("pcwskip") && /Your post always appears on your profile/.test(w));
 t("never explains the ranking", !/showroom|rank|feature|boost/i.test(w.slice(w.indexOf("function pcwHTML"))));
 
 console.log("\n#TAGS GO IN THE CAPTION — the real rules");
@@ -36,8 +36,8 @@ c.body = "Train journey\n#collage"; T.pcwToggleTag(c, "art"); t("after a caption
 c.body = "Train journey"; T.pcwToggleTag(c, "art"); t("after words, a blank line then the #tag", c.body === "Train journey\n\n#art");
 T.pcwToggleTag(c, "ART"); t("tapping it again takes it out", c.body === "Train journey");
 c.body = "my #art piece"; T.pcwToggleTag(c, "art"); t("…from the middle of the caption too", c.body === "my piece");
-T.pcwToggleTag(c, "a"); t("too short says so", /2–30/.test(toasted));
-c.body = Array.from({ length: 10 }, (_, i) => "#tag" + i).join(" "); toasted = ""; T.pcwToggleTag(c, "more"); t("ten is the most", /Up to 10/.test(toasted) && !c.body.includes("#more"));
+T.pcwToggleTag(c, "a"); t("too short says so", /2 to 30/.test(toasted));
+c.body = Array.from({ length: 10 }, (_, i) => "#tag" + i).join(" "); toasted = ""; T.pcwToggleTag(c, "more"); t("ten is the most", /up to 10/.test(toasted) && !c.body.includes("#more"));
 t("read the way the labs read them (not inside a link)", T.pcwTags("see https://x.com/#frag and #real").join() === "real");
 
 t("your own #tag survives a repaint while you type", /value="\$\{esc\(c\.pcwQ\|\|""\)\}"/.test(src) && /oninput=\(\)=>\{c\.pcwQ=tq\.value\}/.test(src));

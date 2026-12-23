@@ -102,7 +102,7 @@ try {
   t("the hours to post", /online most around 9pm, 8pm, 1pm/.test(todo));
   t("reels reach more — more of those", /Reels reach about \d+× more than/.test(todo));
   t("reached a lot, few link taps", /only 9 tapped the link/.test(todo));
-  t("no Story up", /No Story up right now/.test(todo));
+  t("no Story up", /No active Story/.test(todo));
   t("the post that reached most, with its link", /reached most lately \(6,200 people\): "Believe your own hype\."/.test(todo) && M.todo.find((x) => /reached most/.test(x.text)).url === "https://www.instagram.com/reel/def/");
   t("the shop's rejections", /1 piece can't be tagged on Instagram: Image too small/.test(todo));
 

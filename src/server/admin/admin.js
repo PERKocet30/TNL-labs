@@ -119,7 +119,7 @@ function inboxItems(now) {
   if (pending) items.push({ kind: "collabs", level: "mid", n: pending, text: `${pending} collab invite${pending === 1 ? "" : "s"} waiting 3+ days`, go: "people" });
   const fresh = db.prepare(`SELECT username, display_name, avatar_url FROM users u WHERE created_at > ? AND suspended = 0
     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.author_id = u.id) ORDER BY created_at DESC LIMIT 12`).all(now - 7 * ADAY);
-  if (fresh.length) items.push({ kind: "welcome", level: "mid", n: fresh.length, text: `${fresh.length} new member${fresh.length === 1 ? "" : "s"} haven't posted yet — say hi`,
+  if (fresh.length) items.push({ kind: "welcome", level: "mid", n: fresh.length, text: `${fresh.length} new member${fresh.length === 1 ? "" : "s"} haven't posted yet`,
     people: fresh.map((u) => u.username), go: "people" });
   const unverified = aone(`SELECT COUNT(*) n FROM users WHERE email_verified = 0 AND created_at < ?`, now - ADAY);
   if (unverified) items.push({ kind: "unverified", level: "low", n: unverified, text: `${unverified} member${unverified === 1 ? "" : "s"} never confirmed their email`, go: "system" });
@@ -176,7 +176,7 @@ app.get("/api/admin/people", auth, admin, (req, res) => {
 
 app.get("/api/admin/people/:username", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const id = u.id;
   const note = db.prepare(`SELECT n.body, n.updated_at, a.username by_name FROM admin_notes n LEFT JOIN users a ON a.id = n.updated_by WHERE n.user_id = ?`).get(id);
   res.json({
@@ -223,7 +223,7 @@ app.get("/api/admin/people/:username", auth, admin, (req, res) => {
 
 app.post("/api/admin/people/:username/note", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const body = (req.body?.body ?? "").toString().slice(0, 2000);
   db.prepare(`INSERT INTO admin_notes (user_id, body, updated_by, updated_at) VALUES (?,?,?,?)
     ON CONFLICT(user_id) DO UPDATE SET body = excluded.body, updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
@@ -234,7 +234,7 @@ app.post("/api/admin/people/:username/note", auth, admin, (req, res) => {
 /* Sign someone out on every device — for a lost phone or a shared login. */
 app.post("/api/admin/people/:username/signout", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const n = db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(u.id).changes;
   res.json({ ok: true, sessions: n });
 });

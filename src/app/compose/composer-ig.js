@@ -7,7 +7,7 @@
      when someone taps the person icon.
    · Advanced settings, in one sheet: turn off commenting, hide the like
      count, alt text (read out to people who can't see the picture).
-   · Also share to your Story: the Story sheet opens by itself the moment
+   · Share to your Story: the Story sheet opens by itself the moment
      the post is up.
    · Preview: the post as the Showroom will show it, before you post.
    · A caption counter near the limit.
@@ -18,7 +18,7 @@ const PC_CAP_MAX=2200;
 /* the pins over the current slide, drawn into the composer's media block */
 function pcPinsHTML(c,i){
   const pins=(c.tags||[]).filter(u=>u.x!=null&&(u.i||0)===i);
-  return `${c.tagMode?`<button type="button" class="pc-taghint">${pins.length?`Tap to tag someone else · <b>Done</b>`:"Tap the photo where they are"}</button>`:""}<div class="pc-pinbox">${pins.map(u=>`<button class="pc-pin" style="left:${(u.x*100).toFixed(1)}%;top:${(u.y*100).toFixed(1)}%" data-pcpin="${esc(u.username)}" aria-label="Remove ${esc(u.username)}">${esc(u.displayName||u.username)}<i>${PC_X}</i></button>`).join("")}</div>`;
+  return `${c.tagMode?`<button type="button" class="pc-taghint">${pins.length?`Tap to tag someone else · <b>Done</b>`:"Tap the photo to tag someone"}</button>`:""}<div class="pc-pinbox">${pins.map(u=>`<button class="pc-pin" style="left:${(u.x*100).toFixed(1)}%;top:${(u.y*100).toFixed(1)}%" data-pcpin="${esc(u.username)}" aria-label="Remove ${esc(u.username)}">${esc(u.displayName||u.username)}<i>${PC_X}</i></button>`).join("")}</div>`;
 }
 /* the picture is drawn letterboxed (object-fit: contain): the box the pins live
    in is the drawn picture, not the slide — so a pin lands on the same spot on
@@ -34,14 +34,14 @@ function pcPinBoxes(){
 }
 /* Tag people: with pictures, place them; without, the plain list */
 function pcTagStart(c){
-  if((c.tags||[]).length>=20)return toast("Up to 20 people");
+  if((c.tags||[]).length>=20)return toast("You can tag up to 20 people.");
   if(c.imgs.length&&!(c.imgs[c.idx||0]||{}).gif){c.tagMode=!c.tagMode;render();return}
   pcTagPick(c,null);
 }
 function pcTagPick(c,at){
   const toTag=ppl=>ppl.filter(u=>u.username!==myName()&&!(c.tags||[]).find(x=>x.username===u.username))
     .map(u=>({label:u.displayName,sub:"@"+u.username+(u.role?" · "+u.role:""),avatar:u.avatarUrl,u}));
-  openPicker({title:"Tag people",search:"Search people",loading:true,note:"They'll be told they're in it.",
+  openPicker({title:"Tag people",search:"Search people",loading:true,note:"They'll get a notification.",
     onSearch:async q=>toTag((await api.mentionable(q)).people||[]),
     onPick:it=>{if(PCOMPOSE===c&&it.u){(c.tags=c.tags||[]).push(at?{...it.u,x:at.x,y:at.y,i:c.idx||0}:it.u);c.tagMode=!!at&&!isWide();render()}}});   // a phone: the big picture stays so the pin is seen; Done puts it away
   api.mentionable("").then(d=>{if(PICKER){PICKER.items=toTag(d.people||[]);PICKER.loading=false;render()}}).catch(()=>{});
@@ -62,8 +62,8 @@ function pcTagWire(c){
 /* the rows the composer shows for this part */
 function pcIgRowsHTML(c){
   const adv=[c.commentsOff?"Comments off":"",c.hideLikes?"Likes hidden":"",c.alt?"Alt text":""].filter(Boolean).join(" · ");
-  return `<button class="pc-opt" id="pcprev"><span class="pc-ic">${PC_EYE}</span><span class="pc-l">Preview</span><span class="pc-v">As it'll look</span>${PC_CHEV}</button>
-    ${c.edit?"":`<label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_SEND}</span><span class="pc-l">Also share to your Story<span class="dim">Instagram opens right after it's posted</span></span>
+  return `<button class="pc-opt" id="pcprev"><span class="pc-ic">${PC_EYE}</span><span class="pc-l">Preview</span><span class="pc-v">See how it will look</span>${PC_CHEV}</button>
+    ${c.edit?"":`<label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_SEND}</span><span class="pc-l">Share to your Story<span class="dim">Instagram opens after you post</span></span>
       <input type="checkbox" class="pf-sw" id="pcstory" ${c.storyAfter?"checked":""}></label>`}
     <button class="pc-opt" id="pcadv"><span class="pc-ic">${PC_GEAR}</span><span class="pc-l">Advanced settings</span><span class="pc-v">${adv}</span>${PC_CHEV}</button>`;
 }
@@ -84,9 +84,9 @@ function pcAdvHTML(){
   const c=PCADV;if(!c)return "";
   return `<div class="sheet" id="pcadvbg"><div class="sheetc" style="max-width:440px">
     ${sheetHead("Advanced settings","pcadvx")}
-    <label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_COMMENT}</span><span class="pc-l">Turn off commenting<span class="dim">You can turn it back on from the post</span></span>
+    <label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_COMMENT}</span><span class="pc-l">Turn off comments<span class="dim">You can change this later</span></span>
       <input type="checkbox" class="pf-sw" id="pccoff" ${c.commentsOff?"checked":""}></label>
-    <label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_HEART}</span><span class="pc-l">Hide like count<span class="dim">Only you see the number</span></span>
+    <label class="pc-opt pc-sw-row"><span class="pc-ic">${IG_HEART}</span><span class="pc-l">Hide like count<span class="dim">Only you can see the count</span></span>
       <input type="checkbox" class="pf-sw" id="pchide" ${c.hideLikes?"checked":""}></label>
     <div class="pc-alt"><label for="pcalt"><b>Alt text</b><span class="dim">Describe the picture for people who can't see it. ${(c.alt||"").length}/200</span></label>
       <textarea class="pc-ta pc-ta-alt" id="pcalt" rows="3" maxlength="200" placeholder="A hand-painted jacket on a white wall…">${esc(c.alt||"")}</textarea></div>
@@ -111,8 +111,8 @@ function pcPreviewOpen(c){
 }
 function pcPreviewHTML(){
   if(!PCPREV)return "";let card="";
-  try{card=srCardHTML(PCPREV,0)}catch(e){card=`<div class="empty">Couldn't draw the preview.</div>`}
-  return `<div class="sheet" id="pcprevbg"><div class="sheetc pc-prevc">${sheetHead("Preview","pcprevx","How it'll look in the Showroom and on your profile")}<div class="pc-prev">${card}</div></div></div>`;
+  try{card=srCardHTML(PCPREV,0)}catch(e){card=`<div class="empty">Couldn't load the preview. Try again.</div>`}
+  return `<div class="sheet" id="pcprevbg"><div class="sheetc pc-prevc">${sheetHead("Preview","pcprevx","How it will look in the Showroom and on your profile")}<div class="pc-prev">${card}</div></div></div>`;
 }
 function pcPreviewWire(){
   const x=()=>{PCPREV=null;pcIgPaint()};

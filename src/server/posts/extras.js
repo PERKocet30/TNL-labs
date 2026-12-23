@@ -69,8 +69,8 @@ function cleanVideoEdit(v) {
 /* Comments on or off later, from the post's own menu. Author only. */
 app.post("/api/posts/:id/comments-off", auth, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (post.author_id !== req.user.id) return res.status(403).json({ error: "not your post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (post.author_id !== req.user.id) return res.status(403).json({ error: "You can only change your own posts." });
   const x = readExtras(post);
   x.commentsOff = req.body?.off === true;
   db.prepare(`UPDATE posts SET extras = ? WHERE id = ?`).run(JSON.stringify(x), post.id);

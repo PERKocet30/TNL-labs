@@ -22,7 +22,7 @@ const nwAll = () => { const N = D.network || {}; return [...(N.outside || []).ma
 const nwFind = (k) => nwStages().find((s) => s.id === k) || nwAll().find((s) => s.key === k);
 const nwFmt = (s, v) => (s.money ? money(v) : num(v));
 const nwShort = (v, isMoney) => { const x = isMoney ? v / 100 : v, s = x >= 1e6 ? (x / 1e6).toFixed(1).replace(/\.0$/, "") + "m" : x >= 1e4 ? Math.round(x / 1e3) + "k" : x >= 1e3 ? (x / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : String(Math.round(x)); return (isMoney ? "$" : "") + s; };
-const NW_STATE = { on: ["on", "working"], warn: ["warn", "needs a look"], wait: ["wait", "in motion"], off: ["", "not connected"] };
+const NW_STATE = { on: ["on", "working"], warn: ["warn", "needs attention"], wait: ["wait", "in motion"], off: ["", "not connected"] };
 function nwDelta(s) {
   if (!s.before && !s.value) return `<span class="nwp-d">—</span>`;
   if (!s.before) return `<span class="nwp-d up">new</span>`;
@@ -39,7 +39,7 @@ const nwServiceHTML = (x, links = "") => `<div class="sm-ph"><b>${esc(x.name)}</
 /* ---- Analytics: the member's path ---- */
 function nwDetailHTML() {
   const k = NW.pick, x = nwFind(k);
-  if (!x) return `<b>A member's path</b><span class="dim">How the LABS Blueprint reads the app: they arrive (mostly from Instagram), join, see the Showroom and the labs, make work, other people respond, they earn standing, trade and talk — with the services outside and the foundations underneath. Drag to spin · tap one.</span>`;
+  if (!x) return `<b>A member's path</b><span class="dim">How members move through LABS, from arriving to buying and selling. Drag to rotate, tap to open.</span>`;
   const links = nwLinked(k).map(nwFind).filter(Boolean).map((y) => `<button class="nwp-chip" data-nwk="${esc(y.key || y.id)}">${y.key ? `<i class="sm-dot ${y.state}"></i>` : ""}${esc(y.name)}</button>`).join("");
   if (x.key) return nwServiceHTML(x, links ? `<div class="nwp-links"><span class="dim">Feeds</span>${links}</div>` : "");
   const i = nwStages().indexOf(x);
@@ -78,7 +78,7 @@ function pathWire() {   // from WIRES.analytics
 const tdFind = (k) => k.startsWith("s:") ? nwSections().find((s) => "s:" + s.id === k) : nwAll().find((s) => s.key === k);
 function todoPickHTML() {
   const x = tdFind(NW.todo || "");
-  if (!x) { const n = nwSections().reduce((a, s) => a + s.needs.length, 0); return `<b>${n ? `${n} thing${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} you` : "Nothing needs you"}</b><span class="dim">Every part of the dashboard round LABS — red where something's waiting. Drag to spin · tap one.</span>`; }
+  if (!x) { const n = nwSections().reduce((a, s) => a + s.needs.length, 0); return `<b>${n ? `${n} thing${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} you` : "Nothing needs you"}</b><span class="dim">Red sections need your attention. Drag to rotate, tap to open.</span>`; }
   if (x.key) return nwServiceHTML(x);
   return `<div class="sm-ph"><b>${esc(x.name)}</b>${x.needs.length ? `<span class="tag warn">needs you</span>` : `<span class="tag on">clear</span>`}</div><span class="dim">${esc(x.does)}</span>
     <div class="nw-big"><b>${esc(num(x.value))}</b><span>${esc(x.label)}</span></div>
@@ -87,7 +87,7 @@ function todoPickHTML() {
 }
 /* the Needs you card: the model on top, the full queue under it */
 function todoCardHTML(needs) {
-  const list = `<div class="q">${needs.length ? needs.map(queueHTML).join("") : `<div class="clear">${I.check} Nothing waiting.</div>`}</div>`;
+  const list = `<div class="q">${needs.length ? needs.map(queueHTML).join("") : `<div class="clear">${I.check} You're all caught up.</div>`}</div>`;
   if (!D.network) return card("Needs you", `<div class="body">${list}</div>`, needs.length ? String(needs.length) : "");
   return `<section class="rc rg td" id="todocard"><header><h3>Needs you</h3><span class="mono">${needs.length || ""}</span></header>
     ${ringHTML("todocv")}<div class="gl-pick sm-pick td-pick" id="todopick">${todoPickHTML()}</div><div class="body">${list}</div></section>`;

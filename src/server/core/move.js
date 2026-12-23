@@ -44,9 +44,9 @@ app.post("/api/auth/handoff", maybeAuth, rateLimit({ max: 20, windowMs: 60000 })
 app.post("/api/auth/handoff/claim", rateLimit({ max: 20, windowMs: 60000 }), (req, res) => {
   const code = String(req.body?.code || ""), h = HANDOFF.get(code);
   HANDOFF.delete(code);   // one use, whatever happens
-  if (!h || h.exp < Date.now()) return res.status(400).json({ error: "That link has expired. Log in again." });
+  if (!h || h.exp < Date.now()) return res.status(400).json({ error: "This link has expired. Log in again." });
   const user = db.prepare(`SELECT id, suspended FROM users WHERE id = ?`).get(h.uid);
-  if (!user || user.suspended) return res.status(400).json({ error: "That link has expired. Log in again." });
+  if (!user || user.suspended) return res.status(400).json({ error: "This link has expired. Log in again." });
   const token = randomBytes(24).toString("hex");
   q.createSession.run(token, user.id, Date.now());
   res.json({ token });

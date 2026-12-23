@@ -35,8 +35,8 @@ t("label reads like a shop", S.variantLabel({ size: "M", colour: "Black" }) === 
 console.log("\nPICKING");
 const vs = [{ id: "s1", size: "S", colour: "", qty: 0 }, { id: "m1", size: "M", colour: "", qty: 2 }, { id: "l1", size: "L", colour: "", qty: 1 }];
 const lid = L(vs, 3);
-t("no pick on a listing with sizes → asked to pick", S.pickVariant(get(lid), "").error === "Pick a size first");
-t("a made-up id → asked to pick", S.pickVariant(get(lid), "nope").error === "Pick a size first");
+t("no pick on a listing with sizes → asked to pick", S.pickVariant(get(lid), "").error === "Choose a size first.");
+t("a made-up id → asked to pick", S.pickVariant(get(lid), "nope").error === "Choose a size first.");
 t("a sold-out size → refused, by name", S.pickVariant(get(lid), "s1").error === "S is sold out");
 t("an in-stock size → that one", S.pickVariant(get(lid), "m1").id === "m1");
 const plain = L([], 2);

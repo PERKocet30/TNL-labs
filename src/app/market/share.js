@@ -6,11 +6,11 @@
    (MARKET_PITCH in server/pages/policies.js; test/market-share.test.mjs
    checks they match). No share sheet (Instagram's in-app browser, most
    computers): the message is copied, ready to paste. */
-const MARKET_PITCH="Buy and sell what creatives make: clothing, art and prints.";
+const MARKET_PITCH="Buy and sell work by creatives, including clothing, art, and prints.";
 async function shareMarket(){
   const url=location.origin+"/shop",title="LABS Market",text=title+"\n"+MARKET_PITCH;
   if(navigator.share){try{await navigator.share({title,text,url});return}catch(e){if(e&&e.name==="AbortError")return}}
   const all=text+"\n"+url;
-  try{await navigator.clipboard.writeText(all);toast("Copied: the caption and the link. Paste it anywhere.");return}catch(e){}
-  await uiPrompt("Copy and send this",{value:all,okLabel:"Done"});
+  try{await navigator.clipboard.writeText(all);toast("Caption and link copied");return}catch(e){}
+  await uiPrompt("Copy this message",{value:all,okLabel:"Done"});
 }

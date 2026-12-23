@@ -204,14 +204,14 @@ app.get("/oauth/authorize", mcpLimit, (req, res) => {
 <p class="p">Read only. Numbers, orders, reports, systems. Never messages, emails or anything that could expose a member. You can disconnect it any time in Admin → Systems.</p>
 <p class="p"><b>Only allow if you just pressed Connect in your own ${lookEsc(client.name)}.</b></p>
 <div id="who" class="p"></div>
-<p><button id="ok" class="btn" style="display:none">Allow</button> <a id="in" class="btn" href="/admin" style="display:none">Sign in to LABS first</a></p>
+<p><button id="ok" class="btn" style="display:none">Allow</button> <a id="in" class="btn" href="/admin" style="display:none">Log in to LABS first</a></p>
 <script>
 (function(){var P=${JSON.stringify(params).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};var tok=null;try{tok=localStorage.getItem("tnl-token")}catch(e){}
 var ok=document.getElementById("ok"),inn=document.getElementById("in"),who=document.getElementById("who");
-if(!tok){inn.style.display="";who.textContent="Sign in to LABS as the admin in this browser, then come back to this page.";return}
+if(!tok){inn.style.display="";who.textContent="Log in to LABS as the admin in this browser, then return to this page.";return}
 fetch("/api/me",{headers:{Authorization:"Bearer "+tok}}).then(function(r){return r.ok?r.json():null}).then(function(d){var me=d&&d.user;
 if(!me||!me.isAdmin){inn.style.display="";who.textContent="This needs the admin account.";return}
-who.textContent="Signed in as @"+me.username+".";ok.style.display="";
+who.textContent="Logged in as @"+me.username+".";ok.style.display="";
 ok.onclick=function(){ok.disabled=true;fetch("/oauth/approve",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(P)})
 .then(function(r){return r.json()}).then(function(d){if(d.redirect)location.href=d.redirect;else{who.textContent=d.error||"Something went wrong.";ok.disabled=false}})}})
 .catch(function(){inn.style.display="";who.textContent="Couldn't check who's signed in."})})();
@@ -245,7 +245,7 @@ app.post("/oauth/token", mcpLimit, express.urlencoded({ extended: false, limit: 
   if (b.grant_type === "authorization_code") {
     const row = db.prepare(`SELECT * FROM mcp_codes WHERE code = ?`).get(String(b.code || ""));
     if (row) db.prepare(`DELETE FROM mcp_codes WHERE code = ?`).run(row.code);     // one use, success or not
-    if (!row || row.expires_at < Date.now()) return fail("invalid_grant", "That code is gone. Try connecting again.");
+    if (!row || row.expires_at < Date.now()) return fail("invalid_grant", "This code has expired. Connect again.");
     if (row.client_id !== String(b.client_id || "") || row.redirect_uri !== String(b.redirect_uri || row.redirect_uri)) return fail("invalid_grant", "Client mismatch.");
     const verifier = String(b.code_verifier || "");
     if (createHash("sha256").update(verifier).digest("base64url") !== row.challenge) return fail("invalid_grant", "PKCE check failed.");
@@ -255,7 +255,7 @@ app.post("/oauth/token", mcpLimit, express.urlencoded({ extended: false, limit: 
   }
   if (b.grant_type === "refresh_token") {
     const old = db.prepare(`SELECT * FROM mcp_tokens WHERE refresh_hash = ? AND revoked = 0`).get(mcpHash(String(b.refresh_token || "")));
-    if (!old || old.created_at + MCP_REFRESH_TTL < Date.now()) return fail("invalid_grant", "That refresh key is gone. Connect again.");
+    if (!old || old.created_at + MCP_REFRESH_TTL < Date.now()) return fail("invalid_grant", "This connection has expired. Connect again.");
     if (b.client_id && String(b.client_id) !== old.client_id) return fail("invalid_grant", "Client mismatch.");
     if (old.name === "Gemini") {   // Google: "return the exact same Refresh Token" — a new key, the same refresh, its 90 days starting again
       const access = mcpRandom("labs_mcp_"), now = Date.now();
@@ -283,7 +283,7 @@ app.get("/api/admin/connectors", auth, admin, (req, res) => {
 const MCP_PASTED_TTL = 90 * 86400000;
 app.post("/api/admin/connectors/key", auth, admin, mcpLimit, (req, res) => {
   const name = String(req.body?.name || "").replace(/[^A-Za-z0-9 ._-]/g, "").trim().slice(0, 40);
-  if (!name) return res.status(400).json({ error: "Name it after the app, e.g. Muse." });
+  if (!name) return res.status(400).json({ error: "Enter the app's name, for example Muse." });
   const key = mcpRandom("labs_mcp_"), now = Date.now();
   db.prepare(`INSERT INTO mcp_tokens (hash, refresh_hash, user_id, client_id, name, created_at, expires_at) VALUES (?,?,?,?,?,?,?)`)
     .run(mcpHash(key), mcpHash(mcpRandom("labs_norefresh_")), req.user.id, "pasted", name, now, now + MCP_PASTED_TTL);

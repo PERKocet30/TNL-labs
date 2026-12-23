@@ -117,7 +117,7 @@ try {
   t("…the text is still there for Chrome's own AI", (await call("/api/admin/assist/health", "boss")).j.text.includes("ERRORS"));
   srv.kill(); await new Promise((r) => setTimeout(r, 300)); srv = start({ GEMINI_API_KEY: "AIza-old" }); await ready();
   const bad = await call("/api/admin/assist/health", "boss", "POST");
-  t("a key Google turns away: says so, nothing leaks", bad.s === 502 && /turned the key away/.test(bad.j.error) && !JSON.stringify(bad.j).includes("AIza"));
+  t("a key Google turns away: says so, nothing leaks", bad.s === 502 && /rejected the API key/.test(bad.j.error) && !JSON.stringify(bad.j).includes("AIza"));
   srv.kill(); await new Promise((r) => setTimeout(r, 300)); srv = start({ GEMINI_MODEL: "gemini-nope" }); await ready();
   t("a model Google doesn't know: says which, and where to change it", /doesn't know the model "gemini-nope"[\s\S]*GEMINI_MODEL/.test((await call("/api/admin/assist/health", "boss", "POST")).j.error));
 

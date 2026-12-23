@@ -12,7 +12,7 @@ t("its lab, one tap into the lab", w.includes('data-polab="${esc(lab.id)}"') && 
 t("More from @artist — their other work, up to six, three across; a shimmer while it comes", w.includes("More from @${esc(p.author.username)}") && /\.slice\(0,6\)/.test(w) && w.includes("sk-img po-mt"));
 t("…asked once per artist and kept (POMORE, in the register)", /POMORE\[u\]=null;api\.profile\(u\)/.test(w) && /^let POMORE=\{\};/m.test(state));
 t("…and landing repaints only that part, never the post under the reader", /function poPaint\(\)\{const el=document\.getElementById\("ponext"\)/.test(w) && w.includes("el.outerHTML=poNextHTML(p)"));
-t("Next piece — the one after it in the list it was opened from", w.includes("<b>Next piece</b>") && /function poStep\(p,dir\)/.test(w));
+t("Next post — the one after it in the list it was opened from", w.includes("<b>Next post</b>") && /function poStep\(p,dir\)/.test(w));
 t("a sideways swipe goes next or back — not on a carousel or a video, which swipe themselves", w.includes('!e.target.closest(".caro,.vwrap,video,input,textarea")') && /Math\.abs\(dx\)>70&&Math\.abs\(dx\)>2\*Math\.abs\(dy\)/.test(w));
 t("nothing here decides an order or explains the ranking", !/rank|score|boost/i.test(w.replace(/rank\.js's/g, "")));
 

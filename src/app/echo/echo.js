@@ -1,9 +1,9 @@
-/* ECHO v1.9 — 2026-12-22 (a file Echo opened from Knowledge sits under its answer; a tap saves it). v1.8 — 2026-11-22 ("Gemini in the model picker": the sheet lists whatever models the server offers and names each by its own name — Gemini is the fourth while its key is set; "Which model answers"). v1.7 — 2026-11-04 ("my message keeps getting deleted": a failed send asks the server whether it arrived, waits for the answer if Echo is still at it, or says it didn't with the words back in the box; coming back to the app re-reads the conversation). v1.6 — 2026-11-04 (the hands: a card under an answer — what Echo set up and why, Confirm · Not now; done, declined or failed after; live when decided). v1.5 — 2026-11-04 (what Claude's app has: photos and PDFs on a message (the photo button, thumbnails over the composer), dictation (the mic — the phone's own speech recognition, no outside service), answers read aloud (the speaker in the header, remembered on this phone), "Searched the web" under an answer). v1.4 — 2026-11-04 (pick the model: tap its name under the composer — a sheet of the three, a line on each; every answer says which one wrote it). v1.3 — 2026-11-04 (modelled on Claude: your words in a quiet card, Echo's answer as plain text on the page, written in as it streams over the live stream, "Thinking" / "Looking at orders" while it works, light markdown, copy, a new conversation from the pen). v1.2 — 2026-11-04 (the brain: for an admin, when the server has a key, Echo is a model that reasons — the same screen, a turn of kind "brain" with what it looked at, Start fresh instead of Talk to a person). v1.1 — 2026-11-04 (answers from Knowledge wear the entry's title; a pick names which kind it was). v1.0 — 2026-11-04. Echo is LABS's help, pinned at the top of Messages:
+/* ECHO v1.9 — 2026-12-22 (a file Echo opened from Knowledge sits under its answer; a tap saves it). v1.8 — 2026-11-22 ("Gemini in the model picker": the sheet lists whatever models the server offers and names each by its own name — Gemini is the fourth while its key is set; "Choose which model responds"). v1.7 — 2026-11-04 ("my message keeps getting deleted": a failed send asks the server whether it arrived, waits for the answer if Echo is still at it, or says it didn't with the words back in the box; coming back to the app re-reads the conversation). v1.6 — 2026-11-04 (the hands: a card under an answer — what Echo set up and why, Confirm · Not now; done, declined or failed after; live when decided). v1.5 — 2026-11-04 (what Claude's app has: photos and PDFs on a message (the photo button, thumbnails over the composer), dictation (the mic — the phone's own speech recognition, no outside service), answers read aloud (the speaker in the header, remembered on this phone), "Searched the web" under an answer). v1.4 — 2026-11-04 (pick the model: tap its name under the composer — a sheet of the three, a line on each; every answer says which one wrote it). v1.3 — 2026-11-04 (modelled on Claude: your words in a quiet card, Echo's answer as plain text on the page, written in as it streams over the live stream, "Thinking" / "Looking at orders" while it works, light markdown, copy, a new conversation from the pen). v1.2 — 2026-11-04 (the brain: for an admin, when the server has a key, Echo is a model that reasons — the same screen, a turn of kind "brain" with what it looked at, Start fresh instead of Contact support). v1.1 — 2026-11-04 (answers from Knowledge wear the entry's title; a pick names which kind it was). v1.0 — 2026-11-04. Echo is LABS's help, pinned at the top of Messages:
    ask in your own words, get an answer from what Echo knows about LABS
    (and about your own orders, shop and standing — nobody else's), thumbs it
    up or down, pick "I meant…" when it wasn't sure, or hand the conversation
    to a person. It paints into the Messages layer like a chat (server/echo).
-   Admins only until Admin → Settings → Echo is switched on for everyone. */
+   Admin access required until Admin → Settings → Echo is switched on for everyone. */
 const echoOn=()=>!!(ME&&(ME.isAdmin||SITE.echoOpen));
 const eapi={
   hello:()=>req("/api/echo"),
@@ -30,7 +30,7 @@ const echoAvHTML=cls=>`<span class="echo-av ${cls||""}" aria-hidden="true">${ECH
 /* the pinned row at the top of the inbox */
 function echoRowHTML(){
   const last=ECHO&&ECHO.turns&&ECHO.turns.length?ECHO.turns[ECHO.turns.length-1]:null;
-  const line=last?(last.text||"").split("\n")[0]:echoBrain()?"What are we working on?":"Ask anything about LABS";
+  const line=last?(last.text||"").split("\n")[0]:echoBrain()?"How can I help you today?":"Ask anything about LABS";
   return `<button class="cx-row echo-row ${ECHOOPEN?"sel":""}" id="echorow" data-q="echo help">
     <span class="cx-av">${echoAvHTML()}</span>
     <span class="cx-rb"><b>Echo ${echoBrain()?"":`<span class="echo-tag">help</span>`}</b><span class="cx-rs"><span>${esc(line)}</span></span></span>
@@ -38,7 +38,7 @@ function echoRowHTML(){
 
 /* ---- opening and closing (inside the Messages layer) ---- */
 async function openEcho(){
-  if(guest())return needAccount("Join to ask Echo.");
+  if(guest())return needAccount("Sign up to ask Echo.");
   if(!echoOn())return;
   DMOPENPANEL=true;ECHOOPEN=true;CHAT=null;CHATSHEET=null;CMENU=null;
   if(!ECHO)ECHO={turns:null};
@@ -54,7 +54,7 @@ function echoThreadHTML(){
       <button class="cx-ib" id="echoback" aria-label="Back">${CI.back}</button>
       <span class="cx-who"><span class="cx-av">${echoAvHTML("sm")}</span>
         <span><b>Echo</b><span class="mono">${echoBrain()?esc(ECHO.sub||"LABS's own"):ECHO&&ECHO.preview?"LABS help · admin preview":"LABS help"}</span></span></span>
-      ${echoBrain()?`${"speechSynthesis" in window?`<button class="cx-ib ${echoVoiceOn()?"on":""}" id="echovoice" aria-label="${echoVoiceOn()?"Stop reading answers aloud":"Read answers aloud"}" aria-pressed="${echoVoiceOn()}">${echoVoiceOn()?DI.soundOn:DI.soundOff}</button>`:""}<button class="cx-ib" id="echofresh" aria-label="New conversation">${DI.edit}</button>`:`<button class="cx-ib" id="echoperson" aria-label="Talk to a person">${CI.people}</button>`}
+      ${echoBrain()?`${"speechSynthesis" in window?`<button class="cx-ib ${echoVoiceOn()?"on":""}" id="echovoice" aria-label="${echoVoiceOn()?"Stop reading aloud":"Read aloud"}" aria-pressed="${echoVoiceOn()}">${echoVoiceOn()?DI.soundOn:DI.soundOff}</button>`:""}<button class="cx-ib" id="echofresh" aria-label="New conversation">${DI.edit}</button>`:`<button class="cx-ib" id="echoperson" aria-label="Contact support">${CI.people}</button>`}
     </header>
     <div class="cx-feed echo-feed" id="echofeed">${echoFeedHTML()}</div>
     <div class="c-foot" id="echofoot">${echoComposerHTML()}</div>`}
@@ -80,11 +80,11 @@ function echoTurnHTML(t){
   let sug="";
   if(t.suggestions&&t.suggestions.length){const lbl=t.kind==="answer"?`<span class="mono">Related</span>`:"";
     sug=`<div class="echo-sug">${lbl}${t.suggestions.map(s=>`<button class="chip" data-echopick="${s.id}" data-echosrc="${esc(s.src||"faq")}" data-turn="${t.id}">${esc(s.question)}</button>`).join("")}</div>`}
-  const person=`<button class="link echo-person" data-echoperson>Talk to a person</button>`;
+  const person=`<button class="link echo-person" data-echoperson>Contact support</button>`;
   let rate="";
   if(t.kind==="answer"){
-    if(t.helpful==null)rate=`<div class="echo-rate"><span class="mono">Did that help?</span><button class="echo-rb" data-echoyes="${t.id}" aria-label="Yes, that helped">${ECHO_IC.up}</button><button class="echo-rb" data-echono="${t.id}" aria-label="No">${ECHO_IC.down}</button></div>`;
-    else rate=`<div class="echo-rate"><span class="mono">${t.helpful?"Glad it helped":"Noted — I\u2019ll learn from that"}</span>${t.helpful?"":person}</div>`;
+    if(t.helpful==null)rate=`<div class="echo-rate"><span class="mono">Was this helpful?</span><button class="echo-rb" data-echoyes="${t.id}" aria-label="Yes, this was helpful">${ECHO_IC.up}</button><button class="echo-rb" data-echono="${t.id}" aria-label="No">${ECHO_IC.down}</button></div>`;
+    else rate=`<div class="echo-rate"><span class="mono">${t.helpful?"Thanks for your feedback":"Thanks for your feedback"}</span>${t.helpful?"":person}</div>`;
   } else if(t.kind==="miss")rate=`<div class="echo-rate">${person}</div>`;
   const title=t.from==="know"&&t.title?`<b class="echo-kt">${esc(t.title)}</b>`:"";
   h+=`<div class="c-m them first last" data-echoturn="${t.id}"><div class="c-col"><div class="c-bw"><div class="c-b">${title}${rich(t.text||"")}</div>${facts}</div>${sug}${rate}</div></div>`;
@@ -109,7 +109,7 @@ async function echoSaveFile(b){
   if(b.disabled)return;b.disabled=true;
   try{
     const r=await fetch(`${API}/api/admin/knowledge/files/${b.dataset.echofile}`,{headers:{Authorization:"Bearer "+TOKEN}});
-    if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Couldn\u2019t get that file");
+    if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Couldn\u2019t open this file.");
     const blob=await r.blob(),name=b.dataset.name,file=new File([blob],name,{type:blob.type});
     if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==="AbortError")return}}
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([blob],{type:"application/octet-stream"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast("Saved");
@@ -119,12 +119,12 @@ async function echoSaveFile(b){
 function echoCardHTML(p){
   const st=p.status;
   const tail=st==="pending"?`<div class="echo-cb"><button class="btn sm" data-echook="${p.id}">Confirm</button><button class="btn ghost sm" data-echono-card="${p.id}">Not now</button></div>`
-    :`<div class="echo-cs ${st}">${st==="confirmed"?"Done":st==="declined"?"Not now":"Didn\u2019t work"}${p.result?` · ${esc(p.result)}`:""}</div>`;
+    :`<div class="echo-cs ${st}">${st==="confirmed"?"Done":st==="declined"?"Not now":"Couldn\u2019t complete this"}${p.result?` · ${esc(p.result)}`:""}</div>`;
   return `<div class="echo-card ${st}" data-echocard="${p.id}"><b>${esc(p.title)}</b>${p.why?`<span>${esc(p.why)}</span>`:""}${tail}</div>`;
 }
 async function echoDecide(id,yes){
   const card=$(`[data-echocard="${id}"]`);if(card)card.classList.add("busy");
-  try{const r=yes?await eapi.confirm(id):await eapi.decline(id);echoCardUpdate(r.proposal);if(yes)toast(r.ok?"Done":"Didn\u2019t work")}
+  try{const r=yes?await eapi.confirm(id):await eapi.decline(id);echoCardUpdate(r.proposal);if(yes)toast(r.ok?"Done":"Couldn\u2019t complete this")}
   catch(e){if(card)card.classList.remove("busy");toast(e.message)}
 }
 function echoCardUpdate(p){
@@ -170,7 +170,7 @@ function echoComposerHTML(){
     const ready=(has||att.some(a=>a.url))&&!att.some(a=>!a.url&&!a.failed)&&!ECHOBUSY;
     return `<div class="echo-box ${ECHOBUSY?"busy":""}">${thumbs}
       <textarea class="echo-in" id="echodraft" rows="1" placeholder="${ECHO.listening?"Listening…":"Talk to Echo"}" enterkeyhint="send">${esc(ECHODRAFT||"")}</textarea>
-      <div class="echo-boxr"><span class="echo-boxl"><input type="file" id="echofile" accept="image/*,application/pdf" multiple hidden><button class="echo-ib" id="echophoto" aria-label="Add a photo or PDF">${CI.img}</button>${echoCanDictate()?`<button class="echo-ib ${ECHO.listening?"live":""}" id="echomic" aria-label="${ECHO.listening?"Stop listening":"Speak"}">${CI.mic}</button>`:""}<button class="echo-pick mono" id="echomodel" aria-label="Pick the model">${esc(echoModelName(ECHO&&ECHO.model))}${DI.chev}</button></span><button class="echo-send" id="echosend" aria-label="Send" ${ready?"":"disabled"}>${DI.chev}</button></div>
+      <div class="echo-boxr"><span class="echo-boxl"><input type="file" id="echofile" accept="image/*,application/pdf" multiple hidden><button class="echo-ib" id="echophoto" aria-label="Add a photo or PDF">${CI.img}</button>${echoCanDictate()?`<button class="echo-ib ${ECHO.listening?"live":""}" id="echomic" aria-label="${ECHO.listening?"Stop listening":"Speak"}">${CI.mic}</button>`:""}<button class="echo-pick mono" id="echomodel" aria-label="Choose a model">${esc(echoModelName(ECHO&&ECHO.model))}${DI.chev}</button></span><button class="echo-send" id="echosend" aria-label="Send" ${ready?"":"disabled"}>${DI.chev}</button></div>
     </div>`}
   return `<div class="composer c-comp">
       <textarea class="in c-in" id="echodraft" rows="1" placeholder="Ask Echo…" enterkeyhint="send" ${ECHOBUSY?"disabled":""}>${esc(ECHODRAFT||"")}</textarea>
@@ -191,7 +191,7 @@ async function echoAsk(q){
   echoPaintFeed();const s=$("#echosend");if(s){if(echoBrain())s.disabled=true;else s.hidden=true}
   const drop=()=>{const i=ECHO.turns.findIndex(x=>x.pending||x.kind==="pending");if(i>=0)ECHO.turns.splice(i,1)};
   try{const r=echoBrain()?await req("/api/echo/ask",{method:"POST",body:{q,files:att.map(a=>({url:a.url,name:a.name}))}}):await eapi.ask(q);
-    if(!r||!r.turn)throw new Error((r&&r.error)||"No answer came back");
+    if(!r||!r.turn)throw new Error((r&&r.error)||"No response received");
     if(!ECHO||seq!==ECHO.seq)return;
     drop();ECHO.turns.push(r.turn);if(echoBrain()&&r.turn.text&&!r.turn.failed)echoSay(r.turn.text)}
   catch(e){if(!ECHO||seq!==ECHO.seq)return;if(echoBrain())await echoRecover({q,att:keepAtt,known,seq,err:e});else{drop();toast(e.message)}}
@@ -209,12 +209,12 @@ async function echoRecover({q,att,known,seq,err}){
     const t=[...(d.turns||[])].reverse().find(x=>!known.has(String(x.id))&&x.asked===q);
     if(!t){if(i>=3)break;continue}
     if(t.text||t.failed){ECHO.turns=d.turns;if(t.text&&!t.failed)echoSay(t.text);return}
-    const p=ECHO.turns.find(x=>x.pending);if(p){p.status="Still working on it";const w=$(`[data-echoturn="${p.id}"] .echo-work span`);if(w)w.textContent=p.status}
+    const p=ECHO.turns.find(x=>x.pending);if(p){p.status="Still working";const w=$(`[data-echoturn="${p.id}"] .echo-work span`);if(w)w.textContent=p.status}
   }
   if(stale())return;
   const i=ECHO.turns.findIndex(x=>x.pending);if(i>=0)ECHO.turns.splice(i,1);
   const why=/load failed|failed to fetch|network/i.test(String(err&&err.message))?"the connection dropped":String((err&&err.message)||"something went wrong").replace(/\.$/,"");
-  ECHO.turns.push({id:"f"+Date.now(),asked:q,files:att.filter(a=>a.url).map(a=>({url:a.url,kind:a.kind,name:a.name})),kind:"brain",text:`That didn\u2019t reach Echo (${why}). Your words are back in the box \u2014 send them again.`,failed:true,tools:[],proposals:[]});
+  ECHO.turns.push({id:"f"+Date.now(),asked:q,files:att.filter(a=>a.url).map(a=>({url:a.url,kind:a.kind,name:a.name})),kind:"brain",text:`That didn\u2019t reach Echo (${why}). Your message is back in the text box. Try sending it again.`,failed:true,tools:[],proposals:[]});
   if(!(ECHODRAFT||"").trim()){ECHODRAFT=q;ECHO.att=att}
   try{fetch(API+"/api/client-error",{method:"POST",headers:{"Content-Type":"application/json",...(TOKEN?{Authorization:"Bearer "+TOKEN}:{})},body:JSON.stringify({message:"Echo (Messages): a question didn't come back \u2014 "+String((err&&err.message)||err).slice(0,200),detail:"online="+navigator.onLine,path:"/echo"}),keepalive:true}).catch(()=>{})}catch(x){}
 }
@@ -236,10 +236,10 @@ async function echoRate(turnId,yes){
 }
 async function echoHandoff(){
   if(!ECHO||!ECHO.turns)return;
-  const ok=await uiConfirm("Talk to a person?","This conversation goes to the LABS team. They reply by email.",{okLabel:"Send it"});
+  const ok=await uiConfirm("Contact support?","We'll send this conversation to the LABS team. They'll reply by email.",{okLabel:"Send"});
   if(!ok)return;
   try{const r=await eapi.handoff("");const last=ECHO.turns[ECHO.turns.length-1];
-    if(last)last.handoff=r.text;else ECHO.turns.push({id:"h"+Date.now(),asked:"Talk to a person",kind:"answer",text:r.text,helpful:1,suggestions:[]});
+    if(last)last.handoff=r.text;else ECHO.turns.push({id:"h"+Date.now(),asked:"Contact support",kind:"answer",text:r.text,helpful:1,suggestions:[]});
     echoPaintFeed();toast("Sent to the LABS team")}
   catch(e){toast(e.message)}
 }
@@ -248,14 +248,14 @@ async function echoAttach(fileList){
   if(!ECHO)return;ECHO.att=ECHO.att||[];
   for(const file of [...fileList].slice(0,4-ECHO.att.length)){
     const pdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
-    if(!pdf&&!/^image\//.test(file.type)){toast("A photo or a PDF");continue}
-    if(file.size>8*1024*1024&&pdf){toast("That PDF is over 8MB");continue}
+    if(!pdf&&!/^image\//.test(file.type)){toast("You can attach photos and PDFs.");continue}
+    if(file.size>8*1024*1024&&pdf){toast("PDFs must be 8 MB or smaller.");continue}
     const a={kind:pdf?"pdf":"image",name:file.name,preview:"",url:""};ECHO.att.push(a);echoPaintFoot();
     try{
       const data=pdf?await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(file)}):await compressImage(file,1568,.85);
       if(!pdf)a.preview=data;echoPaintFoot();
       const up=await eapi.attach(data,file.name);a.url=up.url;a.kind=up.kind==="pdf"?"pdf":"image";
-    }catch(e){a.failed=true;ECHO.att=ECHO.att.filter(x=>x!==a);toast(e.message||"Couldn\u2019t attach that")}
+    }catch(e){a.failed=true;ECHO.att=ECHO.att.filter(x=>x!==a);toast(e.message||"Couldn\u2019t attach this file. Try again.")}
     echoPaintFoot();
   }
 }
@@ -268,9 +268,9 @@ function echoDictate(){
   const base=ECHODRAFT?ECHODRAFT.replace(/\s+$/,"")+" ":"";let finals="";
   rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finals+=r[0].transcript+" ";else interim+=r[0].transcript}
     ECHODRAFT=(base+finals+interim).replace(/\s+/g," ").trimStart();const d=$("#echodraft");if(d){d.value=ECHODRAFT;fitDraft(d)}const s=$("#echosend");if(s)s.disabled=!ECHODRAFT.trim()||ECHOBUSY};
-  rec.onerror=e=>{if(e.error==="not-allowed")toast("Allow the microphone in your phone\u2019s settings")};
+  rec.onerror=e=>{if(e.error==="not-allowed")toast("Microphone access is off. Turn it on in your device settings.")};
   rec.onend=()=>{ECHO.rec=null;ECHO.listening=false;echoPaintFoot()};
-  try{rec.start();ECHO.rec=rec;ECHO.listening=true;echoPaintFoot()}catch(e){toast("Can\u2019t listen right now")}
+  try{rec.start();ECHO.rec=rec;ECHO.listening=true;echoPaintFoot()}catch(e){toast("Voice input isn\u2019t available right now.")}
 }
 /* ---- answers read aloud, when the speaker is on: markdown stripped, the phone's own voice ---- */
 function echoSay(text){
@@ -281,26 +281,26 @@ function echoSay(text){
 function echoVoiceToggle(){
   const on=!echoVoiceOn();try{localStorage.setItem("tnl-echo-voice",on?"1":"0")}catch(e){}
   if(!on){try{speechSynthesis.cancel()}catch(e){}}
-  const b=$("#echovoice");if(b){b.classList.toggle("on",on);b.innerHTML=on?DI.soundOn:DI.soundOff;b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Stop reading answers aloud":"Read answers aloud")}
-  toast(on?"Echo will read answers aloud":"Echo is quiet");
+  const b=$("#echovoice");if(b){b.classList.toggle("on",on);b.innerHTML=on?DI.soundOn:DI.soundOff;b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Stop reading aloud":"Read aloud")}
+  toast(on?"Read aloud is on":"Read aloud is off");
   if(on){const last=[...ECHO.turns].reverse().find(t=>t.kind==="brain"&&t.text&&!t.failed);if(last)echoSay(last.text)}
 }
 /* Pick which model answers: a sheet of them (Gemini too, when its key is set — 2026-11-22), a line on each, the current one marked. The next message uses it. */
 function echoPickModel(){
   if(!ECHO||!ECHO.models||ECHOBUSY)return;
   const ov=document.createElement("div");ov.className="ui-ov ui-alertov";
-  ov.innerHTML=`<div class="ui-card ui-alert echo-models" role="dialog" aria-modal="true" aria-label="Pick the model">
-      <div class="ui-atext"><div class="ui-title">Which model answers</div><div class="ui-body">Takes effect on your next message.</div></div>
+  ov.innerHTML=`<div class="ui-card ui-alert echo-models" role="dialog" aria-modal="true" aria-label="Choose a model">
+      <div class="ui-atext"><div class="ui-title">Choose which model responds</div><div class="ui-body">Applies to your next message.</div></div>
       <div class="ui-btns">${ECHO.models.map(m=>`<button class="ui-btn echo-mrow ${m.id===ECHO.model?"on":""}" data-model="${esc(m.id)}"><b>${esc(m.name)}</b><span>${esc(m.line)}</span></button>`).join("")}<button class="ui-btn ui-cancel">Cancel</button></div></div>`;
   document.body.appendChild(ov);
   const done=()=>ov.remove();
   ov.querySelector(".ui-cancel").onclick=done;ov.onclick=e=>{if(e.target===ov)done()};
   ov.querySelectorAll("[data-model]").forEach(b=>b.onclick=async()=>{const id=b.dataset.model;done();if(id===ECHO.model)return;
-    try{const r=await eapi.model(id);ECHO.model=r.model;const l=$("#echomodel");if(l)l.innerHTML=esc(echoModelName(r.model))+DI.chev;toast(r.name+" from your next message")}catch(e){toast(e.message)}});
+    try{const r=await eapi.model(id);ECHO.model=r.model;const l=$("#echomodel");if(l)l.innerHTML=esc(echoModelName(r.model))+DI.chev;toast(r.name+" will respond to your next message")}catch(e){toast(e.message)}});
 }
 async function echoFresh(){
   if(!ECHO||!ECHO.turns||ECHOBUSY)return;
-  const ok=await uiConfirm("New conversation?","This one is put away. Echo keeps everything it wrote in Knowledge.",{okLabel:"New conversation"});
+  const ok=await uiConfirm("Start a new conversation?","This conversation will be archived. Anything Echo saved to Knowledge is kept.",{okLabel:"New conversation"});
   if(!ok)return;
   try{speechSynthesis.cancel()}catch(e){}ECHO.att=[];
   try{await eapi.reset();ECHO.turns=[];echoPaintFeed()}catch(e){toast(e.message)}

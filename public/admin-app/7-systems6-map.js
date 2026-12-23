@@ -11,7 +11,7 @@ const SM = { yaw: 0.35, pitch: 0.55, vel: 0, drag: null, idle: 0, pick: "", raf:
 const SM_RING = ["members", "cloudflare", "google", "meta", "connector", "claude", "resend", "stripe", "github", "railway", "data"];
 const SM_LINK = { members: "cloudflare", cloudflare: "labs", github: "railway", railway: "labs" };   // the rest link to LABS
 const SM_IN = new Set(["members", "cloudflare", "connector", "github", "railway"]);   // traffic flows in to LABS; the rest, out
-const SM_WORD = { on: "working", warn: "needs a look", wait: "in motion", off: "not connected" };
+const SM_WORD = { on: "working", warn: "needs attention", wait: "in motion", off: "not connected" };
 const SM_TAG = { on: "on", warn: "warn", wait: "wait", off: "" };
 
 async function smLoad() { try { D.sysMap = await req("/api/admin/systems/map"); } catch (e) { D.sysMap = { error: e.message }; } }
@@ -24,7 +24,7 @@ function smNodes() {
     const rw = by.railway;
     if (!R.on) rw.line = "Hosting LABS · add RAILWAY_PROJECT_TOKEN to see deploys";
     else if (R.error) rw.line = "Hosting LABS · couldn't read its deploys";
-    else if (R.failed) { rw.state = "warn"; rw.line = `The last deploy ${R.failed.status === "CRASHED" ? "crashed" : "failed"} — the site stays on the one before`; }
+    else if (R.failed) { rw.state = "warn"; rw.line = `The last deploy ${R.failed.status === "CRASHED" ? "crashed" : "failed"}. The previous version is still live.`; }
     else if (R.busy) { rw.state = "wait"; rw.line = "A new version is going live"; }
     else rw.line = `Live${L && L.commit ? " · version " + L.commit : ""}`;
     if (L) rw.facts.push(["Live version", L.commit || "—"]);
@@ -32,7 +32,7 @@ function smNodes() {
   }
   if (by.github && G) {
     const gh = by.github;
-    if (!G.on) { gh.state = "off"; gh.line = "No key — GITHUB_TOKEN in Railway"; }
+    if (!G.on) { gh.state = "off"; gh.line = "Not set up. Add GITHUB_TOKEN in Railway."; }
     else if (G.error) { gh.state = "warn"; gh.line = G.error; }
     else {
       const red = (G.prs || []).filter((p) => p.checks === "red").length, c = G.deployCheck, bad = c && c.status === "completed" && c.conclusion && c.conclusion !== "success";
@@ -47,7 +47,7 @@ function smNodes() {
 const smFind = (id) => smNodes().find((x) => x.id === id);
 function smPickHTML() {
   const x = smFind(SM.pick);
-  if (!x) return `<span class="dim">Drag to spin · tap a service</span>`;
+  if (!x) return `<span class="dim">Drag to rotate · Tap a service</span>`;
   return `<div class="sm-ph"><b>${esc(x.name)}</b><span class="tag ${SM_TAG[x.state]}">${SM_WORD[x.state]}</span></div><span class="dim">${esc(x.does)}</span><span>${esc(x.line)}</span>
     ${x.facts.length ? `<dl class="sm-facts">${x.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(typeof v === "number" ? num(v) : v)}</dd></div>`).join("")}</dl>` : ""}
     ${x.go && x.go !== "systems" ? `<button class="btn ghost sm" data-smgo="${esc(x.go)}">Open ${esc({ health: "Health", settings: "Settings", market: "Market", echohome: "Echo", instagram: "Instagram" }[x.go] || x.go)} →</button>` : ""}`;
@@ -78,7 +78,7 @@ function smWirePick() { $$("[data-smgo]").forEach((b) => b.onclick = () => go(b.
 function smWire() {
   const cv = $("#smcv"); if (!cv) return;
   $$("[data-smn]").forEach((b) => b.onclick = () => smGo(b.dataset.smn)); smWirePick();
-  if (!SM.aimed && SM.pick) { SM.aimed = true; const i = SM_RING.indexOf(SM.pick); if (i >= 0) SM.yaw = smFront(i); }   // what needs a look starts at the front
+  if (!SM.aimed && SM.pick) { SM.aimed = true; const i = SM_RING.indexOf(SM.pick); if (i >= 0) SM.yaw = smFront(i); }   // what needs attention starts at the front
   cv.onpointerdown = (e) => { SM.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false }; SM.to = null; SM.vel = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
   cv.onpointermove = (e) => {
     const g = SM.drag; if (!g) return; const w = cv.clientWidth, dx = e.clientX - g.x, dy = e.clientY - g.y, dt = Math.max(1, performance.now() - g.t);

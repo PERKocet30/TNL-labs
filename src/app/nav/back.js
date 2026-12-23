@@ -62,7 +62,7 @@ function navFlush(){if(!NAVGO)return;const n=NAVGO;NAVGO=0;NAVBUSY=true;NAVSWALL
 function navLanded(){NAVBUSY=false;if(NAVGO)return navFlush();const w=NAVWAIT;NAVWAIT=[];w.forEach(navEntry)}
 /* The door, the post maker and Edit profile. Other kinds are on the trail already. */
 function pushView(kind){if(POPPING||!HISTINIT||!/^(gate|compose|edit)$/.test(kind))return;if(NAVGO||NAVBUSY)NAVWAIT.push(navSnap());else navEntry(navSnap())}
-/* Put back the entry a popstate just used (a draft that wants to stay). */
+/* Restore the entry a popstate just used (a draft that wants to stay). */
 function navRearm(d){NAVD=d+1;try{history.pushState({nav:NAVD},"",location.pathname)}catch(e){}}
 /* Back to a screen from the trail, and whatever it needs to show again. */
 function navRestore(s){

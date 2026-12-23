@@ -27,7 +27,7 @@ function editProfileHTML(){
       <input class="pe-in" data-pl="${i}" data-k="url" value="${esc(x.url||"")}" maxlength="200" placeholder="URL" inputmode="url" autocapitalize="none">
       <button class="pe-x" data-plx="${i}" aria-label="Remove">×</button></div>`).join("")}
       ${f.links.length<5?`<button class="pe-add" id="pe-addlink">+ Add a link</button>`:""}
-      <p class="pe-hint">Up to 5. The first shows on your profile; the rest sit behind “and more”.</p></div>`;
+      <p class="pe-hint">Add up to 5 links. The first appears on your profile.</p></div>`;
   else if(f.sub==="roles"){const q=f.q.toLowerCase();
     body=`${top({id:"pe-back",back:true},"What you make",`<span class="kf-n">${f.roles.length}/5</span>`)}
     <div class="pe-sub"><input class="pe-in pe-q" id="pe-rq" value="${esc(f.q)}" placeholder="Search" autocapitalize="none">
@@ -70,7 +70,7 @@ function wireProfileV2(){
       const ins=document.querySelectorAll('[data-k="url"]');if(ins.length)ins[ins.length-1].focus()};
     document.querySelectorAll("[data-plx]").forEach(b=>b.onclick=()=>{pfStash();f.links.splice(+b.dataset.plx,1);render()});
     document.querySelectorAll("[data-er]").forEach(b=>b.onclick=()=>{const r=b.dataset.er;
-      if(f.roles.includes(r))f.roles=f.roles.filter(x=>x!==r);else if(f.roles.length<5)f.roles=[...f.roles,r];else return toast("Up to 5");
+      if(f.roles.includes(r))f.roles=f.roles.filter(x=>x!==r);else if(f.roles.length<5)f.roles=[...f.roles,r];else return toast("You can add up to 5.");
       render();const q=$("#pe-rq");if(q&&f.q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
     const rq=$("#pe-rq");if(rq)rq.oninput=()=>{f.q=rq.value;const box=$("#pe-rlist");if(!box)return;const q=f.q.toLowerCase();
       box.innerHTML=ROLES.filter(r=>!f.roles.includes(r)&&(!q||r.toLowerCase().includes(q))).map(r=>`<button class="chip" data-er="${esc(r)}">${esc(r)}</button>`).join("");
@@ -93,7 +93,7 @@ function wireProfileV2(){
     {icon:PF_I.share,label:"Share profile",run:()=>shareProfile(u.username)},
     {icon:PF_I.link,label:"Copy profile link",run:()=>copyText(profileLink(u.username))},
     ...(ME?[{icon:PF_I.block,label:"Block",danger:true,run:async()=>{
-      if(!(await uiConfirm("Block "+u.displayName+"?","You won't see each other's work.",{okLabel:"Block",danger:true})))return;
+      if(!(await uiConfirm("Block "+u.displayName+"?","You won't see each other's posts.",{okLabel:"Block",danger:true})))return;
       try{const d=await api.block(u.username);toast(d.blocked?"Blocked":"Unblocked");PROFILE=null;render()}catch(e){toast(e.message)}}},
     {icon:PF_I.flag,label:"Report",danger:true,run:()=>reportThing({kind:"user",username:u.username})}]:[])]})};   // app/posts/report
   const lp=$("#lvlpill");if(lp)lp.onclick=()=>{CLIMB=true;CLIMBUSER=PROFILE.user;render()};
@@ -101,7 +101,7 @@ function wireProfileV2(){
   /* followers / following, open lists */
   document.querySelectorAll("[data-flist]").forEach(b=>b.onclick=async()=>{
     const kind=b.dataset.flist,un=PROFILE.user.username;
-    openPicker({title:kind==="followers"?"Followers":"Following",loading:true,empty:kind==="followers"?"No followers yet.":"Not following anyone yet.",
+    openPicker({title:kind==="followers"?"Followers":"Following",loading:true,empty:kind==="followers"?"No followers yet":"Not following anyone yet",
       onPick:it=>openProfile(it.username)});
     try{const d=await req(`/api/users/${encodeURIComponent(un)}/${kind}`);
       if(PICKER){PICKER.items=d.people.map(x=>({label:x.displayName,sub:"@"+x.username+(x.youFollow?" · following":"")+(x.isYou?" · you":""),avatar:x.avatarUrl,username:x.username}));PICKER.loading=false;render()}}
@@ -121,7 +121,7 @@ function myMenu(){openMenu({react:false,actions:[
     {icon:PF_I.level,label:"Your level",run:()=>{CLIMB=true;render()}},
     {icon:PF_I.link,label:"How LABS works",run:openTour},   // the walkthrough new members see (app/gate/tour)
     {icon:PF_I.saver,label:liteOn()?"Data saver: on":"Data saver: off",run:()=>{setLite(!liteOn());
-      toast(liteOn()?"Data saver on — videos and music wait for a tap":"Data saver off");render()}},
+      toast(liteOn()?"Data saver is on. Tap to play videos and music.":"Data saver is off");render()}},
     {icon:PF_I.share,label:"Share profile",run:()=>shareProfile(myName())},
     ...(ME&&ME.isAdmin?[{icon:PF_I.admin,label:"Admin dashboard",run:()=>{location.href="/admin"}}]:[]),
     {icon:PF_I.flag,label:"Report a problem",run:()=>reportProblem()},   // the app itself (app/posts/report)
@@ -130,5 +130,5 @@ function myMenu(){openMenu({react:false,actions:[
 function logOut(){
   TOKEN=null;ME=null;PROFILE=null;INBOX=null;UNREADS={};UNREAD=0;DMUNREAD=0;applyAccent((ACCENTS.lab||{}).hex);
   localStorage.removeItem("tnl-token");if(typeof es!=="undefined"&&es)es.close();
-  TAB="showroom";GATE=null;render();toast("Signed out");
+  TAB="showroom";GATE=null;render();toast("Logged out");
 }

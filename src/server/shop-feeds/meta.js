@@ -75,8 +75,8 @@ app.get("/feeds/meta.csv", rateLimit({ max: 60, windowMs: 60000 }), (req, res) =
 /* The seller's switch. Only physical pieces; only the seller (or an admin) can flip it. */
 function igShopListing(req, res) {
   const l = db.prepare(`SELECT id, seller_id, kind FROM listings WHERE id = ?`).get(Number(req.params.id) || 0);
-  if (!l) { res.status(404).json({ error: "No such listing." }); return null; }
-  if (l.seller_id !== req.user.id && !req.user.is_admin) { res.status(403).json({ error: "Not your listing." }); return null; }
+  if (!l) { res.status(404).json({ error: "Listing not found." }); return null; }
+  if (l.seller_id !== req.user.id && !req.user.is_admin) { res.status(403).json({ error: "You can only change your own listings." }); return null; }
   return l;
 }
 app.get("/api/market/:id/ig-shop", auth, (req, res) => {
@@ -85,7 +85,7 @@ app.get("/api/market/:id/ig-shop", auth, (req, res) => {
 });
 app.post("/api/market/:id/ig-shop", auth, (req, res) => {
   const l = igShopListing(req, res); if (!l) return;
-  if ((l.kind || "physical") !== "physical") return res.status(400).json({ error: "Only physical pieces can be tagged on Instagram." });
+  if ((l.kind || "physical") !== "physical") return res.status(400).json({ error: "Only physical items can be tagged on Instagram." });
   if (req.body?.on) db.prepare(`INSERT OR IGNORE INTO ig_shop (listing_id, created_at) VALUES (?, ?)`).run(l.id, Date.now());
   else db.prepare(`DELETE FROM ig_shop WHERE listing_id = ?`).run(l.id);
   res.json({ on: !!req.body?.on });

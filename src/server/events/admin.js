@@ -67,7 +67,7 @@ function evAdminView(ev) {
 
 const evAdminRow = (req, res) => {
   const ev = db.prepare(`SELECT * FROM events WHERE id = ?`).get(Number(req.params.id));
-  if (!ev) res.status(404).json({ error: "No such event." });
+  if (!ev) res.status(404).json({ error: "Event not found." });
   return ev;
 };
 
@@ -146,7 +146,7 @@ app.post("/api/admin/events/:id/entries/:entryId/dq", auth, admin, (req, res) =>
   const ev = evAdminRow(req, res); if (!ev) return;
   const reason = req.body?.reason ? String(req.body.reason).slice(0, 300) : null;
   const e = db.prepare(`SELECT * FROM event_entries WHERE id = ? AND event_id = ?`).get(Number(req.params.entryId), ev.id);
-  if (!e) return res.status(404).json({ error: "No such entry." });
+  if (!e) return res.status(404).json({ error: "Entry not found." });
   db.prepare(`UPDATE event_entries SET dq_reason = ? WHERE id = ?`).run(reason, e.id);
   if (reason) notify(e.user_id, req.user.id, "event", e.post_id, `${ev.title}: your entry was removed. ${reason}`.slice(0, 240));
   res.json(evAdminView(ev));
@@ -173,7 +173,7 @@ function evDefaultRules(ev) {
     `Sponsor. ${LEGAL_NAME} ("LABS"), tnllabs.com.`,
     `Who can enter. You must be 18 or older and have a LABS account. LABS staff, this event's judges and their households can't enter. Void where prohibited.`,
     `Dates. Entries open ${evDate(at("submit").start)} and close ${evDate(at("submit").end)}. Voting runs until the final, which ends ${evDate(final.end)}. Times are US Eastern.`,
-    `How to enter. Post one piece through the event page in the app. One entry per person; you can withdraw and replace it until entries close.`,
+    `How to enter. Submit one entry through the event page in the app. One entry per person; you can withdraw and replace it until entries close.`,
     `Your entry must be your own original work, made by you. Don't include anyone else's artwork, photos, logos or trademarks unless you have the right to use them. Entries that break these rules, the LABS community guidelines or the law will be removed.`,
     `How the winner is picked. ${ev.format === "bracket"
       ? `Members vote for their favourites to set a bracket. Head-to-head rounds follow, decided by member votes (a tie goes to the higher seed). The last two meet in the final.`
@@ -191,11 +191,11 @@ function evDefaultRules(ev) {
 
 app.get("/e/:slug", (req, res) => {
   const ev = evRow(req.params.slug);
-  if (!ev || !ev.published) return res.status(404).send(lookNotFound("This event doesn't exist."));
+  if (!ev || !ev.published) return res.status(404).send(lookNotFound("This event isn't available."));
   tickEvent(ev);
   const s = evJSON(ev.schedule, []), p = phaseAt(s), st = evJSON(ev.state, {});
   const esc = lookEsc, base = baseUrl(req);
-  const label = { upcoming: `Entries open ${evDate(s[0]?.start)}`, submit: `Entries close ${evDate(p.end)}`, qualify: "Voting is open", round: `Round ${p.round} is on`, final: "The final is on", results: "Results are in" }[p.phase];
+  const label = { upcoming: `Entries open ${evDate(s[0]?.start)}`, submit: `Entries close ${evDate(p.end)}`, qualify: "Voting is open", round: `Round ${p.round} is on`, final: "The final is on", results: "Results are available" }[p.phase];
   const winner = st.results?.winner ? db.prepare(`SELECT p.image_url FROM event_entries e JOIN posts p ON p.id = e.post_id WHERE e.id = ?`).get(st.results.winner) : null;
   /* the picture a shared link shows: the cover you chose, else the winner, else the card drawn for it (2026-10-15) */
   const img = ev.cover_url || winner?.image_url || `/e/${ev.slug}/card.jpg?v=${evLinkCard(ev, base).v}`;
@@ -224,7 +224,7 @@ ${ev.brief ? `<p class="body" style="margin:0 0 8px">${esc(ev.brief)}</p>` : ""}
 
 app.get("/e/:slug/rules", (req, res) => {
   const ev = evRow(req.params.slug);
-  if (!ev || !ev.published) return res.status(404).send(lookNotFound("This event doesn't exist."));
+  if (!ev || !ev.published) return res.status(404).send(lookNotFound("This event isn't available."));
   /* 2026-10-29: an event's own rules no longer replace the official ones (the art tournament's short text left out
      eligibility, the prize terms and fair voting) — they come first, the official rules always follow. */
   const own = ev.rules ? ev.rules.split(/\n{2,}/) : [], off = evDefaultRules(ev).split(/\n{2,}/).slice(1);
@@ -237,6 +237,6 @@ app.get("/e/:slug/rules", (req, res) => {
 });
 app.get("/api/events/:slug/rules", (req, res) => {
   const ev = evRow(req.params.slug);
-  if (!ev || !ev.published) return res.status(404).json({ error: "No such event." });
+  if (!ev || !ev.published) return res.status(404).json({ error: "Event not found." });
   res.json({ rules: ev.rules ? ev.rules + "\n\n" + evDefaultRules(ev) : evDefaultRules(ev) });   // the event's own words, then the official rules (2026-10-29)
 });

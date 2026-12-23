@@ -21,7 +21,7 @@ const fn = (name) => { const a = page.indexOf("function " + name + "("); return 
 const det = fn("detailHTML");
 t("a listing that's loading shows its Back above the placeholders", det.includes("if(!MKTONE)return `<div class=\"scroll\">${head}${skel()}</div>`"));
 t("a listing that didn't load says why, with Back and Try again", det.includes("esc(MKTONE.error)") && det.includes("data-mretry") && page.includes('querySelectorAll("[data-mretry]").forEach(b=>b.onclick=()=>pxOpenListing(+b.dataset.mretry))'));
-t("every way into a listing turns a failure into that, not a toast over placeholders", page.includes("}catch(x){mktFail(id,x)}") && page.includes("}catch(x){mktFail(el.dataset.mopen,x)}") && page.includes(`MKTONE={error:e.message||"That listing isn't available any more."`));
+t("every way into a listing turns a failure into that, not a toast over placeholders", page.includes("}catch(x){mktFail(id,x)}") && page.includes("}catch(x){mktFail(el.dataset.mopen,x)}") && page.includes(`MKTONE={error:e.message||"This listing is no longer available."`));
 t("the Studio's Back goes back (or to the Culture lab it opens from)", fn("studioHTML").includes('back:{id:"studioback"') && page.includes('const sb=$("#studioback");if(sb)sb.onclick=()=>navBack(()=>{TAB="labs";try{openLab("culture")}catch(e){}})'));
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

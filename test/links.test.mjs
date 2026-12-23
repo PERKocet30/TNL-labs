@@ -59,7 +59,7 @@ try {
 
   console.log("\nTHE SCOREBOARD PICTURE BEFORE VOTING");
   const r = await fetch(B + "/e/cup/board.jpg"), h = await r.text();
-  t("says it's made once voting opens — not a blank page", r.status === 404 && /text\/html/.test(r.headers.get("content-type") || "") && /once voting opens/.test(h));
+  t("says it's made once voting opens — not a blank page", r.status === 404 && /text\/html/.test(r.headers.get("content-type") || "") && /after voting opens/.test(h));
   const adm = readFileSync(join(ROOT, "public/admin-app/8-events.js"), "utf8");
   t("…and Admin's buttons wait for voting instead of opening it", /stage \? `<a class="btn ghost sm" href="\/e\/\$\{esc\(e\.slug\)\}\/board\.jpg/.test(adm) && adm.includes("ready when voting opens"));
 } finally { srv.kill(); }

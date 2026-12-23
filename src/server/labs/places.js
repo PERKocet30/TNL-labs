@@ -85,7 +85,7 @@ function rowTags(row) {
   return t;
 }
 const cleanTag = (s) => String(s || "").replace(/^#/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
-const placeOr404 = (req, res) => { const p = PLACES[req.params.lab]; if (!p) res.status(404).json({ error: "No such lab." }); return p; };
+const placeOr404 = (req, res) => { const p = PLACES[req.params.lab]; if (!p) res.status(404).json({ error: "Lab not found." }); return p; };
 const inList = (arr) => arr.map((c) => `'${c.replace(/'/g, "")}'`).join(",");
 
 /* Candidate rows for a tag: the caption mentions it, or the post is from
@@ -195,7 +195,7 @@ app.get("/api/labs/tags", auth, (_req, res) => {
 /* A #tag across every lab: the work that carries it first, then the talk. */
 app.get("/api/tags/:tag", auth, (req, res) => {
   const tag = cleanTag(req.params.tag);
-  if (tag.length < 2) return res.status(400).json({ error: "That isn't a tag." });
+  if (tag.length < 2) return res.status(400).json({ error: "Enter a valid tag." });
   const all = tagCandidates(tag, null, { limit: 600 });
   const work = [...all.filter((r) => r.is_work), ...all.filter((r) => !r.is_work)].slice(0, 120);
   const labs = {};

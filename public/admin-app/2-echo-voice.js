@@ -8,7 +8,7 @@
    which is what typing sends. The screen is kept awake while it's open. */
 const EV = { open: false, state: "", rec: null, heard: "", interim: "", silT: 0, sending: false, said: 0, final: false, pending: 0, energy: 0, raf: 0, wake: null, muted: false, restarts: 0 };
 const evCan = () => ehCanDictate() && "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
-const EV_WORD = { listening: "Listening", thinking: "Thinking", speaking: "Echo", idle: "Paused · tap to talk" };
+const EV_WORD = { listening: "Listening", thinking: "Thinking", speaking: "Echo", idle: "Paused · Tap to talk" };
 /* the voice: the one picked on this device, else the most natural one the phone has in your language */
 function evVoices() { try { const lang = (navigator.language || "en-US").slice(0, 2).toLowerCase(); return speechSynthesis.getVoices().filter((v) => String(v.lang || "").slice(0, 2).toLowerCase() === lang); } catch (e) { return []; } }
 function evVoice() {
@@ -18,7 +18,7 @@ function evVoice() {
 const evVoiceOpts = () => { const cur = evVoice(); return evVoices().map((v) => `<option value="${esc(v.name)}" ${cur && cur.name === v.name ? "selected" : ""}>${esc(v.name.replace(/\s*\(.*\)$/, ""))}</option>`).join(""); };
 
 function evOpen() {
-  if (!evCan()) return toast("Talking needs Safari or Chrome");
+  if (!evCan()) return toast("Voice mode requires Safari or Chrome.");
   if (EV.open || !ehOn()) return;
   if (EH.rec) { try { EH.rec.stop(); } catch (e) {} }
   Object.assign(EV, { open: true, muted: false, sending: false, said: 0, final: true, pending: 0, energy: 0, restarts: 0 });
@@ -68,11 +68,11 @@ function evListen() {
     const said = (EV.heard + interim).replace(/\s+/g, " ").trim(); evSet("listening", said);
     clearTimeout(EV.silT); if (said) EV.silT = setTimeout(evDone, 1400);
   };
-  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { EV.muted = true; evStopRec(); evSet("idle", "Allow the microphone for this site, then tap the orb."); } };
+  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { EV.muted = true; evStopRec(); evSet("idle", "Turn on microphone access for this site, then tap the orb."); } };
   rec.onend = () => { if (EV.rec !== rec) return; EV.rec = null;
     if ((EV.heard + EV.interim).trim()) return evDone();
     if (EV.open && !EV.muted && EV.state === "listening" && EV.restarts++ < 8) setTimeout(evListen, 250); else if (EV.open) evSet("idle", ""); };
-  try { rec.start(); EV.rec = rec; } catch (e) { evSet("idle", "Can't listen right now"); }
+  try { rec.start(); EV.rec = rec; } catch (e) { evSet("idle", "Voice input isn't available right now."); }
 }
 async function evDone() {
   clearTimeout(EV.silT); const q = (EV.heard + EV.interim).replace(/\s+/g, " ").trim(); evStopRec();
@@ -82,7 +82,7 @@ async function evDone() {
   const before = EH.data.turns.length; await ehAsk(q); EV.sending = false;
   if (!EV.open) return;
   const t = EH.data.turns.slice(before).reverse().find((x) => !x.pending) || EH.data.turns[EH.data.turns.length - 1];
-  if (!t || (t.asked !== q && !t.failed)) { EV.final = true; return evSpeak("Sorry, I lost that. Say it again?"); }
+  if (!t || (t.asked !== q && !t.failed)) { EV.final = true; return evSpeak("Sorry, I didn't catch that. Could you say it again?"); }
   const cards = (t.proposals || []).filter((p) => p.status === "pending").length;
   evText((t.text || "") + (cards ? `\n\nI've put ${cards === 1 ? "a card" : cards + " cards"} on screen for you to confirm.` : ""), true);
 }

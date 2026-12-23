@@ -58,13 +58,13 @@ const labsOrdered=()=>{const o=labsForMe();return [...o.mine,...o.rest]};
    with its Share. The same lines are on /l/:id (LAB_PITCH in
    server/labs/pages.js; test/lab-share.test.mjs checks they match). */
 const LAB_PITCH={
-  hq:"Say hi, show what you're working on and find people to make things with.",
-  pharmacy:"Upload your art: painting, drawing, design, photography, film and edits. Get seen and get feedback.",
-  culture:"Upload your songs and beats, build playlists, and get ears on your works in progress.",
-  fashion:"Post your designs, styling and modeling: fits, shoots, finished pieces and what's dropping next.",
-  akatsuki:"Share your anime and manga art, panels and ideas, and talk about what you're watching.",
-  casino:"Post what's happening: news, features, and promos for your next release.",
-  tna:"Find gigs and open calls, talk rates and money, and show the sites and apps you build."};
+  hq:"Introduce yourself, share what you're working on, and find people to work with.",
+  pharmacy:"Share your art, including painting, drawing, design, photography, and film, and get feedback.",
+  culture:"Upload songs and beats, build playlists, and get feedback on works in progress.",
+  fashion:"Share your designs, styling, and modeling, from works in progress to finished pieces.",
+  akatsuki:"Share anime and manga art, panels, and ideas, and discuss what you're watching.",
+  casino:"Share news, features, and upcoming releases.",
+  tna:"Find gigs and open calls, discuss rates, and share the sites and apps you build."};
 /* Share a lab: its name, what to do there, and a link that opens it
    (/l/:id — a page with a Join button for people who aren't members yet).
    No share sheet (Instagram's in-app browser, most computers): the whole
@@ -80,8 +80,8 @@ async function shareLab(l){
   const url=location.origin+"/l/"+(LAB_SLUG[l.id]||l.id),title="// "+l.name+" on LABS",text=title+"\n"+(LAB_PITCH[l.id]||"");
   if(navigator.share){try{await navigator.share({title,text,url});return}catch(e){if(e&&e.name==="AbortError")return}}
   const all=text+"\n"+url;
-  try{await navigator.clipboard.writeText(all);toast("Copied: the caption and the link. Paste it anywhere.");return}catch(e){}
-  await uiPrompt("Copy and send this",{value:all,okLabel:"Done"});
+  try{await navigator.clipboard.writeText(all);toast("Caption and link copied");return}catch(e){}
+  await uiPrompt("Copy this message",{value:all,okLabel:"Done"});
 }
 function labNext(){if(!LABNEXT||!ME)return false;const id=LABNEXT;LABNEXT=null;openLab(id);return true}
 const LAB_HOME={hq:"general",pharmacy:"creators",culture:"music-chat",fashion:"clothing-design",akatsuki:"anime-chat",casino:"news",tna:"opportunities"};
@@ -105,7 +105,7 @@ function placeCH(){if(!LAB)return;
     :labHome(LAB)}
 function openLab(id,view,tag){
   const l=LABS.find(x=>x.id===id);if(!l)return;
-  if(guest())return needAccount("Join to step into the labs.");
+  if(guest())return needAccount("Sign up to explore the labs.");
   gsMark("lab");   // Get started: step into a lab (app/gate/getstarted)
   pushView("lab",l.id);
   TAB="labs";LAB=l;LABVIEW=view||"work";LABTAG=tag||null;TAGVIEW=null;ROOMOPEN=true;PLIST=null;PLADD=null;NOWFULL=false;
@@ -126,7 +126,7 @@ async function loadPlace(){
   if(v==="work"&&CH&&CH.library)return;   // the tracks library loads itself
   const P=PLACE[lab]||(PLACE[lab]={});
   try{const d=await papi.work(lab,LABTAG);
-    P[key]=d}catch(e){P[key]=P[key]||{error:e.message||"Couldn't load this."}}
+    P[key]=d}catch(e){P[key]=P[key]||{error:e.message||"Couldn't load this page."}}
   if(LAB&&LAB.id===lab&&placeKey()===key)paintPlace();
 }
 /* Repaint just the tab's body: the header and your place stay put. */
@@ -160,7 +160,7 @@ const plEvChip=(ev,on)=>`<button class="pl-chip ev ${on?"on":""}" data-pltag="ev
 const plChip=(t,on,n)=>`<button class="pl-chip ${on?"on":""}" data-pltag="${esc(t)}">${t?"#"+esc(t):"All"}${n?`<span>${n}</span>`:""}</button>`;
 const plEmpty=(h,p)=>`<div class="empty estate"><div class="eh">${esc(h)}</div><div class="ep">${esc(p)}</div></div>`;
 /* a failure says what happened and offers the way forward (design language: no dead ends) */
-const plErr=d=>d&&d.error?`<div class="empty estate"><div class="eh">Couldn't load this.</div><div class="ep">${esc(d.error)}</div><button class="btn ghost sm pl-retry" data-plretry>Try again</button></div>`:"";
+const plErr=d=>d&&d.error?`<div class="empty estate"><div class="eh">Couldn't load this page.</div><div class="ep">${esc(d.error)}</div><button class="btn ghost sm pl-retry" data-plretry>Try again</button></div>`:"";
 /* A genre's tags: its own (the ones that explain it) first, then
    whatever else people tag their work with here. */
 async function loadLabTags(){if(LABTAGSBUSY)return;LABTAGSBUSY=true;
@@ -192,9 +192,9 @@ function plInnerHTML(){
       ${chips.length||ev?`<div class="pl-tags">${plChip("",!LABTAG)}${ev?plEvChip(ev,evOn):""}${chips.map(t=>plChip(t,LABTAG===t)).join("")}${LAB.channels.some(c=>c.archive)?`<button class="pl-chip" id="plarchive">Archive</button>`:""}</div>`:""}
       ${!d?`<div class="pl-grid">${Array.from({length:9},()=>`<i class="pl-tile sk-img"></i>`).join("")}</div>`
         :d.error?plErr(d):d.posts.length?plGridHTML(d.posts,d.more)
-        :evOn?plEmpty("No entries yet.","Enter from the tournament page — your piece shows up here.")
-        :LABTAG?plEmpty("Nothing tagged #"+LABTAG+" here yet.","Tag your work with #"+LABTAG+" when you post it.")
-        :plEmpty("No work here yet.","Post a piece with "+labMark(LAB.name)+" added. Tag it so people find it.")}`;
+        :evOn?plEmpty("No entries yet.","Submit an entry from the tournament page and it will appear here.")
+        :LABTAG?plEmpty("Nothing tagged #"+LABTAG+" here yet.","Tag a post with #"+LABTAG+" when you post it.")
+        :plEmpty("No work yet","Post with "+labMark(LAB.name)+" to add your work here.")}`;
   }
   return "";
 }
@@ -237,7 +237,7 @@ function pcLabNow(){if(TAB!=="labs"||!LAB)return null;const h=labHome(LAB);retur
 /* ---- a #tag across every lab, like a hashtag page ---- */
 function openTag(t){
   t=String(t||"").toLowerCase().replace(/^#/,"");if(!t)return;
-  if(guest())return needAccount("Join to explore #"+t+".");
+  if(guest())return needAccount("Sign up to explore #"+t+".");
   pushView("tag",t);
   const from={tab:TAB,lab:TAB==="labs"&&LAB?LAB.id:null,view:LABVIEW,tag:LABTAG};
   TAB="labs";LAB=null;ROOMOPEN=false;TAGVIEW={tag:t,d:null,from};PROFILE=null;POSTOPEN=null;OPENCOMMENTS=null;render();
@@ -254,7 +254,7 @@ function tagHTML(){
     ${!d?skel():d.error?plErr(d):`<div class="pl-tagh"><b>${d.count}</b> ${d.count===1?"post":"posts"}
       <div class="pl-tags wrap">${Object.entries(d.labs).sort((a,b)=>b[1]-a[1]).map(([id,n])=>{const l=LABS.find(x=>x.id===id);
         return l?`<button class="pl-chip" data-taglab="${id}">${esc(labMark(l.name))}<span>${n}</span></button>`:""}).join("")}</div></div>
-      ${d.posts.length?plGridHTML(d.posts):plEmpty("Nothing tagged #"+T.tag+" yet.","Be the first — add #"+T.tag+" to your caption.")}`}</div>`;
+      ${d.posts.length?plGridHTML(d.posts):plEmpty("Nothing tagged #"+T.tag+" yet.","Be the first to post with #"+T.tag+" to your caption.")}`}</div>`;
 }
 function wirePlacesGlobal(){
   if(PLDELEG)return;PLDELEG=true;

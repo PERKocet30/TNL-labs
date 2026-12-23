@@ -54,11 +54,11 @@ app.get("/api/playlists", auth, (req, res) => {
 
 app.post("/api/playlists", auth, rateLimit({ max: 30, windowMs: 3600000, key: "user" }), (req, res) => {
   const name = plName(req.body?.name);
-  if (!name) return res.status(400).json({ error: "Give it a name." });
+  if (!name) return res.status(400).json({ error: "Enter a name." });
   const have = db.prepare(`SELECT COUNT(*) n FROM playlists WHERE user_id = ?`).get(req.user.id).n;
-  if (have >= PL_MAX) return res.status(400).json({ error: `That's ${PL_MAX} playlists — delete one first.` });
+  if (have >= PL_MAX) return res.status(400).json({ error: `That's ${PL_MAX} playlists, the maximum. Delete one to create another.` });
   const tid = req.body?.trackId == null ? null : Number(req.body.trackId);
-  if (tid !== null && !db.prepare(`SELECT 1 FROM tracks WHERE id = ?`).get(tid)) return res.status(404).json({ error: "That song isn't here any more." });
+  if (tid !== null && !db.prepare(`SELECT 1 FROM tracks WHERE id = ?`).get(tid)) return res.status(404).json({ error: "This song is no longer available." });
   const now = Date.now();
   const id = Number(db.prepare(`INSERT INTO playlists (user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?)`).run(req.user.id, name, now, now).lastInsertRowid);
   if (tid !== null) db.prepare(`INSERT INTO playlist_tracks (playlist_id, track_id, position, added_at) VALUES (?, ?, 0, ?)`).run(id, tid, now);
@@ -67,31 +67,31 @@ app.post("/api/playlists", auth, rateLimit({ max: 30, windowMs: 3600000, key: "u
 
 app.get("/api/playlists/:id", auth, (req, res) => {
   const p = plMine(req.params.id, req.user.id);
-  if (!p) return res.status(404).json({ error: "No such playlist." });
+  if (!p) return res.status(404).json({ error: "Playlist not found." });
   res.json({ playlist: shapePlaylist(p, true) });
 });
 
 app.patch("/api/playlists/:id", auth, (req, res) => {
   const p = plMine(req.params.id, req.user.id);
-  if (!p) return res.status(404).json({ error: "No such playlist." });
+  if (!p) return res.status(404).json({ error: "Playlist not found." });
   const name = plName(req.body?.name);
-  if (!name) return res.status(400).json({ error: "Give it a name." });
+  if (!name) return res.status(400).json({ error: "Enter a name." });
   db.prepare(`UPDATE playlists SET name = ?, updated_at = ? WHERE id = ?`).run(name, Date.now(), p.id);
   res.json({ playlist: shapePlaylist(plMine(p.id, req.user.id), true) });
 });
 
 app.delete("/api/playlists/:id", auth, (req, res) => {
   const p = plMine(req.params.id, req.user.id);
-  if (!p) return res.status(404).json({ error: "No such playlist." });
+  if (!p) return res.status(404).json({ error: "Playlist not found." });
   db.prepare(`DELETE FROM playlists WHERE id = ?`).run(p.id);
   res.json({ ok: true });
 });
 
 app.post("/api/playlists/:id/tracks", auth, rateLimit({ max: 600, windowMs: 3600000, key: "user" }), (req, res) => {
   const p = plMine(req.params.id, req.user.id);
-  if (!p) return res.status(404).json({ error: "No such playlist." });
+  if (!p) return res.status(404).json({ error: "Playlist not found." });
   const tid = Number(req.body?.trackId);
-  if (!Number.isInteger(tid) || !db.prepare(`SELECT 1 FROM tracks WHERE id = ?`).get(tid)) return res.status(404).json({ error: "That song isn't here any more." });
+  if (!Number.isInteger(tid) || !db.prepare(`SELECT 1 FROM tracks WHERE id = ?`).get(tid)) return res.status(404).json({ error: "This song is no longer available." });
   if (db.prepare(`SELECT 1 FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?`).get(p.id, tid))
     return res.json({ playlist: shapePlaylist(p, false), already: true });
   const n = db.prepare(`SELECT COUNT(*) n, COALESCE(MAX(position), -1) m FROM playlist_tracks WHERE playlist_id = ?`).get(p.id);
@@ -104,7 +104,7 @@ app.post("/api/playlists/:id/tracks", auth, rateLimit({ max: 600, windowMs: 3600
 
 app.delete("/api/playlists/:id/tracks/:tid", auth, (req, res) => {
   const p = plMine(req.params.id, req.user.id);
-  if (!p) return res.status(404).json({ error: "No such playlist." });
+  if (!p) return res.status(404).json({ error: "Playlist not found." });
   db.prepare(`DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?`).run(p.id, Number(req.params.tid) || 0);
   db.prepare(`UPDATE playlists SET updated_at = ? WHERE id = ?`).run(Date.now(), p.id);
   res.json({ playlist: shapePlaylist(plMine(p.id, req.user.id), false) });

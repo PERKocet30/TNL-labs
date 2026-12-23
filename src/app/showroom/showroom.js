@@ -45,7 +45,7 @@ function srCardHTML(p,i){
         <button class="igact" data-comments="${p.id}" aria-label="Comment"${p.commentsOff?" hidden":""}>${IG_COMMENT}<span class="igact-n">${p.commentCount||""}</span></button>
         <button class="igact" data-share="${p.id}" aria-label="Send">${IG_SEND}<span class="igact-n">${p.shareCount||""}</span></button>
         ${p.author.username===myName()?`<button class="igact" data-collab="${p.id}" aria-label="Invite a collaborator" title="Invite a collaborator">${IG_COLLAB}</button>`:""}
-        ${p.collaborators.find(c=>c.username===myName()&&c.status==="pending")?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Not this time</button>`:""}
+        ${p.collaborators.find(c=>c.username===myName()&&c.status==="pending")?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Decline</button>`:""}
       </div>
       ${pxLikedByHTML(p)}
       <div class="cslot" data-cslot="${p.id}">${cslotHTML(p)}</div>
@@ -87,7 +87,7 @@ function srPaint(){
   const g=$("#sr-grid");if(!g)return;
   const vk=vKeep(g);
   g.innerHTML=SRPOSTS.length?SRPOSTS.map(srCardHTML).join("")
-    :`<div class="empty">No work posted yet.<br><br>Be the first — post a piece and it lands here.</div>`;
+    :`<div class="empty">No posts yet<br><br>Be the first to post.</div>`;
   vRestore(g,vk);
   wireFeed();
   if(ENTER&&window.doorLight)doorLight();   // door.js
@@ -154,8 +154,8 @@ function labsGridHTML(){
         <span class="lx-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
       </div>`};
   return `<div class="scroll">
-    ${screenHead({title:"Labs",sub:"Pick a genre. Tag your work so people find it."})}
-    <div class="lx-list" id="lxlist">${o.mine.length?`<div class="lx-sec">For you <span>· from what you make</span></div>`:""}${o.mine.map(card).join("")}${o.mine.length&&o.rest.length?`<div class="lx-sec">More labs</div>`:""}${o.rest.map(card).join("")}</div>
+    ${screenHead({title:"Labs",sub:"Choose a lab to explore."})}
+    <div class="lx-list" id="lxlist">${o.mine.length?`<div class="lx-sec">For you <span>· based on what you make</span></div>`:""}${o.mine.map(card).join("")}${o.mine.length&&o.rest.length?`<div class="lx-sec">More labs</div>`:""}${o.rest.map(card).join("")}</div>
   </div>`;
 }
 

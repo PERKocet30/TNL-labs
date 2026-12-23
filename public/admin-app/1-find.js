@@ -65,7 +65,7 @@ const FIND_MAP = [
   // the switches
   ...[["Signups open", "invite only join closed"], ["Guests can look around", "guest access"], ["Skip email confirmation", "auto verify"], ["Google", "sign in with"], ["Apple", "sign in with"], ["Facebook", "sign in with"],
     ["Market", "buying selling on off"], ["Studio", "beat maker on off"], ["Loop market", "loops"], ["Offer distribution", "distro music core"], ["Weekly reminders", "nudge email"], ["Banner across the app", "announcement"]]
-    .map(([l, k]) => [l, "Settings › Switches", "settings", () => { SYSTAB = "settings"; }, k + " switch setting toggle"]),
+    .map(([l, k]) => [l, "Settings › General", "settings", () => { SYSTAB = "settings"; }, k + " switch setting toggle"]),
 ];
 /* a number from the dictionary opens the Analytics tab that shows it */
 const FIND_NUM = { visits: "arrive", visitors: "arrive", newVisitors: "arrive", bounce: "arrive", source: "arrive", members: "join", joined: "join", confirmed: "join", opened: "use", tookPart: "use", cameBack: "stay", posted: "join", work: "make", feedback: "make", votes: "make", collabs: "make", messages: "use", orders: "trade", sales: "trade", fees: "trade", period: "arrive" };
@@ -101,7 +101,7 @@ function wireSearch() {
         + sec("Work", f.work.map((r) => row(add(() => FIND_OPEN.work(r)), esc(r.text), `@${esc(r.username)}`)))
         + sec("Tournaments", f.events.map((r) => row(add(() => FIND_OPEN.event(r)), esc(r.title), "Events")))
         + sec("Knowledge", f.knowledge.map((r) => row(add(() => FIND_OPEN.know(r)), esc(r.title), esc(r.kind)))) : "");
-    show(html || `<div class="empty">Nothing in the dashboard matches “${esc(term)}”.</div>`);
+    show(html || `<div class="empty">No results for “${esc(term)}”.</div>`);
     $$("[data-gi]", box).forEach((b) => b.onmousedown = (e) => { e.preventDefault(); pick(+b.dataset.gi); });
   };
   const pick = (i) => { const fn = acts[i]; if (!fn) return; closeSearch(); fn(); };

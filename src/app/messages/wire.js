@@ -5,7 +5,7 @@ const isMine=x=>!!(x&&x.from&&ME&&x.from.username===ME.username);
 
 /* ---- opening and closing ---- */
 function openMessages(){
-  if(guest())return needAccount("Join to message people.");
+  if(guest())return needAccount("Sign up to send messages.");
   DMOPENPANEL=true;CHAT=null;CHATSHEET=null;CMENU=null;ECHOOPEN=false;paintLayer();loadInbox();
 }
 async function loadInbox(){
@@ -16,7 +16,7 @@ async function loadInbox(){
 /* Any "Message" button in the app lands here. A chat is only created once
    something is sent, so opening one never leaves an empty thread behind. */
 async function openDM(username){
-  if(guest())return needAccount("Join to message people.");
+  if(guest())return needAccount("Sign up to send messages.");
   const fromPanel=DMOPENPANEL;
   DMOPENPANEL=true;PROFILE=null;CHATSHEET=null;CMENU=null;ECHOOPEN=false;
   CHAT={id:null,to:username,other:null,messages:null,direct:!fromPanel,draft:CHATDRAFTS["u:"+username]||""};
@@ -106,7 +106,7 @@ function wireLayer(){
   on("cxnew",()=>openPeopleSheet("new"));on("cxnew2",()=>openPeopleSheet("new"));on("cxnew3",()=>openPeopleSheet("new"));
   const q=L.querySelector("#cxq");if(q){q.value=CXQ;q.oninput=()=>{CXQ=q.value;filterInbox()};filterInbox()}
   on("cxactive",async()=>{try{const r=await capi.activity(!INBOX.showActive);INBOX.showActive=r.showActive;paintLayer();
-    toast(r.showActive?"People you chat with can see when you're active":"Activity status off — you won't see others' either")}catch(e){toast(e.message)}});
+    toast(r.showActive?"Activity status is on":"Activity status is off. You won't see when others are active.")}catch(e){toast(e.message)}});
   L.querySelectorAll("[data-itab]").forEach(b=>b.onclick=()=>{INBOXTAB=b.dataset.itab;paintLayer()});
   L.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>openChat(+b.dataset.chat));
   on("cxinfo",()=>{if(CHAT&&CHAT.meta){CHATSHEET={kind:"info"};paintLayer()}});
@@ -146,7 +146,7 @@ function wireFeedLayer(f){
   paintVoice();
 }
 function jumpTo(f,id){const el=f.querySelector(`[data-mid="${CSS.escape(String(id))}"],[data-post-row="${CSS.escape(String(id))}"]`);
-  if(!el)return toast("That message is further back");
+  if(!el)return toast("This message is too far back to show.");
   el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200)}
 const findMsg=id=>CHAT&&CHAT.messages&&CHAT.messages.find(x=>String(x.id)===String(id));
 async function openPostById(id){
@@ -154,7 +154,7 @@ async function openPostById(id){
   const p=(POSTS||[]).find(x=>x.id===id)||(SRPOSTS||[]).find(x=>x.id===id);
   if(p){POSTOPEN=p;OPENCOMMENTS=id;COMMENTS=[];render();try{COMMENTS=(await api.comments(id)).comments;render()}catch(e){}return}
   /* Not on screen (a ?p= link from Instagram): fetch just that post. */
-  try{const d=await req("/api/posts/"+encodeURIComponent(id));if(d&&d.post)return openPost(d.post)}catch(e){toast(e.message||"Couldn't open that post")}
+  try{const d=await req("/api/posts/"+encodeURIComponent(id));if(d&&d.post)return openPost(d.post)}catch(e){toast(e.message||"Couldn't open this post. Try again.")}
 }
 
 /* ---- reactions (DM messages and lab posts share this) ---- */
@@ -181,7 +181,7 @@ function dmMenu(id){
   acts.push({icon:CI.fwd,label:"Forward",run:()=>openPeopleSheet("fwd",{messageId:x.id})});
   if(mine&&x.body&&Date.now()-x.createdAt<15*60000)acts.push({icon:CI.edit,label:"Edit",run:()=>{CHAT.edit=x;CHAT.reply=null;CHAT.draft=x.body;paintFoot();const d=$("#cxdraft");if(d){d.focus();d.setSelectionRange(d.value.length,d.value.length)}}});
   if(mine)acts.push({icon:CI.trash,label:"Unsend",danger:true,run:async()=>{
-    if(!(await uiConfirm("Unsend message?","It's removed for everyone in the chat.",{okLabel:"Unsend",danger:true})))return;
+    if(!(await uiConfirm("Unsend message?","It will be removed for everyone in the chat.",{okLabel:"Unsend",danger:true})))return;
     try{await capi.unsend(x.id);CHAT.messages=CHAT.messages.filter(m=>m!==x);paintFeed()}catch(e){toast(e.message)}}});
   const me=(x.reactions||[]).find(r=>r.username===myName());
   openMenu({react:true,mine:me&&me.emoji,preview:(x.body||"").slice(0,120)+" · "+clock(x.createdAt),actions:acts,onReact:e=>reactTo("dm:"+x.id,e)});
@@ -266,7 +266,7 @@ function settleMessage(c,temp,msg){
 
 /* ---- voice notes ---- */
 async function startRecord(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast("Voice notes aren't supported in this browser");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast("This browser doesn't support voice messages.");
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const type=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
@@ -276,14 +276,14 @@ async function startRecord(){
     RECORD.timer=setInterval(()=>{if(!RECORD)return;RECORD.ms=Date.now()-RECORD.start;const t=$("#rect");if(t)t.textContent=mmss(RECORD.ms)||"0:00";
       if(RECORD.ms>=5*60000)stopRecord(true)},250);
     rec.start(250);paintFoot();
-  }catch(e){toast("Microphone is blocked — allow it for this site")}
+  }catch(e){toast("Microphone access is off. Turn it on in your browser settings.")}
 }
 function stopRecord(send){
   const R=RECORD;if(!R)return;clearInterval(R.timer);RECORD=null;
   const c=CHAT,ms=Date.now()-R.start;
   R.rec.onstop=()=>{R.stream.getTracks().forEach(t=>t.stop());
     if(!send||!c)return;
-    if(ms<800)return toast("Hold on a little longer — that was too short");
+    if(ms<800)return toast("Recording too short. Hold to record.");
     sendVoice(c,new Blob(R.chunks,{type:R.rec.mimeType||"audio/webm"}),ms)};
   try{R.rec.stop()}catch(e){R.stream.getTracks().forEach(t=>t.stop())}
   if(CHAT)paintFoot();
@@ -301,11 +301,11 @@ async function sendVoice(c,blob,ms){
 
 /* ---- details actions ---- */
 async function clearChat(isRequest){
-  if(!(await uiConfirm(isRequest?"Delete this request?":"Delete chat?",isRequest?"They won't be told.":"It's removed for you. Others in the chat keep their copy.",{okLabel:"Delete",danger:true})))return;
+  if(!(await uiConfirm(isRequest?"Delete request?":"Delete chat?",isRequest?"They won't be notified.":"This deletes the chat for you only.",{okLabel:"Delete",danger:true})))return;
   try{await capi.clear(CHAT.id);CHATSHEET=null;CHAT=null;paintLayer();loadInbox()}catch(e){toast(e.message)}
 }
 async function blockOther(){
   const o=chatOther();if(!o)return;
-  if(!(await uiConfirm("Block @"+o.username+"?","They can't message you or see your posts. They won't be told.",{okLabel:"Block",danger:true})))return;
+  if(!(await uiConfirm("Block @"+o.username+"?","They won't be able to message you or see your posts. They won't be notified.",{okLabel:"Block",danger:true})))return;
   try{await api.block(o.username);toast("Blocked @"+o.username);CHATSHEET=null;CHAT=null;paintLayer();loadInbox()}catch(e){toast(e.message)}
 }

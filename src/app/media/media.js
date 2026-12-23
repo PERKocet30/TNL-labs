@@ -364,7 +364,7 @@ function wireMusAuto(){
 function wirePostOpen(){
   const ov=$("#poov");if(!ov)return;
   const x=$("#poclose");if(x)x.onclick=()=>{POSTOPEN=null;OPENCOMMENTS=null;render()};
-  poWire();   // its lab, More from @artist, Next piece (app/posts/post-next, 2026-11-15)
+  poWire();   // its lab, More from @artist, Next post (app/posts/post-next, 2026-11-15)
 }
 
 /* Name + cover, owner only. The server already scopes PATCH /api/tracks/:id to
@@ -399,10 +399,10 @@ function wireTrkEdit(){
   const af=$("#trkeart");if(af)af.onchange=async()=>{
     const file=af.files&&af.files[0];af.value="";
     if(!file)return;
-    if(!/^image\//.test(file.type))return toast("Images only");
+    if(!/^image\//.test(file.type))return toast("Only image files are supported.");
     try{const data=await compressImage(file,700,.85);const up=await api.upload(data);
       TRKEDIT.artworkUrl=up.url||"";render();}
-    catch(err){toast(err.message||"Couldn't use that image")}
+    catch(err){toast(err.message||"Couldn't use this image. Try another one.")}
   };
   const rm=$("#trkeartrm");if(rm)rm.onclick=()=>{TRKEDIT.artworkUrl="";render()};
   const cc=$("#trkecancel");if(cc)cc.onclick=()=>{TRKEDIT=null;render()};
@@ -415,7 +415,7 @@ function wireTrkEdit(){
       const pc=PCOMPOSE;if(pc&&pc.track&&pc.track.id===TRKEDIT.id)pc.track={...pc.track,title:TRKEDIT.title.trim(),artworkUrl:TRKEDIT.artworkUrl};   // the post creator's song too
       /* show it now; the library list catches up after (it used to wait for the
          list first, so the creator sat without its new cover for a beat) */
-      TRKEDIT=null;toast("Saved.");render();await loadTracks();render();
-    }catch(err){TRKEDIT.busy=false;render();toast(err.message||"Save failed")}
+      TRKEDIT=null;toast("Saved");render();await loadTracks();render();
+    }catch(err){TRKEDIT.busy=false;render();toast(err.message||"Couldn't save. Try again.")}
   };
 }

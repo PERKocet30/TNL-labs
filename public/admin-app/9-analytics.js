@@ -14,7 +14,7 @@
    v4.2 — 2026-11-15 (LABS's own words, What the numbers mean). v4.0 — 2026-10-20. */
 let ATAB = "arrive", AF = { source: "", device: "", who: "" }, ANOWT = null;
 const ATABS = [["now", "Now"], ["arrive", "Arrive"], ["join", "Join"], ["use", "Use"], ["make", "Make"], ["stay", "Stay"], ["trade", "Trade"]];
-const ASAYS = { now: "Who's here?", arrive: "Where do people come from?", join: "Do visitors become members?", use: "What do they do?", make: "Do they post?", stay: "Do they come back?", trade: "Does it earn?" };
+const ASAYS = { now: "Current activity", arrive: "Traffic sources", join: "Sign-ups", use: "App usage", make: "Posting activity", stay: "Retention", trade: "Sales and revenue" };
 const AOLD = { members: "use", reach: "join", commerce: "trade", content: "make" };   // the tabs' names before the path
 const insDays = () => (RANGE <= 7 ? 7 : RANGE <= 30 ? 30 : 90);   // the insight windows: members who joined in the last 7, 30 or 90 days
 const uiDaysQ = () => "?days=" + Math.max(1, Math.min(90, RANGE));
@@ -39,7 +39,7 @@ LOADERS.analytics = async () => {
 };
 /* shared pieces */
 const aTbl = (head, rows, empty = "Nothing in this period.") => (rows.length ? `<table class="tbl"><thead><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<div class="empty">${empty}</div>`);
-const aOwner = `<div class="empty">This one is for the owner.</div>`;
+const aOwner = `<div class="empty">Only the owner can view this.</div>`;
 const aSecs = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s` : `${s || 0}s`);
 const aChart = (S, title, key, fmt = num, sub = "") => card(title, `<div class="body">${lineHTML(S.series[key], S.prev[key], { labels: dayLabels(S.start, S.days), fmt, h: 190 })}<div class="leg"><span><i></i>${RFROM ? "These days" : "Last " + S.days + " days"}</span><span><i class="pv"></i>The ${S.days} before</span></div></div>`, sub);
 const aScreen = (s) => { const hit = D.uiScreens && D.uiScreens.screens && D.uiScreens.screens.find((x) => x.screen === s); return esc(hit ? hit.name : s); };
@@ -48,7 +48,7 @@ const meansHTML = () => (D.measures && D.measures.length ? `<div style="margin-t
 VIEWS.analytics = () => {
   if (AOLD[ATAB]) ATAB = AOLD[ATAB];
   const keys = Object.keys(ANEED[ATAB]), ready = keys.every((k) => D[k] !== undefined && D[k] !== null);
-  const head = `${pageHead("Analytics", "How LABS is doing, along a member's path", ATAB === "now" ? "" : rangeHTML())}${pathCardHTML()}${subTabs(ATABS, ATAB, "data-atab")}<p class="dim aq">${ASAYS[ATAB]}</p>`;
+  const head = `${pageHead("Analytics", "Usage and growth across LABS.", ATAB === "now" ? "" : rangeHTML())}${pathCardHTML()}${subTabs(ATABS, ATAB, "data-atab")}<p class="dim aq">${ASAYS[ATAB]}</p>`;
   return `${head}<div style="margin-top:10px">${ready ? ATABV[ATAB]() : askel()}</div>${ready ? meansHTML() : ""}`;
 };
 const ATABV = {};   // each tab's drawing: 9-analytics2-arrive.js, 9-analytics3-use.js

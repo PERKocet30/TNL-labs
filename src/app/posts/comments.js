@@ -8,7 +8,7 @@
    the same card behind it would otherwise carry a second, hidden #cdraft
    and a send could read the wrong box. */
 function cslotHTML(p){
-  if(p.commentsOff)return p.commentCount?`<div class="px-off dim">Comments are off</div>`:"";
+  if(p.commentsOff)return p.commentCount?`<div class="px-off dim">Comments are turned off</div>`:"";
   const here=OPENCOMMENTS===p.id&&(!POSTOPEN||Number(POSTOPEN.id)!==Number(p.id)||CSLOTPO);
   return (p.commentCount&&!here?`<button class="ig-viewc" data-comments="${p.id}">View all ${p.commentCount} comment${p.commentCount==1?"":"s"}</button>`:"")
     +(here?commentsHTML(p):"");
@@ -57,7 +57,7 @@ function commentMenu(id){
   if(mine)acts.push({icon:CI.edit,label:"Edit",run:()=>{CEDIT=id;paintComments();setTimeout(focusDraft,60)}});
   else acts.push({icon:DI.flag,label:"Report",danger:true,run:()=>reportThing({kind:"comment",id,username:c.author.username})});
   if(mine||p&&(p.author.username===myName()||curates(p)))acts.push({icon:CI.trash,label:"Delete",danger:true,run:async()=>{
-    if(!(await uiConfirm("Delete this comment?","",{okLabel:"Delete",danger:true})))return;
+    if(!(await uiConfirm("Delete comment?","",{okLabel:"Delete",danger:true})))return;
     try{await api.delComment(id);bumpComments(OPENCOMMENTS,-1);COMMENTS=(await api.comments(OPENCOMMENTS)).comments;paintComments()}catch(e){toast(e.message)}}});
   openMenu({react:false,preview:(c.author.displayName+": "+c.body).slice(0,120),actions:acts});
 }

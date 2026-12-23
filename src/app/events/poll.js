@@ -17,8 +17,8 @@ function evVoteBtn(e){
 function evPollNote(){
   const me=EV.me, B=EV.board, n=EV.event.picks, left=Math.max(0,n-me.myVotes.length);
   if(me.voteBlock)return evBlockHTML(me.voteBlock);
-  const day=left?(n===1?"You have <b>1 vote</b> today.":`<b>${left} of ${n}</b> votes left today.`):(n===1?"You've voted today.":"You've used today's votes.");
-  return `${day} Votes reset at midnight ET.${B&&B.frozen?` <b>The board froze for the last ${EV.event.freezeHours} hours</b> — votes still count, the rest is a surprise.`:""}`;
+  const day=left?(n===1?"You have <b>1 vote</b> today.":`<b>${left} of ${n}</b> votes left today.`):(n===1?"You voted today.":"You've used today's votes.");
+  return `${day} Votes reset at midnight ET.${B&&B.frozen?` <b>Results are hidden for the last ${EV.event.freezeHours} hours</b> — votes still count, the rest is a surprise.`:""}`;
 }
 /* The piece someone came from Instagram to see. */
 function evFocusHTML(){
@@ -42,24 +42,24 @@ function evPollHTML(){
         <img ${imgAttrs({url:e.imageUrl,thumb:e.thumbUrl,w:e.w,h:e.h,tw:e.tw,sm:e.sm,sw:e.sw})} alt="" loading="lazy" data-evzoom="${esc(e.imageUrl)}">
         <div class="ev-rwho"><b data-u="${esc(e.author.username)}">@${esc(e.author.username)}</b>
           <span class="dim">${r.votes} ${r.votes===1?"vote":"votes"} ${evMove(r.move)}</span></div>
-        <button class="ev-rshr" data-evshr="${e.id}" aria-label="Share @${esc(e.author.username)}'s piece">${DI.out}</button>${evVoteBtn(e)}</div>`}).join("")}</div></div>
-    <a class="ev-boardlink" href="/e/${esc(EV.event.slug)}/board" target="_blank" rel="noopener">Open the public scoreboard</a>`;
+        <button class="ev-rshr" data-evshr="${e.id}" aria-label="Share @${esc(e.author.username)}'s entry">${DI.out}</button>${evVoteBtn(e)}</div>`}).join("")}</div></div>
+    <a class="ev-boardlink" href="/e/${esc(EV.event.slug)}/board" target="_blank" rel="noopener">View public scoreboard</a>`;
 }
 
 /* ---- Share to Instagram ---- */
 function evShareHTML(){
   const s=EVSHARE, url=evVoteUrl(s.id), e=evById(s.id), mine=!!(EV.me.entry&&EV.me.entry.id===s.id), who=e?"@"+e.author.username:"this piece";
   return `<div class="sheet" id="evshsheet"><div class="sheetc ev-share">
-    ${sheetHead(mine?"Share your piece":"Share "+esc(who)+"'s piece","evshx")}
+    ${sheetHead(mine?"Share your entry":"Share "+esc(who)+"'s entry","evshx")}
     <button class="btn green ev-cta" id="evshsend">${DI.out} Send to friends</button>
-    <div class="ev-shimg">${s.failed?`<div class="dim">Couldn't make the picture. Your link still works.</div>`:`<img src="${esc(s.img)}" alt="Your Story card" id="evshpic">`}</div>
-    ${INAPP?`<ol class="ev-howto"><li>${esc(INAPP)}'s browser can't hand a picture to your Story. Open LABS in <b>${outBrowser()}</b> and share it from there.</li>
-      <li>Or press and hold the picture to save it, add it to your Story, and put a <b>Link</b> sticker on it with the vote link.</li></ol>`
-    :`<ol class="ev-howto"><li>Share the picture to your Story (or save it).</li>
-      <li>Add a <b>Link</b> sticker and paste — the vote link is copied for you.</li>
-      <li>Only votes in the app count — the link takes people straight to the piece.</li></ol>`}
+    <div class="ev-shimg">${s.failed?`<div class="dim">Couldn't create the image. Your link still works.</div>`:`<img src="${esc(s.img)}" alt="Your Story card" id="evshpic">`}</div>
+    ${INAPP?`<ol class="ev-howto"><li>${esc(INAPP)}'s browser can't share images to your Story. Open LABS in <b>${outBrowser()}</b> and share it from there.</li>
+      <li>Or touch and hold the image to save it, add it to your Story, and include a <b>Link</b> sticker on it with the vote link.</li></ol>`
+    :`<ol class="ev-howto"><li>Share the image to your Story, or save it.</li>
+      <li>Add a <b>Link</b> sticker and paste. Your vote link is already copied.</li>
+      <li>Only votes in the app count. The link opens your entry directly.</li></ol>`}
     <div class="ev-link"><span>${esc(url.replace(/^https?:\/\//,""))}</span><button class="btn ghost" id="evshcopy">${DI.copy} Copy</button></div>
-    ${INAPP?`<button class="btn ghost ev-cta" data-outgo>Open in ${outBrowser()}</button>`:`<button class="btn ghost ev-cta" id="evshgo">Share picture to your Story</button>`}
+    ${INAPP?`<button class="btn ghost ev-cta" data-outgo>Open in ${outBrowser()}</button>`:`<button class="btn ghost ev-cta" id="evshgo">Share image to your Story</button>`}
   </div></div>`;
 }
 function evOpenShare(id){
@@ -74,7 +74,7 @@ async function evSharePic(){
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Saved");
-  }catch(e){if(e&&e.name!=="AbortError")toast("Couldn't share it — long-press the picture to save")}
+  }catch(e){if(e&&e.name!=="AbortError")toast("Couldn't share the image. Touch and hold it to save.")}
 }
 function wireEvPoll(){
   const on=(sel,fn)=>{const el=$(sel);if(el)el.onclick=fn};
@@ -86,14 +86,14 @@ function wireEvPoll(){
   on("#evshx",close);
   const bg=$("#evshsheet");if(bg)bg.onclick=e=>{if(e.target===bg)close()};
   const pic=$("#evshpic");if(pic)pic.onerror=()=>{if(!EVSHARE)return;
-    if(!EVSHARE.again){EVSHARE.again=1;setTimeout(()=>{if(EVSHARE&&pic.isConnected)pic.src=EVSHARE.img+"&again=1"},1500);return}   // once more before "Couldn't make the picture" (2026-11-15)
+    if(!EVSHARE.again){EVSHARE.again=1;setTimeout(()=>{if(EVSHARE&&pic.isConnected)pic.src=EVSHARE.img+"&again=1"},1500);return}   // once more before "Couldn't create the image." (2026-11-15)
     EVSHARE.failed=true;render()};   // closed before the picture failed (2026-11-05: "Cannot set properties of null (setting 'failed')")
   on("#evshgo",evSharePic);
-  on("#evshsend",()=>{const e=evById(EVSHARE.id),t=EV.event.title;shareOut({title:t,text:(EV.me.entry&&EV.me.entry.id===EVSHARE.id?"Vote for my piece":"Vote for @"+(e?e.author.username:"this")+"'s piece")+" in "+t+" on LABS",url:evVoteUrl(EVSHARE.id)})});
+  on("#evshsend",()=>{const e=evById(EVSHARE.id),t=EV.event.title;shareOut({title:t,text:(EV.me.entry&&EV.me.entry.id===EVSHARE.id?"Vote for my entry":"Vote for @"+(e?e.author.username:"this")+"'s entry")+" in "+t+" on LABS",url:evVoteUrl(EVSHARE.id)})});
   on("#evshcopy",async()=>{try{await navigator.clipboard.writeText(evVoteUrl(EVSHARE.id));toast("Link copied")}catch(e){toast("Couldn't copy")}});
 }
 
-/* Joined (or signed in) from "Join to vote": straight back to that piece, not the Showroom (2026-11-15). The note is kept
+/* Joined (or signed in) from "Sign up to vote": straight back to that piece, not the Showroom (2026-11-15). The note is kept
    until the email is confirmed, so the link in the inbox comes back here too. */
 function evBackTo(){
   try{const r=JSON.parse(localStorage.getItem("tnl-evret")||"null");if(!r||!r.slug||Date.now()-r.t>3*864e5)return false;

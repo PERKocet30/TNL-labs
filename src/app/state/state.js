@@ -89,7 +89,7 @@ let GALI=0, GALRAF=0, GALCLICK=false, GALSTEER=0, GALLAST=0, GALACC=0, GALLOCK=f
 
 /* ── THE DOOR · join, log in, onboarding ── */
 // gate/logic.js
-/* Confirm your email: "I've confirmed it" asks; the timer asks quietly every few seconds. */
+/* Confirm your email: "I've confirmed my email" asks; the timer asks quietly every few seconds. */
 let GXPOLL=0;
 let GNEXT=null;
 // gate/screens.js

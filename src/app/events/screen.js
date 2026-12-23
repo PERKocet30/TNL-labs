@@ -35,9 +35,9 @@ const evDay=t=>t?new Date(t).toLocaleDateString([], {month:"short",day:"numeric"
 const EVPH={upcoming:"Coming up",submit:"Entries open",qualify:"Voting",round:"Round",final:"Final",results:"Results"};
 function evPhaseLine(e){
   const p=e.phase;
-  if(e.void)return "Called off — not enough entries";
+  if(e.void)return "Canceled due to low entries";
   if(p.phase==="upcoming")return `Entries open ${evDay(p.end)}`;
-  if(p.phase==="results")return "Results are in";
+  if(p.phase==="results")return "Results are available";
   const name=p.phase==="round"?`Round ${p.round}`:p.phase==="qualify"?"Voting is open":p.phase==="final"?"The final":"Entries are open";
   return `${name} · <span class="ev-left" data-end="${p.end}">${evLeft(p.end)}</span>`;
 }
@@ -97,25 +97,25 @@ function evStepsHTML(){
 function evSubmitHTML(){
   const me=EV.me, n=EV.entries.length;
   let mine="";
-  if(me.isJudge)mine=`<div class="ev-note">You're judging this one. You'll score the finalists in the final.</div>`;
+  if(me.isJudge)mine=`<div class="ev-note">You're a judge for this event. You'll score the finalists in the final.</div>`;
   else if(me.entry)mine=`<div class="ev-sec"><h3>Your entry</h3><div class="ev-yours">${evThumb(me.entry)}
       <div><p>${esc(me.entry.caption||"")}</p><button class="btn green" id="evshare">${DI.out} Share to Instagram</button> <button class="btn ghost" id="evwithdraw">Withdraw</button>
-      <div class="dim ev-small">You can withdraw and enter something else until entries close.</div></div></div></div>`;
-  else mine=`<button class="btn green ev-cta" id="eventer">${me.signedIn?"Enter your piece":"Sign in to enter"}</button>
-    <div class="dim ev-small">One piece per person, your own original work.</div>`;
+      <div class="dim ev-small">You can withdraw and submit a different entry until entries close.</div></div></div></div>`;
+  else mine=`<button class="btn green ev-cta" id="eventer">${me.signedIn?"Submit an entry":"Log in to enter"}</button>
+    <div class="dim ev-small">One entry per person. It must be your own original work.</div>`;
   return `${mine}<div class="ev-sec"><h3>${n} ${n===1?"entry":"entries"} so far</h3>
     ${n?`<div class="ev-grid">${EV.entries.map(e=>evThumb(e)).join("")}</div>`:`<div class="dim">Be the first.</div>`}</div>`;
 }
 
 /* The reason you can't vote, and the one that's yours to fix gets a button (2026-10-28: a profile photo). */
-const evBlockHTML=b=>EV.me.wait!=null?`${evRing(EV.me.wait)} <b>You can vote soon.</b> New accounts spend a little time in the app first. <button class="btn ghost ev-fix" id="evseeall">While you wait: see all the pieces</button>`   // 2026-11-15: the wait, shown — nothing is held
+const evBlockHTML=b=>EV.me.wait!=null?`${evRing(EV.me.wait)} <b>You can vote soon.</b> New accounts have a short waiting period. <button class="btn ghost ev-fix" id="evseeall">View all entries</button>`   // 2026-11-15: the wait, shown — nothing is held
   :esc(b)+(/profile photo/i.test(b)?` <button class="btn ghost ev-fix" id="evaddphoto">Add a photo</button>`:/confirm your email/i.test(b)?` <button class="btn ghost ev-fix" id="evresend">Send it again</button>`:"");
 /* The ring on a waiting vote: how far through the wait, a share of the circle (r 8 → 50.27 round). */
 const evRingDash=p=>(Math.max(0,Math.min(1,p))*50.27).toFixed(1)+" 50.27";
 const evRing=p=>`<svg class="ev-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="${evRingDash(p)}" transform="rotate(-90 10 10)"/></svg>`;
 function evQualifyHTML(){
   const me=EV.me, left=EV.event.picks-me.myVotes.length;
-  return `<div class="ev-note">${me.voteBlock?evBlockHTML(me.voteBlock):`Pick your favourites — <b>${left} of ${EV.event.picks}</b> picks left. Counts stay hidden until voting closes.`}</div>
+  return `<div class="ev-note">${me.voteBlock?evBlockHTML(me.voteBlock):`Choose your favorites. <b>${left} of ${EV.event.picks}</b> picks left. Counts stay hidden until voting closes.`}</div>
     <div class="ev-grid">${EV.entries.map(e=>evThumb(e,{pick:!me.voteBlock})).join("")}</div>`;
 }
 
@@ -131,21 +131,21 @@ function evBracketHTML(){
   const B=EV.bracket;if(!B)return "";
   const cur=EV.event.phase, liveR=cur.phase==="round"?cur.round:0;
   const done=B.rounds.filter(r=>r.matchups.length&&r.round!==liveR).reverse();
-  return `${liveR?`<div class="ev-note">${EV.me.voteBlock?evBlockHTML(EV.me.voteBlock):"Pick one from each pair. Results show when the round closes."}</div>
+  return `${liveR?`<div class="ev-note">${EV.me.voteBlock?evBlockHTML(EV.me.voteBlock):"Choose one from each pair. Results appear when the round closes."}</div>
     ${evMatchupsHTML(B.rounds[liveR-1],true)}`:""}
     ${done.map(r=>`<div class="ev-sec"><h3>Round ${r.round}</h3>${evMatchupsHTML(r,false)}</div>`).join("")}`;
 }
 
 function evFinalHTML(){
   const me=EV.me, F=(EV.finalists||[]).map(evById).filter(Boolean);
-  return `<div class="ev-note">${me.isJudge?"Score each finalist from 1 to 10.":me.voteBlock?evBlockHTML(me.voteBlock):"Pick your winner. Judges score the finalists too."}</div>
+  return `<div class="ev-note">${me.isJudge?"Score each finalist from 1 to 10.":me.voteBlock?evBlockHTML(me.voteBlock):"Choose your winner. Judges also score the finalists."}</div>
     <div class="ev-final ${F.length===2?"two":""}">${F.map(e=>`<div class="ev-fin">${evThumb(e,{big:true,pick:!me.isJudge&&!me.voteBlock})}
       ${me.isJudge?`<div class="ev-score">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${me.myScores[e.id]===n?"on":""}" data-evscore="${e.id}" data-n="${n}">${n}</button>`).join("")}</div>`:""}
     </div>`).join("")}</div>${evBracketHTML()}`;
 }
 
 function evResultsHTML(){
-  const R=EV.results;if(!R||!R.winner)return `<div class="ev-note">No winner this time.</div>`;
+  const R=EV.results;if(!R||!R.winner)return `<div class="ev-note">No winner was selected.</div>`;
   const w=evById(R.winner);
   return `<div class="ev-win">${evThumb(w,{big:true})}<div class="ev-eye"><b>//</b> Winner</div>
       <h2${w?` data-u="${esc(w.author.username)}"`:""}>${esc(w?w.author.displayName:"")}</h2></div>
@@ -162,8 +162,8 @@ const evTopHTML=()=>screenHead({back:{id:"evback",label:"Back"},title:"Tournamen
 function eventHTML(){
   if(!EV||EV.event.slug!==EVSLUG)return `<div class="scroll ev" id="evscroll">${evTopHTML()}${skel("cards")}</div>`;
   const p=EV.event.phase.phase;
-  const body=EV.event.void?`<div class="ev-note">This one was called off — not enough entries came in.</div>`
-    :p==="upcoming"?`<div class="ev-note">Entries open ${evDay(EV.event.phase.end)}. Start thinking.</div>`
+  const body=EV.event.void?`<div class="ev-note">This event was canceled because there weren't enough entries.</div>`
+    :p==="upcoming"?`<div class="ev-note">Entries open ${evDay(EV.event.phase.end)}.</div>`
     :p==="submit"?evSubmitHTML():EV.board&&!(p==="final"&&EV.me.isJudge)?evPollHTML():p==="qualify"?evQualifyHTML():p==="round"?evBracketHTML():p==="final"?evFinalHTML():evResultsHTML();
   return `<div class="scroll ev" id="evscroll">${evTopHTML()}${evFocusHTML()}${evHeadHTML()}${body}</div>${EVENTER?evEnterHTML():""}${EVSHARE?evShareHTML():""}`;
 }
@@ -172,9 +172,9 @@ function evEnterHTML(){
   const s=EVENTER;
   return `<div class="sheet" id="evsheet"><div class="sheetc ev-enter">
     ${sheetHead("Enter "+EV.event.title,"evx")}
-    <label class="ev-drop">${s.prep?`<img src="${s.prep.thumb}" alt="">`:`<span>${DI.plus}<br>Choose your piece</span>`}
+    <label class="ev-drop">${s.prep?`<img src="${s.prep.thumb}" alt="">`:`<span>${DI.plus}<br>Choose your entry</span>`}
       <input type="file" id="evfile" accept="image/*" hidden></label>
-    <textarea class="in ev-cap" id="evcap" maxlength="500" placeholder="Say something about it (optional)">${esc(s.caption||"")}</textarea>
+    <textarea class="in ev-cap" id="evcap" maxlength="500" placeholder="Add a description (optional)">${esc(s.caption||"")}</textarea>
     <label class="ev-agree"><input type="checkbox" id="evagree" ${s.agree?"checked":""}>
       <span>This is my own original work, and I agree to the <a href="/e/${esc(EV.event.slug)}/rules" target="_blank" rel="noopener">official rules</a>.</span></label>
     <button class="btn green ev-cta" id="evsend" ${s.prep&&s.agree&&!s.busy?"":"disabled"}>${s.busy?"Uploading…":"Enter"}</button>

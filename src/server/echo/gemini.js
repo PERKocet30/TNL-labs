@@ -99,7 +99,7 @@ const gemPause = (ms) => new Promise((r) => setTimeout(r, ms));
 /* One call, streamed, answered in the shape brainCall answers in: { content, stop_reason, usage }. */
 async function gemCall({ model, system, tools, messages }, onText, onStatus) {
   const fail = (plain, status, detail = "") => { const e = new Error(detail || plain); e.plain = plain; e.status = status; return e; };
-  if (!asOn()) throw fail("Gemini isn't set up — GEMINI_API_KEY in Railway → Variables. Tap the model's name to pick another.", 401);
+  if (!asOn()) throw fail("Gemini isn't set up. Add GEMINI_API_KEY in Railway → Variables. Tap the model name to choose another.", 401);
   /* v1.1: Gemini thinks before it speaks, and by default thinks hard — over a long conversation that ran past three
      silent minutes and the first real question died. So: think lightly (GEM_THINK), ask for the thinking to be streamed
      as it happens (signs of life — never shown, never kept), and give up on silence (GEM_QUIET_MS without a byte), not
@@ -112,7 +112,7 @@ async function gemCall({ model, system, tools, messages }, onText, onStatus) {
   const send = (think) => fetch(`${AS_URL}/models/${model}:streamGenerateContent?alt=sse`, { method: "POST", signal: stop.signal,
     headers: { "Content-Type": "application/json", "x-goog-api-key": AS_KEY },
     body: JSON.stringify({ ...req, generationConfig: { maxOutputTokens: 16384, ...(think ? { thinkingConfig: { thinkingLevel: GEM_THINK, includeThoughts: true } } : {}) } }) });
-  const tooSlow = () => fail(slow === "quiet" ? "Gemini went quiet and never answered. Ask again — or tap the model's name to pick another." : "Gemini took too long. Ask again — or tap the model's name to pick another.", 0, `Gemini ${slow === "quiet" ? `sent nothing for ${Math.round(GEM_QUIET_MS / 1000)}s` : `was still going after ${Math.round(GEM_CAP_MS / 1000)}s`} (first byte ${first ? Math.round((first - t0) / 100) / 10 + "s" : "never"})`);
+  const tooSlow = () => fail(slow === "quiet" ? "Gemini didn't respond. Try again, or tap the model name to choose another." : "Gemini timed out. Try again, or tap the model name to choose another.", 0, `Gemini ${slow === "quiet" ? `sent nothing for ${Math.round(GEM_QUIET_MS / 1000)}s` : `was still going after ${Math.round(GEM_CAP_MS / 1000)}s`} (first byte ${first ? Math.round((first - t0) / 100) / 10 + "s" : "never"})`);
   try {
   alive();
   let r = await send(true).catch((e) => { throw slow ? tooSlow() : e; });
@@ -125,22 +125,22 @@ async function gemCall({ model, system, tools, messages }, onText, onStatus) {
     if (wait > 0 && wait <= GEM_WAIT_MAX) { console.warn(`[echo] gemini: at the limit, waiting ${wait}s`); if (onStatus) onStatus("Waiting on Google's limit"); clearTimeout(quiet); await gemPause(wait * 1000 + 500); alive(); r = await send(true).catch((e) => { throw slow ? tooSlow() : e; }); }
   }
   for (let again = 0; again < 2 && (r.status === 503 || r.status === 500); again++) {   // v1.3: "experiencing high demand" — Google's own busy moment; twice more, a few seconds apart, before saying so
-    console.warn(`[echo] gemini: Google is busy (${r.status}), asking again`); if (onStatus) onStatus("Google is busy — asking again"); clearTimeout(quiet); await gemPause(GEM_BUSY_MS * (again + 1)); alive(); r = await send(true).catch((e) => { throw slow ? tooSlow() : e; });
+    console.warn(`[echo] gemini: Google is busy (${r.status}), asking again`); if (onStatus) onStatus("Google is busy. Trying again"); clearTimeout(quiet); await gemPause(GEM_BUSY_MS * (again + 1)); alive(); r = await send(true).catch((e) => { throw slow ? tooSlow() : e; });
   }
   if (!r.ok) {
     const d = await r.json().catch(() => ({})), m = String((d.error && d.error.message) || "").slice(0, 600);
-    throw fail((r.status === 400 && /api key/i.test(m)) || r.status === 401 || r.status === 403 ? "Google turned the key away. Check GEMINI_API_KEY in Railway → Variables."
+    throw fail((r.status === 400 && /api key/i.test(m)) || r.status === 401 || r.status === 403 ? "Google rejected the API key. Check GEMINI_API_KEY in Railway → Variables."
       : r.status === 404 ? `Google doesn't know the model "${model}". Set ECHO_GEMINI_MODEL in Railway → Variables to one your key can use.`
-      : r.status === 429 ? "Gemini's limit for this key is used up for now. Try again in a minute, or tap the model's name to pick another."
-      : r.status === 402 ? "Google says this key's project is out of credit. Top it up at ai.studio/projects, or tap the model's name to pick another."
-      : r.status === 503 ? "Gemini is overloaded right now — Google's side, not yours. Give it a minute and ask again, or tap the model's name to pick another."
-      : r.status === 400 ? "Gemini turned that message down. Ask again — if it keeps happening, tap the pen for a new conversation."
-      : "Gemini had a problem on its side. Ask again in a moment.", r.status, m || `Gemini said ${r.status}`);
+      : r.status === 429 ? "Gemini's limit for this key is used up for now. Try again in a minute, or tap the model name to choose another."
+      : r.status === 402 ? "Google says this key's project is out of credit. Top it up at ai.studio/projects, or tap the model name to choose another."
+      : r.status === 503 ? "Gemini is overloaded. Try again in a minute, or tap the model name to choose another."
+      : r.status === 400 ? "Gemini declined this message. Try again, or start a new conversation."
+      : "Gemini had a problem. Try again in a moment.", r.status, m || `Gemini said ${r.status}`);
   }
   const content = []; let finish = "", blocked = "", out = 0, sealNext = "";
   const take = (data) => {
     let d; try { d = JSON.parse(data); } catch { return; }
-    if (d.error) throw fail("Gemini had a problem on its side. Ask again in a moment.", 529, String(d.error.message || "").slice(0, 600));
+    if (d.error) throw fail("Gemini had a problem. Try again in a moment.", 529, String(d.error.message || "").slice(0, 600));
     if (d.promptFeedback && d.promptFeedback.blockReason) blocked = d.promptFeedback.blockReason;
     if (d.usageMetadata) out = (d.usageMetadata.candidatesTokenCount || 0) + (d.usageMetadata.thoughtsTokenCount || 0);
     const c = d.candidates && d.candidates[0]; if (!c) return;
@@ -166,9 +166,9 @@ async function gemCall({ model, system, tools, messages }, onText, onStatus) {
   }
   if (buf.startsWith("data:")) take(buf.slice(5).trim());
   const calls = content.some((b) => b.type === "tool_use");
-  if (blocked || /SAFETY|PROHIBITED|BLOCKLIST|RECITATION|SPII/.test(finish)) { if (!calls) throw fail("Gemini wouldn't answer that one.", 0, `Gemini stopped: ${blocked || finish}`); }
-  if (/MALFORMED|UNEXPECTED_TOOL/.test(finish) && !calls) throw fail("Gemini fumbled a lookup. Ask again.", 0, `Gemini stopped: ${finish}`);
-  if (!content.length) throw fail(finish === "MAX_TOKENS" ? "That answer ran too long — ask for a shorter one." : "Gemini answered with nothing. Ask again.", 0, `Gemini: empty answer (${finish || "no finish reason"})`);
+  if (blocked || /SAFETY|PROHIBITED|BLOCKLIST|RECITATION|SPII/.test(finish)) { if (!calls) throw fail("Gemini declined to answer.", 0, `Gemini stopped: ${blocked || finish}`); }
+  if (/MALFORMED|UNEXPECTED_TOOL/.test(finish) && !calls) throw fail("Gemini couldn't complete a lookup. Try again.", 0, `Gemini stopped: ${finish}`);
+  if (!content.length) throw fail(finish === "MAX_TOKENS" ? "This response was too long. Ask for a shorter one." : "Gemini returned an empty response. Try again.", 0, `Gemini: empty answer (${finish || "no finish reason"})`);
   console.log(`[echo] gemini: ${model} · first byte ${Math.round((first - t0) / 100) / 10}s · done ${Math.round((Date.now() - t0) / 100) / 10}s · ${out} tokens out`);
   return { content, stop_reason: calls ? "tool_use" : finish === "MAX_TOKENS" ? "max_tokens" : "end_turn", usage: { output_tokens: out } };
   } finally { clearTimeout(quiet); clearTimeout(cap); }

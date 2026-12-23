@@ -80,8 +80,8 @@ const ECHO_KNOWLEDGE = [
     answer: "Check your spam folder first. From the app, open your profile and tap Resend confirmation — a fresh 24-hour link goes out. Still nothing? Tell Echo to hand this to a person and we'll confirm it by hand." },
   { key: "password", topic: "Account", question: "I forgot my password", keywords: "reset login log in can't sign in locked",
     answer: "On the Log in screen tap Forgot password and we email you a reset link. A new password needs 8+ characters with a letter and a number." },
-  { key: "colour", topic: "Account", question: "How do I change my colour or profile?", keywords: "accent color edit profile photo bio name username pronouns link",
-    answer: "Open your profile and tap Edit. Your colour, photo, bio, pronouns, links and what you make are all there — your profile, posts and share cards wear your colour." },
+  { key: "colour", topic: "Account", question: "How do I change my color or profile?", keywords: "accent color edit profile photo bio name username pronouns link",
+    answer: "Open your profile and tap Edit. You can change your color, photo, bio, pronouns, links, and what you make." },
   { key: "delete", topic: "Account", question: "How do I delete my account?", keywords: "remove close deactivate leave quit",
     answer: "Profile → Edit → Delete account. It removes your posts, listings and messages. Orders in progress finish first. This can't be undone." },
   { key: "tournament", topic: "Tournament", question: "How does the tournament work?", keywords: "event vote enter entry poll bracket prize final scoreboard",
@@ -91,10 +91,13 @@ const ECHO_KNOWLEDGE = [
   { key: "instagram", topic: "Posting", question: "Can I share to Instagram?", keywords: "story share card link sticker ig",
     answer: "Yes — any post, profile, listing or song has Share → Instagram Story: one tap shares the card and copies the link for a Link sticker. Links open LABS on the exact thing." },
   { key: "person", topic: "Account", question: "Can I talk to a person?", keywords: "human support help contact someone real staff email",
-    answer: "Of course. Tap Talk to a person below and this conversation goes to the LABS team — they reply by email." },
+    answer: "Of course. Tap Contact support below to send this conversation to the LABS team. They'll reply by email." },
 ];
 const echoFaqIns = db.prepare(`INSERT OR IGNORE INTO echo_faq (key, question, answer, keywords, action, topic, source, created_at, updated_at) VALUES (?,?,?,?,?,?,'built-in',?,?)`);
 for (const k of ECHO_KNOWLEDGE) echoFaqIns.run(k.key, k.question, k.answer, k.keywords || "", k.action || "", k.topic || "", Date.now(), Date.now());
+/* A button these answers name was renamed (2026-12-23). Only an answer still word for word as LABS first wrote it moves on; one Jorge edited stays his. */
+for (const [was, now] of [["Of course. Tap Talk to a person below and this conversation goes to the LABS team — they reply by email.", "Of course. Tap Contact support below to send this conversation to the LABS team. They'll reply by email."]])
+  db.prepare(`UPDATE echo_faq SET answer = ?, updated_at = ? WHERE source = 'built-in' AND answer = ?`).run(now, Date.now(), was);
 
 /* ---- words. Echo reads a question as a bag of stems; the rare ones say the most. ---- */
 const ECHO_STOP = new Set("a an the and or of to in on at for is are was be been do does did i my me we you your it its this that can how what when where why which who with about from get got have has had will would should could just please thanks there here into up out if so not no yes any some one am want need know like work works mean use labs".split(" "));
@@ -157,7 +160,7 @@ const ECHO_SURE = 0.45, ECHO_MAYBE = 0.18;
 /* ---- own-account lookups: the signed-in member's rows, nothing else ---- */
 const echoMoney = (c) => "$" + ((c || 0) / 100).toFixed((c || 0) % 100 ? 2 : 0);
 const echoWhen = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const ECHO_ORDER_WORDS = { pending: "waiting for payment", paid: "paid — waiting to ship", shipped: "shipped", complete: "delivered", cancelled: "cancelled" };
+const ECHO_ORDER_WORDS = { pending: "waiting for payment", paid: "paid — Preparing to ship", shipped: "shipped", complete: "delivered", cancelled: "cancelled" };
 function echoFacts(action, user) {
   const u = db.prepare(`SELECT * FROM users WHERE id = ?`).get(user.id); if (!u) return null;
   if (action === "orders") {
@@ -177,9 +180,9 @@ function echoFacts(action, user) {
     const r = db.prepare(`SELECT status, COUNT(*) n FROM listings WHERE seller_id = ? GROUP BY status`).all(u.id);
     const n = Object.fromEntries(r.map((x) => [x.status, x.n]));
     const lines = [`${n.active || 0} live, ${n.sold || 0} sold`];
-    if (!u.email_verified) lines.push("Your email isn't confirmed yet — that's needed before a listing goes live.");
-    if (!u.stripe_account) lines.push("Payouts aren't set up yet — buyers can't check out until they are.");
-    else if (!u.stripe_ready) lines.push("Stripe still needs something from you before payouts work — open Shop → Payouts.");
+    if (!u.email_verified) lines.push("Confirm your email before you publish a listing.");
+    if (!u.stripe_account) lines.push("Set up payouts so buyers can check out.");
+    else if (!u.stripe_ready) lines.push("Stripe needs more information. Open Shop → Payouts.");
     return { title: "Your listings", lines, go: { label: n.active ? "Open my shop" : "Start selling", to: "shop" } };
   }
   if (action === "payouts") {
@@ -195,7 +198,7 @@ function echoFacts(action, user) {
   }
   if (action === "standing") {
     const lv = levelFor(u.rep), next = LEVELS.find((l) => l.at > u.rep);
-    return { title: "Your standing", lines: [`${u.rep} rep · ${lv.name}`, next ? `${next.at - u.rep} more to ${next.name}` : "You're at the top level", `Market fee at your level: ${feeFor(u)}%`], go: { label: "See the climb", to: "climb" } };
+    return { title: "Your standing", lines: [`${u.rep} rep · ${lv.name}`, next ? `${next.at - u.rep} more to ${next.name}` : "You're at the top level", `Market fee at your level: ${feeFor(u)}%`], go: { label: "View levels", to: "climb" } };
   }
   return null;
 }
@@ -216,8 +219,8 @@ function echoAsk(user, q) {
     .run(user.id, asked, hit && hit.src === "faq" ? hit.id : null, hit && hit.src === "know" ? hit.id : null, kind, m.score, Date.now()).lastInsertRowid);
   const turn = { id, asked, kind, createdAt: Date.now() };
   if (kind === "answer") Object.assign(turn, echoAnswer(m.best, user), { suggestions: m.alts.slice(0, 2).map(echoSug) });
-  else if (kind === "maybe") Object.assign(turn, { text: "I'm not sure I got that. Did you mean one of these?", suggestions: [m.best, ...m.alts].filter(Boolean).slice(0, 3).map(echoSug) });
-  else Object.assign(turn, { text: "I don't know that one yet — I'm still learning. Try asking another way, pick a topic, or hand this to a person and the LABS team will reply by email.", suggestions: [] });
+  else if (kind === "maybe") Object.assign(turn, { text: "I'm not sure I understood. Did you mean one of these?", suggestions: [m.best, ...m.alts].filter(Boolean).slice(0, 3).map(echoSug) });
+  else Object.assign(turn, { text: "I don't have an answer for that yet. Try rephrasing, choose a topic, or contact support and the LABS team will reply by email.", suggestions: [] });
   return turn;
 }
 const echoTurnOf = (id, userId) => db.prepare(`SELECT * FROM echo_turns WHERE id = ? AND user_id = ?`).get(id, userId);
@@ -228,7 +231,7 @@ function echoShown(t, byKey) {
 }
 
 app.get("/api/echo", auth, (req, res) => {
-  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't open yet" });
+  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't available yet." });
   const byKey = new Map(echoLive().map((c) => [echoKey(c), c]));
   const turns = db.prepare(`SELECT * FROM echo_turns WHERE user_id = ? ORDER BY id DESC LIMIT 40`).all(req.user.id).reverse().map((t) => {
     const shown = echoShown(t, byKey);
@@ -240,13 +243,13 @@ app.get("/api/echo", auth, (req, res) => {
     preview: !settingBool("echoOpen"), topics: ECHO_TOPICS, starters: starters.map((f) => ({ id: f.id, src: "faq", question: f.question })), turns });
 });
 app.post("/api/echo/ask", auth, rateLimit({ max: 30, windowMs: 60000, key: "user" }), (req, res) => {
-  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't open yet" });
+  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't available yet." });
   const turn = echoAsk(req.user, (req.body || {}).q);
-  if (!turn) return res.status(400).json({ error: "Ask something" });
+  if (!turn) return res.status(400).json({ error: "Enter a question." });
   res.json({ turn });
 });
 app.post("/api/echo/turns/:id/helpful", auth, (req, res) => {
-  const t = echoTurnOf(+req.params.id, req.user.id); if (!t) return res.status(404).json({ error: "no such turn" });
+  const t = echoTurnOf(+req.params.id, req.user.id); if (!t) return res.status(404).json({ error: "Message not found." });
   const yes = !!(req.body || {}).helpful, faqId = t.picked || (!t.picked_know && t.faq_id);
   db.prepare(`UPDATE echo_turns SET helpful = ? WHERE id = ?`).run(yes ? 1 : 0, t.id);
   if (faqId && t.helpful == null) db.prepare(`UPDATE echo_faq SET weight = MAX(-0.3, MIN(0.3, weight + ?)), updated_at = ? WHERE id = ?`).run(yes ? 0.02 : -0.03, Date.now(), faqId);
@@ -263,24 +266,24 @@ function echoLearn(src, id, asked) {
   db.prepare(`UPDATE ${table} SET learned = ?, updated_at = ? WHERE id = ?`).run(learned, Date.now(), id);
 }
 app.post("/api/echo/turns/:id/pick", auth, (req, res) => {
-  const t = echoTurnOf(+req.params.id, req.user.id); if (!t) return res.status(404).json({ error: "no such turn" });
+  const t = echoTurnOf(+req.params.id, req.user.id); if (!t) return res.status(404).json({ error: "Message not found." });
   const b = req.body || {}, src = b.knowId ? "know" : "faq", id = +(b.knowId || b.faqId);
-  const c = echoLive().find((x) => x.src === src && x.id === id); if (!c) return res.status(404).json({ error: "no such answer" });
+  const c = echoLive().find((x) => x.src === src && x.id === id); if (!c) return res.status(404).json({ error: "Answer not found." });
   db.prepare(`UPDATE echo_turns SET picked = ?, picked_know = ? WHERE id = ?`).run(src === "faq" ? c.id : null, src === "know" ? c.id : null, t.id);
   const was = t.faq_id ? "faq:" + t.faq_id : t.know_id ? "know:" + t.know_id : "";
   if (t.kind !== "answer" || was !== echoKey(c)) echoLearn(src, c.id, t.asked);
   res.json({ turn: { id: t.id, asked: t.asked, kind: "answer", createdAt: t.created_at, suggestions: [], ...echoAnswer(c, req.user) } });
 });
 app.post("/api/echo/handoff", auth, rateLimit({ max: 3, windowMs: 3600000, key: "user" }), async (req, res) => {
-  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't open yet" });
+  if (!echoAllowed(req.user)) return res.status(403).json({ error: "Echo isn't available yet." });
   const note = String((req.body || {}).note || "").trim().slice(0, 1000);
   const turns = db.prepare(`SELECT * FROM echo_turns WHERE user_id = ? ORDER BY id DESC LIMIT 12`).all(req.user.id).reverse();
   const byKey = new Map(echoLive().map((c) => [echoKey(c), c]));
   const transcript = turns.map((t) => { const s = echoShown(t, byKey); return `@${req.user.username}: ${t.asked}\nEcho: ${s ? s.question : t.kind === "maybe" ? "(wasn't sure)" : "(didn't know)"}`; }).join("\n");
   const id = Number(db.prepare(`INSERT INTO echo_handoffs (user_id, note, transcript, created_at) VALUES (?,?,?,?)`).run(req.user.id, note, transcript, Date.now()).lastInsertRowid);
-  const lines = [`From @${req.user.username} (${req.user.email})`, note ? `They say: ${note}` : "No note — see the conversation.", ...transcript.split("\n")];
+  const lines = [`From @${req.user.username} (${req.user.email})`, note ? `They say: ${note}` : "No note. See the conversation.", ...transcript.split("\n")];
   try { await sendAlertEmail(SUPPORT_EMAIL, `Echo handoff from @${req.user.username}`, "Someone needs a person", lines, (process.env.PUBLIC_URL || "https://tnllabs.com").trim().replace(/\/+$/, "") + "/admin#echo"); } catch (e) {}
-  res.json({ ok: true, id, text: "Done — the LABS team has this conversation and will reply to " + req.user.email + "." });
+  res.json({ ok: true, id, text: "Sent. The LABS team will reply to " + req.user.email + "." });
 });
 
 /* ---- Admin → Echo: what it's asked, what it missed, what it knows ---- */
@@ -311,15 +314,15 @@ function echoFaqBody(b) {
 }
 app.post("/api/admin/echo/faq", auth, admin, (req, res) => {
   const f = echoFaqBody(req.body || {});
-  if (!f.question || !f.answer) return res.status(400).json({ error: "A question and an answer, please" });
+  if (!f.question || !f.answer) return res.status(400).json({ error: "Enter a question and an answer." });
   const id = Number(db.prepare(`INSERT INTO echo_faq (question, answer, keywords, topic, action, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`).run(f.question, f.answer, f.keywords, f.topic, f.action, Date.now(), Date.now()).lastInsertRowid);
   console.log(`[echo] @${req.user.username} taught: ${f.question}`);
   res.json({ ok: true, id });
 });
 app.patch("/api/admin/echo/faq/:id", auth, admin, (req, res) => {
-  const cur = db.prepare(`SELECT * FROM echo_faq WHERE id = ?`).get(+req.params.id); if (!cur) return res.status(404).json({ error: "no such answer" });
+  const cur = db.prepare(`SELECT * FROM echo_faq WHERE id = ?`).get(+req.params.id); if (!cur) return res.status(404).json({ error: "Answer not found." });
   const b = req.body || {}, f = echoFaqBody({ ...cur, ...b });
-  if (!f.question || !f.answer) return res.status(400).json({ error: "A question and an answer, please" });
+  if (!f.question || !f.answer) return res.status(400).json({ error: "Enter a question and an answer." });
   db.prepare(`UPDATE echo_faq SET question = ?, answer = ?, keywords = ?, topic = ?, action = ?, enabled = ?, learned = ?, updated_at = ? WHERE id = ?`)
     .run(f.question, f.answer, f.keywords, f.topic, f.action, "enabled" in b ? (b.enabled ? 1 : 0) : cur.enabled, b.forget ? "" : cur.learned, Date.now(), cur.id);
   res.json({ ok: true });

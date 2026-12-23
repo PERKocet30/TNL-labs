@@ -81,7 +81,7 @@ try {
   d = await dir();
   const T = d.tournament;
   t("voting, with its numbers: 2 entries, 2 voters, 2 votes today", T.phase.phase === "qualify" && T.entries === 2 && T.voters === 2 && T.votes === 2 && T.votesDay === 2);
-  t("voting ends within 48h → post the scoreboard to Instagram", d.needs.some((n) => /Voting ends in \d+h — post the scoreboard to Instagram/.test(n.text) && n.event === ev.id));
+  t("voting ends within 48h → post the scoreboard to Instagram", d.needs.some((n) => /Voting ends in \d+h. Share the scoreboard on Instagram./.test(n.text) && n.event === ev.id));
   t("tournament votes this period: 2, and per day", d.votes.now === 2 && d.votes.before === 0 && d.series.votes.length === 7 && d.series.votes.reduce((a, b) => a + b, 0) === 2);
   t("a vote counts as being active", (await call("boss", "GET", "/api/admin/pulse?days=7")).j.now.active >= 4);
 

@@ -16,12 +16,12 @@ function gsItems(){
   const me=ME||{};
   return [
     {k:"photo",t:"Add a profile photo",done:!!me.avatarUrl,go:gsEdit},
-    {k:"colour",t:"Pick your colour",done:(me.accent&&me.accent!=="lab")||gsFlag("colour"),go:gsEdit},
-    {k:"bio",t:"Say what you make",done:!!String(me.bio||"").trim(),go:gsEdit},
+    {k:"colour",t:"Choose your color",done:(me.accent&&me.accent!=="lab")||gsFlag("colour"),go:gsEdit},
+    {k:"bio",t:"Add what you make",done:!!String(me.bio||"").trim(),go:gsEdit},
     {k:"follow",t:"Follow 3 people",done:!!GS&&GS.following>=3,go:()=>{const b=$("#sr-builders");if(b)b.scrollIntoView({behavior:mvReduced()?"auto":"smooth",block:"center"})}},
-    {k:"post",t:"Post your first piece",done:!!GS&&GS.posts>=1,go:gsPost},
-    {k:"lab",t:"Step into a lab",done:gsFlag("lab"),go:()=>{TAB="labs";render()}},
-    {k:"share",t:"Share your page",done:gsFlag("share"),go:()=>shareProfile(myName())},
+    {k:"post",t:"Create your first post",done:!!GS&&GS.posts>=1,go:gsPost},
+    {k:"lab",t:"Visit a lab",done:gsFlag("lab"),go:()=>{TAB="labs";render()}},
+    {k:"share",t:"Share your profile",done:gsFlag("share"),go:()=>shareProfile(myName())},
   ];
 }
 const gsShow=()=>!!(ME&&GS&&(GSFORCE||(gsFlag("new")&&!gsFlag("off")&&ME.createdAt&&Date.now()-ME.createdAt<GS_DAYS*864e5))&&gsItems().some(i=>!i.done));

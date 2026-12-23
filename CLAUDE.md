@@ -139,6 +139,13 @@ and Post in one place, everything else a pill under it; a post (`styles/post.css
 filters inside it, and calm cards. Labels are plain and short (Edit post, Dark mode, Purchases · Sales). Put these in the kit (`styles/kit.css`),
 never on one screen. Keep the wordmark, Helvetica, the palette and glass — never Claude's logo,
 typeface or colours.
+**Worded like Claude, in LABS' own words** (2026-12-23, "change the wording throughout the whole app to match
+Claude's, for a more professional app"): calm, plain, sentence case, no slang. A button is a verb (Save, Send, Delete);
+a question names the thing (`Delete post?`) and one line says what happens; an error says what went wrong, then what to do
+(`Couldn't save. Try again.`) — the server's errors too, they reach members as written; an empty screen says what's
+missing (`No posts yet`). Log in · Log out · Sign up, never Sign in or Join. A full stop, not a dash, between two
+thoughts. American spelling on screen (color, canceled). A whole sentence ends in a full stop, a label doesn't. LABS'
+own names stay (Showroom, Labs, Market, rep, collab, Enter the lab). `test/wording.test.mjs` holds it.
 **Motion is part of the design language** (2026-11-05, "make everything more
 dynamic and interactive"): `app/nav/motion.js` + `app/nav/motion-live.js` +
 `app/styles/motion.css`. Three rules, and every screen gets them without

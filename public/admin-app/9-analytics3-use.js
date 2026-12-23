@@ -2,7 +2,7 @@
    Use shows what only Echo could read before: every screen (views, people, time on it, where people leave,
    taps that did nothing), where people go next, and what they start and don't finish — server/ui-signals.
    Make, Stay and Trade are the numbers the old Work, Members and Market tabs held, each under its question. */
-const AFLOW = { post: "A post", "pick:post": "Picking pictures for a post", "pick:song": "Picking a song", sell: "A listing", checkout: "A checkout", enter: "A tournament entry", offer: "An offer", collab: "A collab invite", group: "A group chat" };
+const AFLOW = { post: "A post", "pick:post": "Choosing photos for a post", "pick:song": "Choosing a song", sell: "A listing", checkout: "A checkout", enter: "A tournament entry", offer: "An offer", collab: "A collab invite", group: "A group chat" };
 const ATAPPED = { img: "a picture", name: "a name", text: "words", card: "a card" };
 ATABV.use = () => {
   const p = D.pulse, S = D.series, A = D.audience; if (!p || !S || !A) return aOwner;
@@ -10,7 +10,7 @@ ATABV.use = () => {
   const hour = (h) => (h % 12 || 12) + (h < 12 ? "am" : "pm");
   const scrHead = ["Screen", "Views", "People", "Time on it", "Left the app here", "Backed out", "Taps that did nothing"];
   const scr = SC ? SC.screens.map((s) => [s.name, s.views, s.people, s.medianSeconds + "s", `${s.exits} (${s.exitRate}%)`, s.backOuts, s.deadTaps]) : [];
-  const flowHead = ["They started", "Started", "Finished", "Gave up", "Finish rate"];
+  const flowHead = ["They started", "Started", "Finished", "Abandoned", "Finish rate"];
   const flows = FL ? FL.flows.filter((f) => f.started).map((f) => [AFLOW[f.flow] || f.flow, f.started, f.done, f.abandoned, f.finishRate + "%"]) : [];
   const days = Math.min(90, RANGE);
   return `<div class="grid g2 g4">
@@ -47,16 +47,16 @@ ATABV.make = () => {
 
 ATABV.stay = () => {
   const IR = D.insRet, R = D.retention; if (!IR || !R) return aOwner;
-  const wk = (w) => (w === 0 ? "This week" : w === 1 ? "Last week" : `${w} weeks ago`), pc = (x) => (x == null ? `<span class="dim">too soon</span>` : x + "%");
-  const B = IR.cameBack, back = (x, when) => kpiHTML("Back after " + when, x.eligible ? x.pct + "%" : "—", { share: x.eligible ? `${num(x.cameBack)} of ${num(x.eligible)} who joined that long ago` : "too soon to say" });
+  const wk = (w) => (w === 0 ? "This week" : w === 1 ? "Last week" : `${w} weeks ago`), pc = (x) => (x == null ? `<span class="dim">not enough data</span>` : x + "%");
+  const B = IR.cameBack, back = (x, when) => kpiHTML("Back after " + when, x.eligible ? x.pct + "%" : "—", { share: x.eligible ? `${num(x.cameBack)} of ${num(x.eligible)} who joined that long ago` : "not enough data" });
   const weeks = IR.byJoinWeek.filter((c) => c.joined), head = ["Joined", "Members", "Back next day", "Back after a week"];
   const FD = IR.firstDay, DID = [["post", "Posted"], ["like", "Liked"], ["comment", "Gave feedback"], ["follow", "Followed someone"], ["vote", "Voted"], ["enter", "Entered the tournament"], ["shop", "Looked at the Market"], ["listen", "Played a song"]];
   return `<div class="grid g2 g4">${back(B.after1Day, "a day")}${back(B.after7Days, "a week")}${back(B.after30Days, "a month")}
-    ${kpiHTML("Never posted", num(R.neverPosted), { share: `${num(R.goneQuiet)} gone quiet (14+ days) · see Members for who` })}</div>
+    ${kpiHTML("Never posted", num(R.neverPosted), { share: `${num(R.goneQuiet)} inactive for 14+ days · View in Members` })}</div>
     ${card("Do new members stay?", `<div class="body">${aTbl(head, weeks.map((c) => [wk(c.joinedWeeksAgo), num(c.joined), pc(c.back1), pc(c.back7)]), "No one joined in this period.")}</div>`,
       "by the week they joined " + csvBtn("Do new members stay", head, weeks.map((c) => [wk(c.joinedWeeksAgo), c.joined, c.back1 == null ? "" : c.back1 + "%", c.back7 == null ? "" : c.back7 + "%"])))}
     ${card("What the ones who stayed did on day one", `<div class="body">${FD && (FD.stayedAWeek.members || FD.didnt.members) ? aTbl(["On their first day they…", `Stayed a week (${num(FD.stayedAWeek.members)})`, `Didn't (${num(FD.didnt.members)})`],
-      DID.map(([k, l]) => [l, (FD.stayedAWeek.did[k] || 0) + "%", (FD.didnt.did[k] || 0) + "%"])) : `<div class="empty">Too soon to say.</div>`}</div>`, "members who joined a week or more ago")}`;
+      DID.map(([k, l]) => [l, (FD.stayedAWeek.did[k] || 0) + "%", (FD.didnt.did[k] || 0) + "%"])) : `<div class="empty">Not enough data yet</div>`}</div>`, "members who joined a week or more ago")}`;
 };
 
 ATABV.trade = () => {

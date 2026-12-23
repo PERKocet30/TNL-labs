@@ -31,7 +31,7 @@ await run({ share: async (d) => { shared = d; } }, {})();
 t("with a share sheet: the line and the /shop link", shared && shared.url === "https://tnllabs.com/shop" && shared.text.includes(appPitch) && shared.title === "LABS Market");
 let copied = null, told = null;
 await run({ clipboard: { writeText: async (s) => { copied = s; } } }, { toast: (m) => (told = m) })();
-t("no share sheet (Instagram's browser): the caption and link are copied", copied && copied.includes(appPitch) && copied.endsWith("https://tnllabs.com/shop") && /Copied/.test(told));
+t("no share sheet (Instagram's browser): the caption and link are copied", copied && copied.includes(appPitch) && copied.endsWith("https://tnllabs.com/shop") && /copied/i.test(told));
 let shown = null;
 await run({ clipboard: { writeText: async () => { throw new Error("no"); } } }, { prompt: async (_m, o) => { shown = o.value; } })();
 t("…and if copying is blocked, it's shown to copy by hand", shown && shown.includes("https://tnllabs.com/shop"));

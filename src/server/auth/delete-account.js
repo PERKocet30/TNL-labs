@@ -24,7 +24,7 @@ function deleteAccount(id) {
 
 app.delete("/api/admin/members/:username", auth, admin, (req, res) => {
   const u = q.userByName.get(String(req.params.username || "").toLowerCase());
-  if (!u) return res.status(404).json({ error: "No such member." });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   if (u.id === req.user.id || u.is_admin) return res.status(400).json({ error: "Admins can't be deleted here." });
   const n = accountOrders(u.id);
   if (n) return res.status(409).json({ error: `@${u.username} has ${n} Market order${n === 1 ? "" : "s"}, kept for records. Suspend the account instead.` });

@@ -214,7 +214,7 @@ async function igSync(reason = "tick") {
       db.prepare(`UPDATE ig_conversations SET synced_updated_at = ? WHERE id = ?`).run(up, id);
       igSettle(acc, id, older.has(id));
     }
-    db.prepare(`UPDATE ig_account SET synced_at = ?, last_error = ? WHERE id = 1`).run(Date.now(), skipped ? `${skipped} conversation${skipped === 1 ? "" : "s"} too big for Instagram to send — tried again next check.` : null);
+    db.prepare(`UPDATE ig_account SET synced_at = ?, last_error = ? WHERE id = 1`).run(Date.now(), skipped ? `${skipped} conversation${skipped === 1 ? "" : "s"} too large to import. We'll try again at the next check.` : null);
     return { ok: true, fresh, conversations: convs, skipped };
   } catch (e) { igNote(e); console.error("[instagram]", reason, e.message); return { ok: false, error: igErr(e) }; }
   finally { IG_SYNCING = false; }
@@ -246,7 +246,7 @@ app.get("/api/admin/instagram/connect", auth, admin, (req, res) => {
 app.get("/api/instagram/callback", rateLimit({ max: 20, windowMs: 600000 }), async (req, res) => {
   const back = (q) => res.redirect(302, "/admin?ig=" + encodeURIComponent(q) + "#instagram");
   const st = IG_STATES.get(String(req.query.state || "")); IG_STATES.delete(String(req.query.state || ""));
-  if (!st || Date.now() - st.at > 600000) return back("That link is stale — press Connect again.");
+  if (!st || Date.now() - st.at > 600000) return back("This link has expired. Select Connect again.");
   if (req.query.error || !req.query.code) return back(String(req.query.error_description || req.query.error_reason || "Instagram didn't allow it.").slice(0, 200));
   try {
     const form = new URLSearchParams({ client_id: IG_APP_ID, client_secret: IG_APP_SECRET, grant_type: "authorization_code", redirect_uri: igRedirect(req), code: String(req.query.code).replace(/#_$/, "") });
@@ -294,7 +294,7 @@ app.get("/api/admin/instagram", auth, admin, (req, res) => {
 });
 app.get("/api/admin/instagram/thread/:id", auth, admin, (req, res) => {
   const c = db.prepare(`SELECT * FROM ig_conversations WHERE id = ?`).get(String(req.params.id));
-  if (!c) return res.status(404).json({ error: "No such conversation." });
+  if (!c) return res.status(404).json({ error: "Conversation not found." });
   const messages = db.prepare(`SELECT mid, from_id, from_username, mine, text, attachments, created_at, seen FROM ig_messages WHERE conv_id = ? ORDER BY created_at ASC LIMIT 200`).all(c.id)
     .map((m) => ({ ...m, mine: !!m.mine, seen: !!m.seen, attachments: JSON.parse(m.attachments || "[]") }));
   db.prepare(`UPDATE ig_messages SET seen = 1 WHERE conv_id = ? AND seen = 0`).run(c.id);   // opened = read

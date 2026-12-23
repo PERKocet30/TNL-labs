@@ -8,10 +8,10 @@ const kfSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.ma
 const kfIcon = (f) => (/^(image|svg)$/.test(f.kind) && f.bytes < 4 * 1048576 ? `<i class="kf-pic" data-kfpic="${f.id}">${KFPICS.has(f.id) ? `<img src="${KFPICS.get(f.id)}" alt="">` : ""}</i>` : `<i class="kf-pic kf-ext">${esc((/\.([a-z0-9]{1,5})$/i.exec(f.name) || [0, "file"])[1].toUpperCase())}</i>`);
 const kfChips = (files) => ((files || []).length ? `<div class="kf-row">${files.map((f) => `<button class="kf" data-kfsave="${f.id}" data-name="${esc(f.name)}" aria-label="Save ${esc(f.name)}">${kfIcon(f)}<span><b>${esc(f.name)}</b><small>${kfSize(f.bytes)}${f.by ? " · from " + esc(noteName(f.by)) : ""}</small></span>${I.down}</button>`).join("")}</div>` : "");
 /* while editing: take one off, or put one back */
-const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfnew="${f.id}" data-name="${esc(f.name)}">Replace</button><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Take off</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span><s>${esc(f.name)}</s>${f.until ? `<small>until ${new Date(f.until).toLocaleDateString([], { month: "short", day: "numeric" })}</small>` : ""}</span><button class="btn ghost sm" data-kfback="${f.id}">Put back</button><button class="btn ghost sm" data-kfdel="${f.id}" data-name="${esc(f.name)}">Delete</button></div>`).join("")}` : "");
+const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfnew="${f.id}" data-name="${esc(f.name)}">Replace</button><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Remove</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span><s>${esc(f.name)}</s>${f.until ? `<small>until ${new Date(f.until).toLocaleDateString([], { month: "short", day: "numeric" })}</small>` : ""}</span><button class="btn ghost sm" data-kfback="${f.id}">Restore</button><button class="btn ghost sm" data-kfdel="${f.id}" data-name="${esc(f.name)}">Delete</button></div>`).join("")}` : "");
 async function kfFetch(id) {
   const r = await fetch(`${API}/api/admin/knowledge/files/${id}`, { headers: { Authorization: "Bearer " + TOKEN } });
-  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Couldn't get that file"); }
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Couldn't open this file. Try again."); }
   return r.blob();
 }
 /* A phone gets its share sheet (Save to Files, AirDrop, Messages); a computer, or a phone that won't, downloads. */
@@ -43,7 +43,7 @@ async function kfJpg(f) {
   catch (e) { return f; } finally { URL.revokeObjectURL(url); }
 }
 /* Pick files for an entry; they go up one at a time. With `old`, one file that takes its place. A name already there asks first: two of the same is how they pile up. */
-const kfSend = async (path, f) => { const r = await fetch(`${API}/api/admin/knowledge/${path}?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); };
+const kfSend = async (path, f) => { const r = await fetch(`${API}/api/admin/knowledge/${path}?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save. Try again."); };
 function kfAttach(btn, { old = 0, here = [], then = load } = {}) {
   const pick = document.createElement("input"); pick.type = "file"; pick.multiple = !old; pick.id = "kfpick"; pick.hidden = true;
   $("#kfpick")?.remove(); document.body.appendChild(pick);
@@ -55,7 +55,7 @@ function kfAttach(btn, { old = 0, here = [], then = load } = {}) {
       if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
       try {
         const twin = old ? null : here.find((x) => x.name.toLowerCase() === f.name.toLowerCase());
-        if (twin && !(await confirmIt(`Replace “${twin.name}”?`, "It's already here. The old one can be put back for 30 days, then it's cleared.", { ok: "Replace" }))) continue;
+        if (twin && !(await confirmIt(`Replace “${twin.name}”?`, "A file with this name already exists. You can restore the old version for 30 days.", { ok: "Replace" }))) continue;
         await kfSend(old || twin ? `files/${old || twin.id}/replace` : `${btn.dataset.kfadd}/files`, f); ok++; if (old || twin) swapped++;
       } catch (e) { why = `${f.name}: ${e.message}`; }
     }

@@ -24,8 +24,8 @@ function musBand(){
   return "-40% -44% -40% -44%";
 }
 
-const galBarHTML=()=>galOn()?`<div class="gal-bar"><span class="mono">Walk through the work · ← →</span></div>`:"";
-const galNavHTML=()=>galOn()?`<button class="gal-nav prev" id="galprev" aria-label="Previous piece">${DI.back||"‹"}</button><button class="gal-nav next" id="galnext" aria-label="Next piece"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:"";
+const galBarHTML=()=>galOn()?`<div class="gal-bar"><span class="mono">Browse with ← →</span></div>`:"";
+const galNavHTML=()=>galOn()?`<button class="gal-nav prev" id="galprev" aria-label="Previous post">${DI.back||"‹"}</button><button class="gal-nav next" id="galnext" aria-label="Next post"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:"";
 
 /* a video on the wall plays only in the spotlight (the video observer in app/media/media.js asks) */
 const galLets=v=>!galOn()||TAB!=="showroom"||!v.closest("#sr-grid")||!!v.closest(".sr-card.on");

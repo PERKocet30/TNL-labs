@@ -5,7 +5,7 @@
    were backed out of almost every time." Under an opened post:
      · its lab (// Visual), one tap into the lab
      · More from @artist — their other work, three across; a tap opens it here
-     · Next piece — the one after it in the list it came from (the Showroom,
+     · Next post — the one after it in the list it came from (the Showroom,
        a profile, a feed); a sideways swipe on the post goes next / back
    Nothing here decides an order: the next piece is simply the next one on the
    screen it was opened from (the Showroom's order is rank.js's).
@@ -44,7 +44,7 @@ function poNextHTML(p){
     ${more===null?`<div class="po-moreh"><b>More from @${esc(p.author.username)}</b></div><div class="po-more">${[0,1,2].map(()=>`<i class="sk-img po-mt"></i>`).join("")}</div>`
       :more&&more.length?`<div class="po-moreh"><b>More from @${esc(p.author.username)}</b><button class="po-see" data-u="${esc(p.author.username)}">See profile</button></div>
       <div class="po-more">${more.map(q=>`<button class="po-mt" data-popen="${q.id}" aria-label="Open @${esc(p.author.username)}'s post">${poThumb(q)?`<img src="${esc(poThumb(q))}" alt="" loading="lazy" decoding="async">`:""}</button>`).join("")}</div>`:""}
-    ${nx?`<button class="po-nx" data-popen="${nx.id}">${poThumb(nx)?`<img src="${esc(poThumb(nx))}" alt="">`:""}<span><b>Next piece</b><span class="dim">@${esc(nx.author.username)}</span></span>${PO_CHEV}</button>`:""}
+    ${nx?`<button class="po-nx" data-popen="${nx.id}">${poThumb(nx)?`<img src="${esc(poThumb(nx))}" alt="">`:""}<span><b>Next post</b><span class="dim">@${esc(nx.author.username)}</span></span>${PO_CHEV}</button>`:""}
   </div>`;
 }
 /* repaint just this part (their work landing), never the whole screen under a reader */

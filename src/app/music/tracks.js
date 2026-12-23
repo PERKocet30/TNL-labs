@@ -2,17 +2,17 @@
 /* A lab's Talk with nothing in it yet, by its home channel (2026-10-15: in
    TNL's own words — no rooms, no "the network"). */
 const EMPTY={
-  "general":["Say hi.","Tell people what you're working on. Someone here does the thing you need."],
-  "creators":["Talk shop.","Process, tools, feedback. Post finished pieces to Work so they're seen."],
-  "music-chat":["Talk music.","What you're listening to, what you're making, what you need."],
-  "clothing-design":["Talk fashion.","Designs in progress, fits, and what's releasing."],
-  "anime-chat":["Talk anime.","Best arc, worst ending, the frame you can't stop thinking about."],
-  "news":["What's happening?","Releases, shows, moves. Post it here first."],
-  "opportunities":["What do you need?","A gig, a brief, a person. Say it plainly and someone answers."],
-  "beats":["Make something.","Open the Studio, build a loop, hit publish. Someone here writes to it."],
+  "general":["Introduce yourself","Share what you're working on and meet other members."],
+  "creators":["Discuss your craft","Share process, tools, and feedback. Post finished work in Work."],
+  "music-chat":["Discuss music","Share what you're listening to and working on."],
+  "clothing-design":["Discuss fashion","Share designs in progress, fits, and upcoming releases."],
+  "anime-chat":["Discuss anime","Share your favorite series, arcs, and scenes."],
+  "news":["Share news","Post releases, shows, and updates."],
+  "opportunities":["Find opportunities","Post gigs, briefs, and requests."],
+  "beats":["Create a loop","Open the Studio, build a loop, and publish it."],
 };
 function emptyHTML(ch){
-  const e=EMPTY[ch.id]||["Nothing here yet.","Be the first to post."];
+  const e=EMPTY[ch.id]||["Nothing here yet","Be the first to post."];
   return `<div class="empty estate">
     <div class="eh">${esc(e[0])}</div>
     <div class="ep">${esc(e[1])}</div>
@@ -46,7 +46,7 @@ function trackRowHTML(t,ctx){
       <div class="trk-t">${esc(t.title)}</div>
       <div class="mono dim trk-by">@${esc(t.by.username)}${t.durationMs?" · "+mmss(t.durationMs):""}${ctx==="lib"&&t.plays?" · "+t.plays+(t.plays===1?" play":" plays"):""}${ctx==="trend"&&t.uses?" · used in "+t.uses+(t.uses===1?" post":" posts"):""}</div>
     </div>
-    <button class="trk-add${added?" on":""}" data-trkadd="${t.id}" aria-label="${ctx==="add"?(added?"Take out of this playlist":"Add to this playlist"):added?"In a playlist — add to another":"Add to a playlist"}">${added?PL_DONE:PL_ADD}</button>
+    <button class="trk-add${added?" on":""}" data-trkadd="${t.id}" aria-label="${ctx==="add"?(added?"Remove from playlist":"Add to this playlist"):added?"In a playlist. Add to another.":"Add to a playlist"}">${added?PL_DONE:PL_ADD}</button>
     ${ctx==="add"?"":`<button class="trk-more" data-trkmore="${t.id}" aria-label="More">${DI.more}</button>`}
   </div>`;
 }
@@ -78,8 +78,8 @@ function tracksHTML(){
 /* One … menu per track, the same hold menu posts use: no loose Edit / ✕. */
 function trackMenu(t,ctx){
   const acts=[{icon:PL_ADD,label:"Add to playlist",run:()=>addToPlaylist(t)}];
-  if(ctx==="pl"&&PLIST&&PLIST.d){const d=PLIST.d;acts.push({icon:DI.x,label:"Take out of this playlist",run:async()=>{
-    try{plKeep((await plapi.rm(d.id,t.id)).playlist);await plRefresh(d.id);if(PLQID===d.id)PLAYQ=PLAYQ.filter(x=>x.id!==t.id||(NOWPLAYING&&x.id===NOWPLAYING.id));render();toast("Taken out of "+d.name)}catch(e){toast(e.message)}}})}
+  if(ctx==="pl"&&PLIST&&PLIST.d){const d=PLIST.d;acts.push({icon:DI.x,label:"Remove from playlist",run:async()=>{
+    try{plKeep((await plapi.rm(d.id,t.id)).playlist);await plRefresh(d.id);if(PLQID===d.id)PLAYQ=PLAYQ.filter(x=>x.id!==t.id||(NOWPLAYING&&x.id===NOWPLAYING.id));render();toast("Removed from "+d.name)}catch(e){toast(e.message)}}})}
   acts.push({icon:DI.music,label:"Go to @"+t.by.username,run:()=>openProfile(t.by.username)});
   /* the song's own page (/s/:id: its cover, a player, Open in the app), not the artist's profile (2026-10-18) */
   acts.push({icon:DI.out,label:"Share",run:()=>shareMenu({title:t.title+" · @"+t.by.username,link:songLink(t),story:`/tr/${t.id}/story.jpg`,video:`/tr/${t.id}/story.mp4`})});
@@ -88,7 +88,7 @@ function trackMenu(t,ctx){
   acts.push({icon:DI.edit,label:"Edit title and cover",run:()=>{
     TRKEDIT={id:t.id,title:t.title,artworkUrl:t.artworkUrl||"",busy:false,fresh:false};render()}});
   acts.push({icon:DI.trash,label:"Delete",danger:true,run:async()=>{
-    if(!(await uiConfirm("Delete this track?","",{okLabel:"Delete",danger:true})))return;
+    if(!(await uiConfirm("Delete track?","",{okLabel:"Delete",danger:true})))return;
     try{await api.delTrack(t.id);
       if(NOWPLAYING&&NOWPLAYING.id===t.id){if(AUDIO)AUDIO.pause();NOWPLAYING=null;paintPlayer()}
       PLAYQ=PLAYQ.filter(x=>x.id!==t.id);
@@ -98,7 +98,7 @@ function trackMenu(t,ctx){
 
 function vidPickHTML(){
   return `<div class="trk-vids">${
-    !TRKVIDS.length?`<div class="empty">No videos on your profile yet.<br><br>Post one first, then pull the audio.</div>`
+    !TRKVIDS.length?`<div class="empty">No videos yet<br><br>Post a video first, then extract its audio.</div>`
     :TRKVIDS.map(v=>`<div class="trk-vid" data-vidpick="${esc(v.videoUrl)}">
       <div class="trk-vart">${v.thumbUrl?`<img src="${esc(v.thumbUrl)}" alt="" loading="lazy">`:"🎬"}</div>
       <div class="trk-vmeta">${esc((v.body||"").slice(0,60))||"Video"}</div>
@@ -112,8 +112,8 @@ function vidPickHTML(){
 const TRACK_ACCEPT="audio/*,.mp3,.m4a,.wav,.aac,.aiff,.aif,.flac,.ogg";
 function trackFileOk(file){
   const isAud=/^audio\//.test(file.type)||/\.(mp3|m4a|wav|aac|aiff|aif|flac|ogg)$/i.test(file.name);
-  if(!isAud){toast("Audio files only");return false}
-  if(file.size>100*1024*1024){toast("Over 100MB — trim it down");return false}
+  if(!isAud){toast("Only audio files are supported.");return false}
+  if(file.size>100*1024*1024){toast("Audio must be 100 MB or smaller.");return false}
   return true;
 }
 async function uploadTrackFile(file){
@@ -129,7 +129,7 @@ async function uploadTrackFile(file){
   }catch(e){}
   const made=await api.addTrack({title:title.trim(),url:up.url,durationMs,bytes:file.size});
   /* Already added this exact file: that one comes back, named and covered as it is (2026-10-11). */
-  if(made&&made.existing){toast("You already have this song — using that one");made.track.existing=true}
+  if(made&&made.existing){toast("You already uploaded this song, so we'll use that version.");made.track.existing=true}
   return made&&made.track;
 }
 function wireTracks(){
@@ -141,7 +141,7 @@ function wireTracks(){
     if(TRKEXT)return;
     if(TRKVIDS){TRKVIDS=null;render();return}
     try{TRKVIDS=(await api.myVideos()).videos;render()}
-    catch(e){toast(e.message||"Couldn't load your videos")}
+    catch(e){toast(e.message||"Couldn't load your videos. Try again.")}
   };
   document.querySelectorAll("[data-vidpick]").forEach(el=>el.onclick=async()=>{
     if(TRKEXT)return;
@@ -160,8 +160,8 @@ function wireTracks(){
         });
       }catch(e){}
       await api.addTrack({title:title.trim(),url:ex.url,durationMs,bytes:ex.bytes||0});
-      TRKEXT=false;TRKVIDS=null;await loadTracks();toast("Pulled it.");
-    }catch(e){TRKEXT=false;render();toast(e.message||"Extraction failed")}
+      TRKEXT=false;TRKVIDS=null;await loadTracks();toast("Audio extracted");
+    }catch(e){TRKEXT=false;render();toast(e.message||"Couldn't extract the audio. Try again.")}
   });
   const f=$("#trkfile");
   if(f)f.onchange=async()=>{
@@ -173,7 +173,7 @@ function wireTracks(){
       TRKUP=false;await loadTracks();
       if(t&&!t.existing)TRKEDIT={id:t.id,title:t.title,artworkUrl:t.artworkUrl||"",busy:false,fresh:true};
       render();
-    }catch(e){TRKUP=false;render();toast(e.message||"Upload failed")}
+    }catch(e){TRKUP=false;render();toast(e.message||"Upload failed. Try again.")}
   };
   /* the whole row plays; the list it's in is the queue. Lab playback belongs to no post. */
   document.querySelectorAll("[data-trkplay]").forEach(el=>el.onclick=ev=>{
@@ -228,15 +228,15 @@ function loopDetailHTML(l){
       </div>
 
       ${l.status==="active"?`
-        ${mine?`<div class="mono dim" style="margin-top:14px">This is yours.${l.downloads?` <button class="st-link" id="whograbbed">See who's grabbed it →</button>`:""}</div>`
+        ${mine?`<div class="mono dim" style="margin-top:14px">This is yours.${l.downloads?` <button class="st-link" id="whograbbed">View downloads</button>`:""}</div>`
         :l.isFree?`
-          <button class="btn green wide" data-grab="${l.id}">↓ Grab it — free</button>
-          <div class="mono dim" style="margin-top:8px;line-height:1.6">${esc(l.seller.displayName)} gets told you took it. If you make something with it, credit them.</div>`
+          <button class="btn green wide" data-grab="${l.id}">Download for free</button>
+          <div class="mono dim" style="margin-top:8px;line-height:1.6">${esc(l.seller.displayName)} will be notified. Please credit them if you use it.</div>`
         :`
           <button class="btn green wide" data-buy="${l.id}">Buy — ${money(l.price)}</button>
           ${l.acceptsOffers?`<button class="btn ghost wide" data-offer="${l.id}">Make an offer</button>`:""}
           <div class="mono dim" style="margin-top:8px">Instant download. Nothing to ship.</div>`}
-      `:`<div class="mono dim" style="margin-top:14px">No longer available.</div>`}
+      `:`<div class="mono dim" style="margin-top:14px">No longer available</div>`}
 
       ${MKTSIMILAR.length?`<div class="simwrap">
         <div class="mono dim sim-h">MORE LIKE THIS</div>

@@ -1,6 +1,6 @@
 // THE NETWORK v1.0 — 2026-11-04: "Make the whole admin dashboard interactive", organised like the LABS Blueprint.
 // GET /api/admin/network — a member's path (arrive → talk) with each stage's numbers and what needs you there, the outside
-// services and the foundations. Admins only; counts only; never a key or a name.
+// services and the foundations. Admin access required; counts only; never a key or a name.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -51,7 +51,7 @@ try {
   t("outside: the services, with their states", ["stripe", "resend", "claude", "railway", "github", "cloudflare", "meta"].every((id) => O[id] && ["on", "warn", "wait", "off"].includes(O[id].state)));
   t("Stripe and Claude keys set: on; Resend's not: off", O.stripe.state === "on" && O.claude.state === "on" && O.resend.state === "off");
   t("foundations: the server (named Server), the database, phones and trust", F.labs && F.labs.name === "Server" && F.data && F.members && F.trust);
-  t("no backups: the server needs a look", F.labs.state === "warn" && /backup/i.test(F.labs.line));
+  t("no backups: the server needs attention", F.labs.state === "warn" && /backup/i.test(F.labs.line));
   t("never a key, an email or a report's words", !/SECRETSTRIPE|SECRETCLAUDE|x\.test|"spam"/.test(r.text) && !/"reason"/.test(r.text));
 } finally { srv.kill(); }
 console.log(`\n${pass} passed, ${fail} failed`);

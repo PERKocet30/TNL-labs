@@ -10,11 +10,11 @@ function wire(){
          to the sell form there, which read as the app changing its mind
          about what the button is. Selling keeps its own ＋ Sell button in
          the Market header; the nav ＋ does one thing everywhere. */
-      if(guest())return needAccount("Join to post — it lands on your profile and the Showroom.");
+      if(guest())return needAccount("Sign up to post your work.");
       PCOMPOSE={body:"",imgs:[],vid:null,busy:false,ch:pcLabNow()};pushView("compose");render();return;
     }
     if(b.dataset.tab==="profile"){
-      if(guest())return needAccount("Join to make your profile — your work and your shop.");
+      if(guest())return needAccount("Sign up to create your profile.");
       openProfile(myName());return;
     }
     /* Labs again while inside a lab (or a #tag page) → back to the index. */
@@ -26,7 +26,7 @@ function wire(){
     /* Used to route into "the room your trade lives in" — but a lab send
        is chat now, so that button led away from the one place a post can
        be made. Same destination as the nav ＋: the post composer. */
-    if(guest())return needAccount("Join to post — it lands on your profile and the Showroom.");
+    if(guest())return needAccount("Sign up to post your work.");
     PCOMPOSE={body:"",imgs:[],vid:null,busy:false,ch:pcLabNow()};pushView("compose");render();
   };
   /* ---- the archive (moodboards came out 2026-10-11) ---- */
@@ -53,12 +53,12 @@ function wire(){
   ["#loginBtn","#loginBtn2","#loginBtn3"].forEach(id=>{const b=$(id);if(b)b.onclick=()=>{GATE="login";GATEWHY="";render()}});
   wirePanels();
   const fx=$("#fixemailb");if(fx)fx.onclick=async()=>{const v=($("#fixemail")?.value||"").trim();if(!v)return toast("Enter your email");
-    try{const d=await api.setEmail(v);await refreshMe();if(d.verifyUrl)VERIFYURL=d.verifyUrl;toast("Saved — check "+v+" to confirm it");render()}catch(e){toast(e.message)}};
+    try{const d=await api.setEmail(v);await refreshMe();if(d.verifyUrl)VERIFYURL=d.verifyUrl;toast("Saved. Check "+v+" to confirm it");render()}catch(e){toast(e.message)}};
   const rs=$("#resendb");if(rs)rs.onclick=async()=>{
     try{const d=await api.resend();
-      if(d.already){await refreshMe();toast("Already verified — you're good");return render()}
-      if(d.verifyUrl){VERIFYURL=d.verifyUrl;toast("Email isn't set up — tap Open link");render()}
-      else toast("Sent to "+(d.email||"your inbox")+" — check spam too");
+      if(d.already){await refreshMe();toast("Your email is already verified.");return render()}
+      if(d.verifyUrl){VERIFYURL=d.verifyUrl;toast("Email isn't available. Tap Open link instead.");render()}
+      else toast("Sent to "+(d.email||"your inbox")+". Check your spam folder too.");
     }catch(e){toast(e.message)}};
   /* Labs are places (app/labs/places.js): a lab opens on its Work tab. */
   document.querySelectorAll("[data-lab]").forEach(b=>b.onclick=()=>openLab(b.dataset.lab));
@@ -208,13 +208,13 @@ function wire(){
   const fi=$("#filein");if(fi)fi.onchange=async()=>{
     const files=[...(fi.files||[])];fi.value="";
     for(const f of files){
-      if(QUEUE.length>=10){toast("10 at a time");break}
+      if(QUEUE.length>=10){toast("You can upload 10 at a time.");break}
       if(f.type.startsWith("video/")){
         if(f.size>VID_MAX){toast(vidTooBig(f));continue}
         QUEUE.push({file:f,kind:"video",name:f.name,state:"ok",preview:null});
         continue;
       }
-      if(f.size>30*1024*1024){toast(f.name+" is over 30MB");continue}
+      if(f.size>30*1024*1024){toast(f.name+" is larger than 30 MB.");continue}
       QUEUE.push({file:f,kind:"image",name:f.name,state:"prep",preview:null});
     }
     render();

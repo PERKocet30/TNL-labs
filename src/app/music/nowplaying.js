@@ -37,7 +37,7 @@ function npfShuffle(){
   toast(PLSHUF?"Shuffle on":"Shuffle off");paintPlayer();if(TAB==="labs"&&CH.library)render();
 }
 function npfRepeat(){REPEAT=REPEAT==="off"?"all":REPEAT==="all"?"one":"off";
-  toast(REPEAT==="off"?"Repeat off":REPEAT==="all"?"Repeating the list":"Repeating this song");paintPlayer()}
+  toast(REPEAT==="off"?"Repeat off":REPEAT==="all"?"Repeat all":"Repeat one");paintPlayer()}
 function npfHTML(){
   const t=NOWPLAYING,f=npfFrom(),live=AUDIO&&!AUDIO.paused,added=inAnyPl(t.id),next=npfNext();
   return `<div class="npf-bg"${t.artworkUrl?` style="background-image:url('${esc(t.artworkUrl)}')"`:""}></div>
@@ -50,7 +50,7 @@ function npfHTML(){
     <div class="npf-art" data-npfdrag>${t.artworkUrl?`<img src="${esc(t.artworkUrl)}" alt="">`:DI.music}</div>
     <div class="npf-meta">
       <div class="npf-mt"><b class="npf-t">${esc(t.title)}</b><button class="npf-by" data-npfartist>@${esc(t.by.username)}</button></div>
-      <button class="npf-ib npf-add${added?" on":""}" data-nowadd aria-label="${added?"In a playlist — add to another":"Add to a playlist"}">${added?PL_DONE:PL_ADD}</button>
+      <button class="npf-ib npf-add${added?" on":""}" data-nowadd aria-label="${added?"In a playlist. Add to another.":"Add to a playlist"}">${added?PL_DONE:PL_ADD}</button>
     </div>
     <div class="npf-seek" data-npfseek><div class="npf-track"><div class="npf-fill"></div><div class="npf-knob"></div></div></div>
     <div class="npf-times"><span class="npf-cur">0:00</span><span class="npf-dur"></span></div>

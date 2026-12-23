@@ -60,7 +60,7 @@ const wrong = O(cap, 3000, 0, "cs_wrong", 10);            // a paid session that
 SESS.cs_wrong = { paid: true, orderId: "999", amount: 3000 };
 await timers[0].fn(); await new Promise((r) => setTimeout(r, 50));
 t("paid and never came back: settled without anyone opening orders", status(paidGone) === "paid");
-t("…the seller is told to ship and earns the sale's rep", told.some((a) => a[0] === seller && /ship it/.test(a[4])) && rep.some((a) => a[0] === seller && a[1] === "sale_made"));
+t("…the seller is told to ship and earns the sale's rep", told.some((a) => a[0] === seller && /ready to ship/.test(a[4])) && rep.some((a) => a[0] === seller && a[1] === "sale_made"));
 t("…the address the buyer gave Stripe is kept", db.prepare(`SELECT ship_address FROM orders WHERE id=?`).get(paidGone).ship_address === "1 St");
 t("…one unit leaves the stock", db.prepare(`SELECT quantity FROM listings WHERE id=?`).get(tee).quantity === 2);
 t("someone still on Stripe's page isn't asked about yet (5-minute grace)", status(fresh) === "pending" && !asked.includes("cs_fresh"));

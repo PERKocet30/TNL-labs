@@ -110,7 +110,7 @@ try {
   console.log("\nGOOGLE SHOPPING");
   const P = G.shopping;
   t("every piece's state on free listings (ads don't count)", P.total === 4 && P.counts.live === 1 && P.counts.notShown === 2 && P.counts.pending === 1);
-  t("problems grouped by fix, naming the pieces, linking to their page", P.issues[0].code === "image_link_broken" && P.issues[0].count === 2 && P.issues[0].fixBy === "you"
+  t("problems Grouped by solution, naming the pieces, linking to their page", P.issues[0].code === "image_link_broken" && P.issues[0].count === 2 && P.issues[0].fixBy === "you"
     && P.issues[0].pieces[0].path === "/m/7" && P.issues[0].severity === "DISAPPROVED");
   t("the worst first", P.issues.map((g) => g.severity).join("|") === "DISAPPROVED|NOT_IMPACTED");
 

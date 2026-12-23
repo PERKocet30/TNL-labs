@@ -92,8 +92,8 @@ t("the Showroom card says 'Liked by <someone> and N others' with their faces, an
 t("…hidden likes and no likes show nothing; a like of yours puts your face in straight away", fn("pxLikedByHTML").includes("if(p.hideLikes&&p.author.username!==myName())return") && fn("pxLikedByHTML").includes("!p.likeCount)return") && page.includes("lp.forEach(p=>pxLikedBySync(p,liked))"));
 t("a chat is reported as the person — no message goes with it", !/(message|text|body)/.test(page.slice(page.indexOf('on("csreport"'), page.indexOf("\n", page.indexOf('on("csreport"'))).split("//")[0]));
 t("stolen work, broken, misleading, impersonation and something else ask for a few words (optional; Cancel sends nothing)", rep.includes('const REPORT_MORE=["Stolen work","Broken","Something else","Misleading","Pretending to be someone"]') && rep.includes("if(more===null)return;"));
-t("after a report, a thank-you that offers to block (but a bug just says thanks)", rep.includes('"Thanks for letting us know"') && rep.includes("api.block(username)") && rep.includes('if(it.reason==="Broken"){toast("Thanks — we\'ll fix it");return}'));
-t("you can't report your own thing", rep.includes(`return toast("That's yours")`));
+t("after a report, a thank-you that offers to block (but a bug just says thanks)", rep.includes('"Thanks for your report"') && rep.includes("api.block(username)") && rep.includes('if(it.reason==="Broken"){toast("Report sent. We\'ll look into it.");return}'));
+t("you can't report your own thing", rep.includes(`return toast("You can't report your own content.")`));
 
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

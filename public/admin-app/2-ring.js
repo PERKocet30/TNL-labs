@@ -1,7 +1,7 @@
 /* LABS admin — the 3D ring v1.0, 2026-11-04 ("this interactive dashboard is way better and should be front of the admin
    dashboard, like Echo's to-do, Members and Analytics" — said of the Systems map). One engine for the spinning models at the
    front of the pages: something in the middle, an inner ring of big nodes (a number inside, red when it needs you), an outer
-   ring of small ones (green working, red needs a look, an outline in motion, grey off), traffic moving along the lines.
+   ring of small ones (green working, red needs attention, an outline in motion, grey off), traffic moving along the lines.
    Drag to spin; tap a node (or its row) and it comes round to the front. Used by Echo Home (the to-do: every section and
    service, 2-echo-home.js) and Analytics (the member's path, 9-analytics.js); the Systems map (7-systems6-map.js) and the
    globe (3-globe.js) are its older siblings. Drawn by hand on a canvas, palette colours only; spins on its own unless

@@ -74,8 +74,8 @@ const ROLES = [
    twice). Role identity lives in the role chips the member already
    picked; the page frame is the same for all of them, which is one
    place to look when something breaks instead of eight. */
-const KIND={tag:"PAGE",work:"POSTS",one:"post",collabLine:"With",empty:"No posts up yet.",
-  blurb:"Their page on LABS.",grid:true};
+const KIND={tag:"PAGE",work:"POSTS",one:"post",collabLine:"With",empty:"No posts yet",
+  blurb:"View their profile on LABS.",grid:true};
 function kindOf(){return KIND}
 /* The header line still speaks the member's trade — "YOUR VISUAL",
    "YOUR SOUND" — because that little descriptor is identity, not
@@ -131,7 +131,7 @@ const chName = c => { const t=String((c&&c.label)||"").replace(/-/g," "); return
 const LAB_ID = {
   hq:       {for:"Everything starts here.",          ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" style="stroke-width:2.75"><path d="M6.5 19.5L11 4.5M13 19.5L17.5 4.5"/></svg>`},
   pharmacy: {for:"Painting, drawing, design, photo and film.",          ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 15.5l5-5 4 4 2.5-2.5 5.5 5.5"/><circle cx="15.5" cy="9.5" r="1.25"/></svg>`},
-  culture:  {for:"Upload music, press play, talk about it.", ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>`},
+  culture:  {for:"Upload, listen to, and discuss music.", ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>`},
   fashion:  {for:"Design, styling, modeling and drops.",ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.5a2 2 0 1 0-2-2"/><path d="M12 7.5V9L3 16.5h18L12 9"/></svg>`},
   akatsuki: {for:"Anime, manga and ideas.",          ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>`},
   casino:   {for:"News, features and promos.",       ic:`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>`},
@@ -139,36 +139,36 @@ const LAB_ID = {
 };
 const LABS = [
   {id:"hq",name:"General",channels:[
-    {id:"general",label:"general",desc:"Say hi and show what you're working on."},
-    {id:"collab-posts",label:"collab-posts",desc:"Looking for a collaborator? Post here."}]},
+    {id:"general",label:"general",desc:"Introduce yourself and share what you're working on."},
+    {id:"collab-posts",label:"collab-posts",desc:"Find a collaborator."}]},
   {id:"pharmacy",name:"Visual",channels:[
-    {id:"creators",label:"creators",desc:"Every visual art — paint, draw, design, shoot, sculpt. Who's here and what they make."},
+    {id:"creators",label:"creators",desc:"Painting, drawing, design, photography, and sculpture."},
     {id:"graphic-design",label:"graphic-design",desc:"Graphic work, feedback, process."},
     {id:"photography",label:"photography",desc:"Shots and edits."},
-    {id:"cinematography",label:"cinematography",desc:"Moving image. Frames, grades, gear."},
-    {id:"video-editing",label:"video-editing",desc:"Cuts, transitions, the work after the shoot."},
-    {id:"archive",label:"archive",desc:"Every picture posted here, searchable.",archive:true}]},
+    {id:"cinematography",label:"cinematography",desc:"Film, color grading, and gear."},
+    {id:"video-editing",label:"video-editing",desc:"Editing and post-production."},
+    {id:"archive",label:"archive",desc:"Search every image posted here.",archive:true}]},
   {id:"culture",name:"Music",channels:[
-    {id:"tracks",label:"tracks",desc:"Upload your music. Press play on everyone's.",library:true},
-    {id:"feedback",label:"feedback",desc:"Post your work in progress, get ears. Help someone finish."},
-    {id:"music-chat",label:"chat",desc:"Talk music. Releases, gear, who's working on what."},
+    {id:"tracks",label:"tracks",desc:"Upload and listen to music.",library:true},
+    {id:"feedback",label:"feedback",desc:"Share works in progress and get feedback."},
+    {id:"music-chat",label:"chat",desc:"Discuss releases, gear, and projects."},
     {id:"beats",label:"beats",desc:"Loops, beats and works in progress.",beatlab:true}]},
   {id:"fashion",name:"Fashion",channels:[
     {id:"clothing-design",label:"clothing-design",desc:"Design work and concepts."},
     {id:"clothing-drops",label:"clothing-drops",desc:"What's releasing."}]},
   {id:"akatsuki",name:"Anime",channels:[
     {id:"anime-chat",label:"anime-chat",desc:"Talk anime and what it inspires."},
-    {id:"manga",label:"manga",desc:"Panels, arcs, and the art of the page."},
-    {id:"anime-news",label:"anime-news",desc:"Seasons, releases, and what's worth your time."},
-    {id:"anime-ideas",label:"ideas",desc:"Half-formed concepts welcome."}]},
+    {id:"manga",label:"manga",desc:"Manga panels, arcs, and art."},
+    {id:"anime-news",label:"anime-news",desc:"Seasons, releases, and recommendations."},
+    {id:"anime-ideas",label:"ideas",desc:"Early concepts are welcome."}]},
   {id:"casino",name:"News",channels:[
     {id:"magazine",label:"magazine",desc:"Longer reads, features and reviews."},
-    {id:"news",label:"news",desc:"What's happening, and what's coming."},
-    {id:"promos",label:"promos",desc:"Drops, releases, and rollouts — promote what's coming."}]},
+    {id:"news",label:"news",desc:"Current and upcoming events."},
+    {id:"promos",label:"promos",desc:"Promote upcoming drops and releases."}]},
   {id:"tna",name:"Business",channels:[
     {id:"opportunities",label:"opportunities",desc:"Gigs, briefs and open calls from members."},
     {id:"coding",label:"coding",desc:"Sites, apps and tools members build."},
-    {id:"finance",label:"finance",desc:"Money, rates, and not getting taken advantage of."}]},
+    {id:"finance",label:"finance",desc:"Rates, contracts, and getting paid."}]},
 ];
 CH=LABS[0].channels[0];   // the channel you start in (CH lives in app/state/state.js; LABS is only known here)
 const levelFor=r=>LEVELS.reduce((a,l)=>r>=l.at?l:a,LEVELS[0]);
@@ -299,7 +299,7 @@ const api={
   share:(id,b)=>req("/api/posts/"+id+"/share",{method:"POST",body:b||{}}),
   invite:(id,username)=>req("/api/posts/"+id+"/collab",{method:"POST",body:{username}}),
   accept:id=>req("/api/posts/"+id+"/collab/accept",{method:"POST"}),
-  decline:id=>req("/api/posts/"+id+"/collab/decline",{method:"POST"}),   // Not this time (2026-11-15)
+  decline:id=>req("/api/posts/"+id+"/collab/decline",{method:"POST"}),   // Decline (2026-11-15)
   profile:u=>req("/api/users/"+encodeURIComponent(u)),
   follow:u=>req("/api/users/"+encodeURIComponent(u)+"/follow",{method:"POST"}),
   levels:()=>req("/api/levels"),

@@ -100,7 +100,7 @@ app.post("/api/ui", maybeAuth, rateLimit({ max: 60, windowMs: 60000 }), (req, re
   try { for (const e of list) if (uiLog(viewer, e, now)) { n++; if (e.kind === "view") views++; }
     visitTouch(req, viewer, req.body.visit, views, now);   // the sitting these belong to (ui-signals/visits.js)
     db.exec("COMMIT"); }
-  catch (e) { try { db.exec("ROLLBACK"); } catch (_) {} return res.status(500).json({ error: "couldn't save" }); }
+  catch (e) { try { db.exec("ROLLBACK"); } catch (_) {} return res.status(500).json({ error: "Couldn't save. Try again." }); }
   if ((uiWrites += n) >= 5000) { uiWrites = 0; uiPrune(); }
   res.json({ ok: true, n });
 });

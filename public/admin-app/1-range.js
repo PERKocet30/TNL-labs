@@ -19,9 +19,9 @@ function wireRange() {
   $$("[data-range]").forEach((b) => b.onclick = () => { RANGE = +b.dataset.range; RFROM = RTO = ""; RPICK = false; try { localStorage.setItem("tnl-admin-range", RANGE); } catch (e) {} rangeSet(); });
   $$("[data-range-pick]").forEach((b) => b.onclick = () => { RPICK = !RPICK; paint(); });
   const go = $("#rgo"); if (go) go.onclick = () => { const a = $("#rfrom").value, b = $("#rto").value;
-    if (!a || !b || a > b) return toast("Pick a first day and a last day.");
+    if (!a || !b || a > b) return toast("Choose a start and end date.");
     const days = Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000) + 1;
-    if (days > 366) return toast("A year at most.");
+    if (days > 366) return toast("Choose a range of one year or less.");
     RFROM = a; RTO = b; RANGE = days; RPICK = false; rangeSet(); };
   $$("[data-csv]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); csvSave(b.dataset.csv); });
 }
@@ -36,5 +36,5 @@ function csvSave(name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `labs-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${RFROM && RTO ? RFROM + "-to-" + RTO : RANGE + "-days"}.csv`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast("Saved to your downloads.");
+  toast("Downloaded");
 }

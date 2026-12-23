@@ -150,7 +150,7 @@ refuseManaged = true;
 console.log("\nWIRED IN");
 const read = (f) => readFileSync(join(ROOT, "src", f), "utf8");
 t("both checkouts (one item, a bag) tell pay.js who pays Stripe", read("server/orders/orders-sharing.js").includes('platformPaysStripe: seller.stripe_kind === "express"') && read("server/orders/cart.js").includes('platformPaysStripe: seller.stripe_kind === "express"'));
-t("an Express seller who can't take cards yet is told to finish payouts, not to dig in Stripe settings", read("server/orders/cart.js").includes("your payouts aren't finished yet"));
+t("an Express seller who can't take cards yet is told to finish payouts, not to dig in Stripe settings", read("server/orders/cart.js").includes("your payouts aren't set up yet"));
 const sell = read("app/market/detail-sell.js");
 t("the app says 'Set up payouts', not 'Connect Stripe'", !sell.includes("Connect Stripe") && sell.includes("Set up payouts") && sell.includes("Your payouts"));
 console.log(`\n  ${pass} passed, ${fail} failed`);

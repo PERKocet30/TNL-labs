@@ -24,7 +24,7 @@ function pcPrevToggle(t,startMs){
   if(startMs>0){a.addEventListener("loadedmetadata",()=>{try{a.currentTime=startMs/1000}catch(e){}},{once:true});try{a.currentTime=startMs/1000}catch(e){}}
   PCPV={id:t.id,a,at:startMs||0};
   ["play","pause","ended"].forEach(e=>a.addEventListener(e,pcPrevPaint));
-  a.play().catch(err=>{if(err&&err.name==="NotAllowedError")toast("Tap once more to allow sound");else if(err&&err.name!=="AbortError")toast("Couldn't play that one")});
+  a.play().catch(err=>{if(err&&err.name==="NotAllowedError")toast("Tap again to turn on sound.");else if(err&&err.name!=="AbortError")toast("Couldn't play this track.")});
   pcPrevPaint();
 }
 function pcPrevStop(){if(!PCPV)return;try{PCPV.a.pause();PCPV.a.removeAttribute("src");PCPV.a.load()}catch(e){}PCPV=null;pcPrevPaint()}
@@ -46,7 +46,7 @@ function pcPartHTML(c){
   const st=Math.max(0,Math.min(c.musStart||0,dur-PC_PART_MS)),w=PC_PART_MS/dur*100,l=st/dur*100;
   return `<div class="pc-part" id="pcpart" data-dur="${dur}">
     <div class="pc-part-l"><span>Plays from</span><b id="pcpartt">${pcMmss(st)} – ${pcMmss(st+PC_PART_MS)}</b></div>
-    <div class="pc-part-bar" id="pcpartbar"><div class="pc-part-win" id="pcpartwin" style="left:${l.toFixed(3)}%;width:${w.toFixed(3)}%" role="slider" aria-label="Which part of the song plays" aria-valuemin="0" aria-valuemax="${Math.round((dur-PC_PART_MS)/1000)}" aria-valuenow="${Math.round(st/1000)}" tabindex="0"></div></div>
+    <div class="pc-part-bar" id="pcpartbar"><div class="pc-part-win" id="pcpartwin" style="left:${l.toFixed(3)}%;width:${w.toFixed(3)}%" role="slider" aria-label="Choose which part plays" aria-valuemin="0" aria-valuemax="${Math.round((dur-PC_PART_MS)/1000)}" aria-valuenow="${Math.round(st/1000)}" tabindex="0"></div></div>
   </div>`;
 }
 function pcPartWire(c){

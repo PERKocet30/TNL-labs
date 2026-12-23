@@ -7,7 +7,7 @@ function spamHTML() {
   const S = D.spam;
   if (!S) return "";
   const head = `<h2 class="sec">Spam check <span class="mono">linked accounts that voted · phones since Oct 27, networks since Oct 26</span></h2>`;
-  if (!S.groups.length) return head + `<div class="panel"><div class="empty">No linked accounts among the voters.</div></div>`;
+  if (!S.groups.length) return head + `<div class="panel"><div class="empty">No linked accounts found</div></div>`;
   const person = (p) => `<div class="li" style="align-items:flex-start"><div class="b"><b style="font-weight:500"><span data-person="${esc(p.username)}" style="cursor:pointer;text-decoration:underline">@${esc(p.username)}</span>${p.isAdmin ? ` <span class="tag">admin</span>` : ""}${p.removed ? ` <span class="tag warn">removed</span>` : ""}</b>
       <span>${esc(p.email)}${p.throwaway ? " · throwaway" : ""} · joined ${esc(ago(p.joined))} ago${p.verified ? "" : " · not confirmed"} · ${p.posts} post${p.posts === 1 ? "" : "s"}${p.avatarUrl ? "" : " · no photo"}</span>
       <span>${p.votes} vote${p.votes === 1 ? "" : "s"}${p.votedFor.length ? " for " + p.votedFor.map((a) => "@" + esc(a)).join(", ") : ""}</span></div></div>`;
@@ -19,7 +19,7 @@ function spamHTML() {
         ${live.length ? `<button class="btn ghost sm" data-spamrm="${esc(live.join(","))}">Remove as spam</button>` : ""}${gone.length ? `<button class="btn ghost sm" data-spamundo="${esc(gone.join(","))}">Undo</button>` : ""}</div>
       <div class="list">${g.people.map(person).join("")}</div></div>`;
   };
-  return head + `<p class="dim" style="font-size:12px;margin:0 0 10px">A family at home or people on one phone carrier can look linked too. Remove suspends the accounts and takes their votes off the scoreboard — Undo brings both back.</p>`
+  return head + `<p class="dim" style="font-size:12px;margin:0 0 10px">People who share a home or carrier can also appear linked. Removing suspends the accounts and their votes. You can undo this.</p>`
     + S.groups.map(group).join("");
 }
 function spamWire(reload) {

@@ -23,7 +23,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-oauth]");if(!b)return;
   const p=b.dataset.oauth,mode=b.dataset.oamode||"login";
   if(p==="google"&&INAPP){   // Google refuses embedded browsers: go out first (app/instagram/inapp)
-    uiConfirm("Continue in "+outBrowser(),`Google doesn't allow signing in inside ${INAPP}. We'll open LABS in ${outBrowser()} to finish.`,{okLabel:"Open "+outBrowser()})
+    uiConfirm("Continue in "+outBrowser(),`Google doesn't allow logging in inside ${INAPP}. LABS will open in ${outBrowser()} to finish.`,{okLabel:"Open "+outBrowser()})
       .then(y=>{if(y)openOutside(location.origin+"/?oauth=google&mode="+encodeURIComponent(mode))});return}
   /* 2026-11-15: the page takes seconds to leave on a phone and nothing showed it — people tapped again and again */
   if(b.dataset.going)return;
@@ -32,9 +32,9 @@ document.addEventListener("click",e=>{
   setTimeout(()=>document.querySelectorAll("[data-oauth]").forEach(x=>{delete x.dataset.going;x.style.opacity=""}),8000);   // came back (or it never left): usable again
   oauthStart(p,mode);
 });
-const OA_WHY={off:"That sign-in isn't switched on yet.",cancelled:"Sign-in was cancelled.",expired:"That took too long. Try again.",
-  closed:"LABS is invite-only right now.",suspended:"This account can't sign in.",noemail:"We need a confirmed email from that account to sign you in.",
-  failed:"That didn't work. Try again, or use your email."};
+const OA_WHY={off:"This login method isn't available.",cancelled:"Login was canceled.",expired:"Login timed out. Try again.",
+  closed:"LABS is invite only right now.",suspended:"This account can't log in.",noemail:"This login requires an account with a confirmed email.",
+  failed:"Couldn't log you in. Try again or use your email."};
 /* At boot, before anyone is fetched (app/feed/feed-boot). */
 async function oauthLanding(){
   const q=new URLSearchParams(location.search),inn=q.get("signin"),up=q.get("signup"),bad=q.get("oauth_error"),go=q.get("oauth"),mark=q.get("b");
@@ -45,7 +45,7 @@ async function oauthLanding(){
   if(bad){setTimeout(()=>toast(OA_WHY[bad]||OA_WHY.failed),400);return}
   if(go)return;
   let mine="";try{mine=localStorage.getItem("tnl-oa-b")||"";localStorage.removeItem("tnl-oa-b")}catch(e){}
-  if(!mark||mark!==mine){setTimeout(()=>toast("That sign-in link wasn't started on this device."),400);return}
+  if(!mark||mark!==mine){setTimeout(()=>toast("This login link was started on another device."),400);return}
   try{const d=await req("/api/auth/oauth/claim",{method:"POST",body:{code:inn||up}});
     if(d.token){TOKEN=d.token;localStorage.setItem("tnl-token",TOKEN);return}
     if(d.signup){GATE="join";GFLOW=gxNew();pushView("gate","open");

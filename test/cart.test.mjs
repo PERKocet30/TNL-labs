@@ -45,8 +45,8 @@ const checkout = async (items, user = buyer) => { let out, code = 200;
 const orders = (cartId) => db.prepare(`SELECT * FROM orders WHERE cart_id = ? ORDER BY id`).all(cartId);
 
 console.log("\nWHAT CAN GO IN ONE CHECKOUT");
-t("one seller per checkout", /One seller/.test((await checkout([{ listingId: tee, variant: "m" }, { listingId: mug }])).out.error));
-t("a size is needed", /Pick a size/.test((await checkout([{ listingId: tee }])).out.error));
+t("one seller per checkout", /one seller/.test((await checkout([{ listingId: tee, variant: "m" }, { listingId: mug }])).out.error));
+t("a size is needed", /Choose a size/.test((await checkout([{ listingId: tee }])).out.error));
 t("a sold-out size is refused", /sold out/.test((await checkout([{ listingId: tee, variant: "l" }])).out.error));
 t("loops check out on their own", /Loops/.test((await checkout([{ listingId: loop }])).out.error));
 t("not your own things", /own listing/.test((await checkout([{ listingId: cap }], seller)).out.error));

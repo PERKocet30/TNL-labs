@@ -61,7 +61,7 @@ app.get("/api/stream", (req, res) => {
   const tk = streamTickets.get(key);
   streamTickets.delete(key);
   const user = tk && tk.exp > Date.now() && q.sessionByToken.get(tk.token) ? q.userById.get(tk.userId) : null;
-  if (!user || user.suspended) return res.status(401).json({ error: "sign in to listen" });
+  if (!user || user.suspended) return res.status(401).json({ error: "Log in to listen." });
   res.set({
     "Content-Type": "text/event-stream",
     /* no-transform stops Cloudflare "optimising" the stream.
@@ -118,7 +118,7 @@ app.post("/api/typing", auth, rateLimit({ max: 40, windowMs: 60000, key: "user" 
       sendTo(DM.members.all(t.id).filter((p) => p.accepted && p.user_id !== req.user.id).map((p) => p.user_id), "typing", who);
   } else if (/^lab:[a-z0-9-]{1,40}$/.test(chat)) {
     for (const [r, c] of clients) if (c.userId !== req.user.id) write(r, "typing", who);
-  } else return res.status(400).json({ error: "unknown chat" });
+  } else return res.status(400).json({ error: "Chat not found." });
   res.json({ ok: true });
 });
 
@@ -149,10 +149,10 @@ function chatSidecar(rows) {
 
 app.post("/api/posts/:id/react", auth, verified, rateLimit({ max: 60, windowMs: 60000, key: "user" }), (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (isBlocked(req.user.id, post.author_id)) return res.status(403).json({ error: "unavailable" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (isBlocked(req.user.id, post.author_id)) return res.status(403).json({ error: "This isn't available." });
   const emoji = req.body?.emoji || null;
-  if (emoji && !EMOJI.includes(emoji)) return res.status(400).json({ error: "unknown reaction" });
+  if (emoji && !EMOJI.includes(emoji)) return res.status(400).json({ error: "This reaction isn't supported." });
   const reactions = react("post", post.id, req.user.id, emoji);
   broadcast("post-react", { id: post.id, channel: post.channel, reactions });
   res.json({ reactions });
@@ -168,8 +168,8 @@ function pinsFor(channel) {
 
 app.post("/api/posts/:id/pin", auth, curator, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (!post.channel || post.channel === "profile") return res.status(400).json({ error: "Only lab posts can be pinned" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (!post.channel || post.channel === "profile") return res.status(400).json({ error: "Only lab posts can be pinned." });
   if (req.body?.pinned === false) {
     db.prepare(`DELETE FROM channel_pins WHERE channel = ? AND post_id = ?`).run(post.channel, post.id);
   } else {

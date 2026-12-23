@@ -1,4 +1,4 @@
-// A collab invite gets an answer (2026-11-15, the fix list's number 5): "Not this time" for the person invited, and
+// A collab invite gets an answer (2026-11-15, the fix list's number 5): "Decline" for the person invited, and
 // one nudge — a notification and an email — for an invite left waiting two days. Runs the real server against a
 // stand-in for Resend on localhost; nothing leaves the machine.
 import { fileURLToPath } from "node:url";
@@ -49,14 +49,14 @@ const collab = (pid, uid) => { const r = raw(); const c = r.prepare(`SELECT * FR
 try {
   console.log("\nTHE INVITE SAYS WHOSE POST IT IS");
   await call("ana", `/api/posts/${p1}/collab`, { username: "ben" });
-  t("ben is told ana invited him to collab on HER post (it used to say 'your work')", notes(ben).some((n) => n.kind === "collab_invite" && n.body === "invited you to collab on their post"));
+  t("ben is told ana invited him to collab on HER post (it used to say 'your work')", notes(ben).some((n) => n.kind === "collab_invite" && n.body === "invited you to collaborate on a post"));
 
   console.log("\nNOT THIS TIME");
   t("only the person invited can decline", (await call("cy", `/api/posts/${p1}/collab/decline`, {})).s === 404);
   const d1 = await call("ben", `/api/posts/${p1}/collab/decline`, {});
   t("ben declines: the invite is gone", d1.s === 200 && d1.j.status === "declined" && !collab(p1, ben));
   t("…the invite is marked read for him", notes(ben).filter((n) => n.kind === "collab_invite").every((n) => n.read_at));
-  t("…and ana is told kindly", notes(ana).some((n) => n.kind === "collab_decline" && n.body === "passed on this one"));
+  t("…and ana is told kindly", notes(ana).some((n) => n.kind === "collab_decline" && n.body === "declined your collab invitation"));
   t("declining twice: nothing waiting", (await call("ben", `/api/posts/${p1}/collab/decline`, {})).s === 404);
   t("no rep moves on a decline", (() => { const r = raw(); const n = r.prepare(`SELECT COUNT(*) n FROM rep_events WHERE kind = 'collab_accepted'`).get().n; r.close(); return n === 0; })());
   await call("ana", `/api/posts/${p1}/collab`, { username: "ben" });
@@ -74,7 +74,7 @@ try {
   await wait(500);
   t("two days on: cy gets one nudge in the app", notes(cy).filter((n) => n.kind === "collab_nudge").length === 1);
   const m = SENT.find((x) => x.to[0] === "cy@x.test");
-  t("…and one email with the piece's words and a button to it", !!m && /Ana is waiting on your collab/.test(m.subject) && m.text.includes("Train journey") && m.html.includes("https://labs.tnllabs.com/?p=" + p2));
+  t("…and one email with the piece's words and a button to it", !!m && /Ana invited you to collaborate/.test(m.subject) && m.text.includes("Train journey") && m.html.includes("https://labs.tnllabs.com/?p=" + p2));
   t("…with the unsubscribe headers", !!m && /mail\/off\?k=/.test(m.headers?.["List-Unsubscribe"] || ""));
   t("dee (email off) gets the app's nudge, never an email", notes(dee).some((n) => n.kind === "collab_nudge") && !SENT.some((x) => x.to[0] === "dee@x.test"));
   await wait(900);

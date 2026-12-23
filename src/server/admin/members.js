@@ -3,7 +3,7 @@
    should include a database of all members and account information."
    GET /api/admin/members.csv — every member, one row each, with their
    account information, to open in Excel / Google Sheets / Numbers.
-   Admins only (auth + admin, on the server). Never in it: password
+   Admin access required (auth + admin, on the server). Never in it: password
    hashes, session tokens, the Stripe account id. Each download is
    written to the admin log. Cells that a spreadsheet would read as a
    formula (= + - @) are written as text.

@@ -29,7 +29,7 @@ function profileExtras(u) {
 /* Followers / following, newest first, without anyone blocked either way. */
 function followList(req, res, dir) {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const rows = db.prepare(dir === "followers"
     ? `SELECT x.* FROM follows f JOIN users x ON x.id = f.follower_id WHERE f.followee_id = ? AND x.suspended = 0 ORDER BY f.created_at DESC LIMIT 300`
     : `SELECT x.* FROM follows f JOIN users x ON x.id = f.followee_id WHERE f.follower_id = ? AND x.suspended = 0 ORDER BY f.created_at DESC LIMIT 300`).all(u.id);
@@ -47,10 +47,10 @@ app.get("/api/users/:username/following", maybeAuth, (req, res) => followList(re
 app.post("/api/me/pins", auth, (req, res) => {
   const id = Number(req.body?.postId);
   const post = q.postById.get(id);
-  if (!post || post.author_id !== req.user.id) return res.status(404).json({ error: "not your post" });
+  if (!post || post.author_id !== req.user.id) return res.status(404).json({ error: "You can only change your own posts." });
   let pins = jsonList(req.user.pinned).map(Number).filter((x) => x !== id && q.postById.get(x));
   if (req.body?.pin !== false) {
-    if (pins.length >= 3) return res.status(400).json({ error: "You can pin up to 3 posts" });
+    if (pins.length >= 3) return res.status(400).json({ error: "You can pin up to 3 posts." });
     pins = [id, ...pins];
   }
   db.prepare(`UPDATE users SET pinned = ? WHERE id = ?`).run(JSON.stringify(pins), req.user.id);

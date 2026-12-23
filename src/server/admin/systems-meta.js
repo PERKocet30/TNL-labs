@@ -54,7 +54,7 @@ async function mtGet(path, params = {}) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) {
     const e = j.error || {}, m = mtLine(e.message || `answered ${r.status}`);
-    const err = new Error(e.code === 190 ? "Meta says the token is no longer valid — make a new system-user token." : /permission|\(#10\)|\(#200\)/i.test(m) ? `Meta says no permission (${m}). Does the token have the five permissions and the Page assigned?` : m);
+    const err = new Error(e.code === 190 ? "This Meta token is no longer valid. Create a new system-user token." : /permission|\(#10\)|\(#200\)/i.test(m) ? `Meta says no permission (${m}). Does the token have the five permissions and the Page assigned?` : m);
     err.code = e.code; throw err;
   }
   return j;
@@ -103,7 +103,7 @@ async function mtInstagram(ig) {
   const hasHours = (o) => (((o.data || [])[0] || {}).values || []).some((v) => v.value && Object.keys(v.value).length);
   let online = onlineW;
   if (!hasHours(online)) { const plain = await mtGet(`${ig}/insights`, { metric: "online_followers", period: "lifetime" }).catch((e) => ({ failed: e })); if (hasHours(plain) || !online.failed) online = plain; }
-  if (!hasHours(online)) misses.push({ what: "when followers are online", why: online.failed ? mtLine(online.failed.message) : "Instagram sent no hours this time — it runs a day or two behind." });
+  if (!hasHours(online)) misses.push({ what: "when followers are online", why: online.failed ? mtLine(online.failed.message) : "Instagram didn't return hourly data. It can be a day or two behind." });
   const days = mtSeries(reachD, "reach"), follow = mtSeries(followD, "follower_count");
   const added = mtSum(days.map((d) => d.value)), addedBefore = mtSum(mtSeries(reachP, "reach").map((d) => d.value));
   const once = (ins0) => Number(((ins0.data || []).find((d) => d.name === "reach") || {}).total_value?.value) || 0;
@@ -155,11 +155,11 @@ async function mtShop(catalog) {
 function mtTodo(ig, fb, shop) {
   const out = [];
   if (ig && !ig.error) {
-    if (ig.bestHours.length) { const h = (n) => `${((n + 11) % 12) + 1}${n < 12 ? "am" : "pm"}`; out.push({ kind: "instagram", text: `Followers are online most around ${ig.bestHours.map((x) => h(x.hour)).join(", ")}. Post then and the first hour gets more eyes.` }); }
+    if (ig.bestHours.length) { const h = (n) => `${((n + 11) % 12) + 1}${n < 12 ? "am" : "pm"}`; out.push({ kind: "instagram", text: `Followers are online most around ${ig.bestHours.map((x) => h(x.hour)).join(", ")}. Posting at these times can increase reach.` }); }
     if (ig.kinds.length > 1) { const [a, b] = ig.kinds; if (a.avgReach > b.avgReach * 1.5) out.push({ kind: "instagram", text: `${a.kind === "reel" ? "Reels" : a.kind + "s"} reach about ${Math.round(a.avgReach / Math.max(1, b.avgReach))}× more than ${b.kind}s on this account (${a.avgReach.toLocaleString()} vs ${b.avgReach.toLocaleString()} people each). More of those.` }); }
     if (ig.totals.reach >= 500 && ig.totals.linkTaps < ig.totals.reach * 0.005) out.push({ kind: "instagram", text: `${ig.totals.reach.toLocaleString()} people were reached but only ${ig.totals.linkTaps} tapped the link in 28 days. Every post about a piece or the tournament should say "link in bio" and the Story should carry the link sticker.` });
-    if (!ig.stories.length) out.push({ kind: "instagram", text: "No Story up right now. A Story a day keeps LABS at the front of the row — share a post from the app to make one in one tap." });
-    const best = ig.top[0]; if (best && best.reach) out.push({ kind: "instagram", text: `The post that reached most lately (${best.reach.toLocaleString()} people): "${best.caption || best.kind}". Make the next one in that vein.`, url: best.url });
+    if (!ig.stories.length) out.push({ kind: "instagram", text: "No active Story. Share a post from the app to create one." });
+    const best = ig.top[0]; if (best && best.reach) out.push({ kind: "instagram", text: `The post that reached most lately (${best.reach.toLocaleString()} people): "${best.caption || best.kind}". Consider posting something similar.`, url: best.url });
   }
   if (shop && !shop.error && shop.issues.length) for (const g of shop.issues.slice(0, 2)) out.push({ kind: "shop", text: `${g.count} piece${g.count === 1 ? " can't be" : "s can't be"} tagged on Instagram: ${g.title}${g.detail ? " — " + g.detail : ""}` });
   return out.slice(0, 7);

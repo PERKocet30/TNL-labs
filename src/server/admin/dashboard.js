@@ -3,8 +3,8 @@
 ================================================================ */
 app.post("/api/users/:username/block", auth, (req, res) => {
   const target = q.userByName.get(req.params.username);
-  if (!target) return res.status(404).json({ error: "no such user" });
-  if (target.id === req.user.id) return res.status(400).json({ error: "can't block yourself" });
+  if (!target) return res.status(404).json({ error: "Member not found." });
+  if (target.id === req.user.id) return res.status(400).json({ error: "You can't block yourself." });
   const existing = db.prepare(`SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?`).get(req.user.id, target.id);
   if (existing) {
     db.prepare(`DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?`).run(req.user.id, target.id);
@@ -38,20 +38,20 @@ app.post("/api/report", auth, rateLimit({ max: 10, windowMs: 3600000, key: "user
   if (kind === "post") {
     postId = Number(b.postId || b.id) || null;
     const p = postId && db.prepare(`SELECT author_id FROM posts WHERE id = ?`).get(postId);
-    if (!p) return res.status(404).json({ error: "That post is gone" });
+    if (!p) return res.status(404).json({ error: "This post is no longer available." });
     userId = p.author_id;
   } else if (kind === "user") {
     const u = b.username ? q.userByName.get(String(b.username)) : null;
-    if (!u) return res.status(404).json({ error: "That account is gone" });
+    if (!u) return res.status(404).json({ error: "This account is no longer available." });
     userId = u.id;
   } else if (REPORT_KINDS[kind]) {
     targetId = Number(b.id) || null;
     const t = targetId && REPORT_KINDS[kind](targetId);
-    if (!t) return res.status(404).json({ error: "That's gone" });
+    if (!t) return res.status(404).json({ error: "This is no longer available." });
     userId = t.uid; postId = t.post_id || null;
-  } else if (kind !== "app") return res.status(400).json({ error: "Nothing to report" });
-  if (kind !== "app" && userId === req.user.id) return res.status(400).json({ error: "That's yours" });
-  if (kind === "app" && !why) return res.status(400).json({ error: "Say what went wrong" });
+  } else if (kind !== "app") return res.status(400).json({ error: "There's nothing to report." });
+  if (kind !== "app" && userId === req.user.id) return res.status(400).json({ error: "You can't report your own content." });
+  if (kind === "app" && !why) return res.status(400).json({ error: "Describe what went wrong." });
   const open = kind === "app" ? null : db.prepare(`SELECT id FROM reports WHERE reporter_id = ? AND handled_at IS NULL AND (kind = ? OR (kind = '' AND ? IN ('post', 'user')))
     AND COALESCE(post_id, 0) = ? AND COALESCE(user_id, 0) = ? AND COALESCE(target_id, 0) = ?`).get(req.user.id, kind, kind, kind === "user" ? 0 : postId || 0, userId || 0, targetId || 0);
   if (open) db.prepare(`UPDATE reports SET reason = ?, detail = ?, created_at = ? WHERE id = ?`).run(why, detail, Date.now(), open.id);
@@ -64,7 +64,7 @@ app.post("/api/report", auth, rateLimit({ max: 10, windowMs: 3600000, key: "user
    says so (server/admin/mods.js); everyone else is turned away. */
 function admin(req, res, next) {
   if (req.user.is_admin) return next();
-  if (!req.user.is_mod) return res.status(403).json({ error: "admins only" });
+  if (!req.user.is_mod) return res.status(403).json({ error: "Only admins can do this." });
   const no = modMay(req);
   if (no) return res.status(403).json({ error: no });
   next();
@@ -167,7 +167,7 @@ app.get("/api/admin/members", auth, admin, (req, res) => {
 /* Manual rep — the "feature" award from the model, auditable like the rest. */
 app.post("/api/admin/members/:username/feature", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   awardRep(u.id, "feature", null);
   notify(u.id, req.user.id, "feature", null, "featured your work");
   res.json({ ok: true, rep: q.userById.get(u.id).rep });
@@ -175,7 +175,7 @@ app.post("/api/admin/members/:username/feature", auth, admin, (req, res) => {
 
 app.post("/api/admin/members/:username/verify", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   db.prepare(`UPDATE users SET email_verified = 1 WHERE id = ?`).run(u.id);
   res.json({ ok: true });
 });

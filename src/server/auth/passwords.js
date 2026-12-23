@@ -16,7 +16,7 @@ function pwProblem(pw, { username = "", email = "" } = {}) {
   if (p.length < 8) return "Use at least 8 characters.";
   if (p.length > 200) return "That password is too long.";
   if (!/[a-z]/i.test(p) || !/[0-9]/.test(p)) return "Use at least one letter and one number.";
-  if (PW_COMMON.has(low)) return "That password is too common. Pick something only you would use.";
+  if (PW_COMMON.has(low)) return "That password is too common. Choose a different one.";
   const name = String(email || "").split("@")[0].toLowerCase();
   if ((username && low.includes(String(username).toLowerCase())) || (name.length >= 4 && low.includes(name)))
     return "Don't use your username or email in your password.";

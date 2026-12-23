@@ -52,7 +52,7 @@ function rateLimit({ max, windowMs, key = "ip" }) {
     if (hits.length >= max) {
       const retry = Math.ceil((windowMs - (now - hits[0])) / 1000);
       res.set("Retry-After", String(retry));
-      return res.status(429).json({ error: `Slow down — try again in ${retry}s` });
+      return res.status(429).json({ error: `Too many requests. Try again in ${retry}s` });
     }
     hits.push(now);
     buckets.set(id, hits);
@@ -254,10 +254,10 @@ process.on("unhandledRejection", (e) => { sentryReport(e, "rejection"); });
    Turn "PayloadTooLargeError" into something a person can act on. */
 app.use((err, req, res, next) => {
   if (err?.type === "entity.too.large") {
-    return res.status(413).json({ error: "That file's too big — 25MB max for video, 8MB for images" });
+    return res.status(413).json({ error: "This file is too large. Videos can be up to 25 MB and images up to 8 MB." });
   }
   if (err?.type === "entity.parse.failed") {
-    return res.status(400).json({ error: "bad request body" });
+    return res.status(400).json({ error: "Something went wrong. Try again." });
   }
   next(err);
 });

@@ -22,7 +22,7 @@
                clicked (their title/description is the fix); phone vs
                computer; countries; the sitemaps Google has.
      shopping — every piece's state on free listings (live, pending, not
-               shown) and the problems grouped by fix, each naming the
+               shown) and the problems Grouped by solution, each naming the
                pieces it holds back (linking to their /m/ page).
      todo    — the few things to do next, worded for Jorge, from the above.
    Cached 10 minutes (30 s floor on Look again), 10 looks a minute per admin.
@@ -60,7 +60,7 @@ async function ggToken(key) {
   const claims = ggB64(JSON.stringify({ iss: key.email, scope: GG_SCOPES, aud, iat: now, exp: now + 3600 }));
   let sig;
   try { sig = ggB64(cryptoSign("RSA-SHA256", Buffer.from(`${head}.${claims}`), key.pem)); }
-  catch { throw new Error("The service account's private key couldn't be read — paste the whole JSON key again."); }
+  catch { throw new Error("The service account's private key couldn't be read. Paste the whole JSON key again."); }
   const r = await fetch(aud, { method: "POST", signal: AbortSignal.timeout(10000), headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${claims}.${sig}` }) });
   const j = await r.json().catch(() => ({}));
@@ -160,7 +160,7 @@ function ggTodo(search, shop) {
     if (!search.sitemaps.length) out.push({ kind: "sitemap", text: "Google has no sitemap for LABS. In Search Console → Sitemaps, submit sitemap.xml." });
     else if (search.sitemaps.some((m) => m.errors)) out.push({ kind: "sitemap", text: "Google found errors in the sitemap. Open Search Console → Sitemaps to see which." });
     for (const x of search.closeToTop.slice(0, 3)) out.push({ kind: "search", text: `"${x.query}" was seen ${x.impressions} times but ranks around ${Math.round(x.position)}. A post, listing or lab with those words in its title could move it onto page 1.` });
-    for (const x of search.lowClicks.slice(0, 2)) out.push({ kind: "page", path: x.path, text: `${x.path || x.url} shows up a lot (${x.impressions} times) but only ${x.ctr}% click. Its title and first line are what people see — make them say what it is.` });
+    for (const x of search.lowClicks.slice(0, 2)) out.push({ kind: "page", path: x.path, text: `${x.path || x.url} shows up a lot (${x.impressions} times) but only ${x.ctr}% click. Update its title and first line to describe the page clearly.` });
   }
   if (shop && !shop.error) {
     const fix = shop.issues.filter((g) => g.fixBy === "you" && g.severity === "DISAPPROVED");

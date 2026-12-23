@@ -28,20 +28,20 @@ const pieceFiles = (id) => ({ data: join(UPLOAD_DIR, `.part-${id}`), meta: join(
 const pieceHave = (id) => { try { return statSync(pieceFiles(id).data).size; } catch { return -1; } };
 function pieceMeta(req, res) {
   const id = String(req.params.id || "");
-  if (!/^[a-f0-9]{24}$/.test(id)) { res.status(404).json({ error: "That upload isn't here any more — try again" }); return null; }
+  if (!/^[a-f0-9]{24}$/.test(id)) { res.status(404).json({ error: "This upload expired. Try again." }); return null; }
   let m = null; try { m = JSON.parse(readFileSync(pieceFiles(id).meta, "utf8")); } catch {}
-  if (!m || m.userId !== req.user.id || pieceHave(id) < 0) { res.status(404).json({ error: "That upload isn't here any more — try again" }); return null; }
+  if (!m || m.userId !== req.user.id || pieceHave(id) < 0) { res.status(404).json({ error: "This upload expired. Try again." }); return null; }
   return { id, ...m };
 }
 
 app.post("/api/upload/pieces", auth, verified, rateLimit({ max: 120, windowMs: 300000, key: "user" }), (req, res) => {
   const size = Math.floor(Number(req.body?.size) || 0);
-  if (!(size > 0)) return res.status(400).json({ error: "no file" });
-  if (size > VIDEO_MAX) return res.status(413).json({ error: `That file's too big — ${VIDEO_MAX / 1073741824}GB max` });
-  if (!videoRoom(size)) return res.status(507).json({ error: size > VIDEO_KEEP ? "LABS is short on space for a video this big right now — try a shorter one" : "LABS is short on space right now — try again later" });
+  if (!(size > 0)) return res.status(400).json({ error: "File not found." });
+  if (size > VIDEO_MAX) return res.status(413).json({ error: `This file is too large. The limit is ${VIDEO_MAX / 1073741824} GB.` });
+  if (!videoRoom(size)) return res.status(507).json({ error: size > VIDEO_KEEP ? "This video is too large to upload right now. Try a shorter one." : "Uploads are temporarily unavailable. Try again later." });
   const id = randomBytes(12).toString("hex"), f = pieceFiles(id);
   try { writeFileSync(f.data, ""); writeFileSync(f.meta, JSON.stringify({ userId: req.user.id, size, at: Date.now() })); }
-  catch { return res.status(500).json({ error: "couldn't start the upload" }); }
+  catch { return res.status(500).json({ error: "Couldn't start the upload. Try again." }); }
   res.json({ id, piece: PIECE });
 });
 
@@ -56,17 +56,17 @@ app.put("/api/upload/pieces/:id", auth, rateLimit({ max: 3000, windowMs: 300000,
   const have = pieceHave(m.id), at = Number(req.query.at);
   if (at !== have) { req.resume(); return res.status(409).json({ have }); }   // not where we are: say where that is
   const declared = Number(req.get("content-length") || 0);
-  if (declared > PIECE_MAX || have + declared > m.size) { req.resume(); return res.status(413).json({ error: "That piece is too big" }); }
+  if (declared > PIECE_MAX || have + declared > m.size) { req.resume(); return res.status(413).json({ error: "This upload is too large." }); }
   UPLOADS_IN_FLIGHT++;
   res.once("close", () => { UPLOADS_IN_FLIGHT--; });
   const chunks = []; let n = 0, over = false;
   req.on("data", (c) => { if (over) return; n += c.length; if (n > PIECE_MAX || have + n > m.size) { over = true; return; } chunks.push(c); });
   req.on("aborted", () => { over = true; });
   req.on("end", () => {
-    if (over) return res.headersSent || res.status(413).json({ error: "That piece is too big" });
+    if (over) return res.headersSent || res.status(413).json({ error: "This upload is too large." });
     if (pieceHave(m.id) !== have) return res.status(409).json({ have: pieceHave(m.id) });   // another copy of this piece landed first
     try { appendFileSync(pieceFiles(m.id).data, Buffer.concat(chunks)); }
-    catch { return res.status(500).json({ error: "write failed" }); }
+    catch { return res.status(500).json({ error: "Couldn't save the upload. Try again." }); }
     res.json({ have: have + n });
   });
 });
@@ -74,13 +74,13 @@ app.put("/api/upload/pieces/:id", auth, rateLimit({ max: 3000, windowMs: 300000,
 app.post("/api/upload/pieces/:id/done", auth, verified, (req, res) => {
   const m = pieceMeta(req, res); if (!m) return;
   const f = pieceFiles(m.id), have = pieceHave(m.id);
-  if (have !== m.size) return res.status(409).json({ have, error: "Not all of it has arrived yet" });
+  if (have !== m.size) return res.status(409).json({ have, error: "The upload isn't complete yet." });
   let head = Buffer.alloc(16);
   try { const fd = openSync(f.data, "r"); readSync(fd, head, 0, 16, 0); closeSync(fd); } catch {}
   const type = sniff(head);
   const drop = () => { rm(f.data, { force: true }, () => {}); rm(f.meta, { force: true }, () => {}); };
-  if (!type) { drop(); return res.status(400).json({ error: "unsupported file type" }); }
-  if (have > LIMITS[type.kind]) { drop(); return res.status(413).json({ error: `That ${type.kind} is too big — ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"} max` }); }
+  if (!type) { drop(); return res.status(400).json({ error: "This file type isn't supported." }); }
+  if (have > LIMITS[type.kind]) { drop(); return res.status(413).json({ error: `That ${type.kind} is too large. The limit is ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"}.` }); }
   /* from here it's the same as a streamed upload; the .part file becomes the saved one */
   rm(f.meta, { force: true }, () => {});
   UPLOADS_IN_FLIGHT++;

@@ -49,7 +49,7 @@ function aiNoteUnfit(s) {
 }
 function aiNoteAdd({ from, to, title, body, replyTo, entries, files, done }, userId) {
   const words = String(body || "").trim().slice(0, 8000), root = replyTo ? db.prepare(`SELECT * FROM ai_notes WHERE id = ? AND thread IS NULL`).get(aiRootOf(replyTo)) : null;
-  if (replyTo && !root) return { error: "No such note." };
+  if (replyTo && !root) return { error: "Note not found." };
   const now = Date.now();
   if (root && done && !words) { db.prepare(`UPDATE ai_notes SET done_at = ?, done_by = ? WHERE id = ? AND done_at IS NULL`).run(now, from, root.id); return { id: root.id, thread: root.id, done: true }; }
   if (!words) return { error: "A note needs words." };
@@ -128,7 +128,7 @@ function mcpShared(key, name, a) {
   const swap = name === "knowledge_file_replace" ? knowReplaceable(a.file, who) : null; if (swap && swap.error) return mcpSay(swap.error, true);
   const replaces = swap ? swap.f.id : null; if (swap) a = { ...a, entry: swap.f.entry_id, name: String(a.name || "").trim() || swap.f.name };
   const entry = db.prepare(`SELECT id, title FROM knowledge WHERE id = ? AND archived = 0`).get(Math.floor(Number(a.entry)) || 0);
-  if (!entry) return mcpSay("No such entry.", true);
+  if (!entry) return mcpSay("Entry not found.", true);
   if (!String(a.name || "").trim()) return mcpSay("The file needs a name, with its ending.", true);
   if (db.prepare(`SELECT COUNT(*) n FROM admin_log WHERE admin_id = ? AND (action LIKE '% knowledge_file_add' OR action LIKE '% knowledge_file_replace') AND created_at > ?`).get(key.user_id, Date.now() - 3600000).n >= MCP_WRITES_PER_HOUR) return mcpSay(`That's ${MCP_WRITES_PER_HOUR} files in an hour. Enough for now.`, true);
   const twin = knowSameName(entry.id, a.name);

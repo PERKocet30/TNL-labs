@@ -1,5 +1,5 @@
 // The member database (2026-10-12): "The admin dashboard should include a
-// database of all members and account information." Admins only, every
+// database of all members and account information." Admin access required, every
 // member, account details — and never a password, a session or a Stripe id.
 // v2 (2026-10-14): a directory grid and a tabbed record.
 import { spawn } from "node:child_process";

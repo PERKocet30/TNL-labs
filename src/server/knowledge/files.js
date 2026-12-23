@@ -103,7 +103,7 @@ function knowFileKeep(entryId, rawName, buf, userId, app, replaces) {
   const type = knowFileSniff(buf.subarray(0, 4096), rawName); if (!type) return { error: KNOW_FILE_TYPES };
   if (!replaces && knowFilesFull(entryId)) return { error: KNOW_FILES_FULL };
   if (app && knowAiFull(buf.length)) return { error: KNOW_AI_FULL };
-  if (!videoRoom(buf.length)) return { error: "LABS is short on space right now" };
+  if (!videoRoom(buf.length)) return { error: "Uploads are temporarily unavailable. Try again later." };
   const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
   writeFileSync(join(KNOW_FILE_DIR, file), buf, { flag: "wx" });
   return { file: knowFileWrite(entryId, name, file, type, buf.length, userId, app, replaces) };
@@ -122,11 +122,11 @@ function knowFileNo(req, res, code, error) {
 function knowFileReceive(req, res, { entryId, name: rawName, userId, app, replaces }) {
   const no = (code, error) => knowFileNo(req, res, code, error);
   const entry = db.prepare(`SELECT id, archived FROM knowledge WHERE id = ?`).get(entryId);
-  if (!entry || (app && entry.archived)) return no(404, "No such entry");
+  if (!entry || (app && entry.archived)) return no(404, "Entry not found.");
   if (!replaces && knowFilesFull(entry.id)) return no(400, KNOW_FILES_FULL);
   const declared = Number(req.get("content-length") || 0);
   if (declared > KNOW_FILE_MAX) return no(413, "That's over 50MB");
-  if (!videoRoom(declared || KNOW_FILE_MAX)) return no(507, "LABS is short on space right now");
+  if (!videoRoom(declared || KNOW_FILE_MAX)) return no(507, "Uploads are temporarily unavailable. Try again later.");
   UPLOADS_IN_FLIGHT++; res.once("close", () => { UPLOADS_IN_FLIGHT--; });
   const tmp = join(KNOW_FILE_DIR, `.part-${randomBytes(10).toString("hex")}`), out = createWriteStream(tmp);
   let n = 0, over = false, done = false;
@@ -134,7 +134,7 @@ function knowFileReceive(req, res, { entryId, name: rawName, userId, app, replac
   req.on("data", (c) => { n += c.length; if (n > KNOW_FILE_MAX && !over) { over = true; req.unpipe(out); drop(413, "That's over 50MB"); } });
   req.on("aborted", () => drop(499, "Stopped"));
   req.on("error", () => drop(499, "Stopped"));
-  out.on("error", () => drop(500, "Couldn't save that"));
+  out.on("error", () => drop(500, "Couldn't save. Try again."));
   out.on("finish", () => {
     if (done) return;
     if (!n) return drop(400, "That file is empty");
@@ -147,7 +147,7 @@ function knowFileReceive(req, res, { entryId, name: rawName, userId, app, replac
     done = true;
     const name = knowFileName(rawName, type.ext), file = `${Date.now()}-${randomBytes(12).toString("hex")}.${type.ext}`;
     rename(tmp, join(KNOW_FILE_DIR, file), (err) => {
-      if (err) { rm(tmp, { force: true }, () => {}); return res.status(500).json({ error: "Couldn't save that" }); }
+      if (err) { rm(tmp, { force: true }, () => {}); return res.status(500).json({ error: "Couldn't save. Try again." }); }
       res.json({ ok: true, file: knowFileWrite(entry.id, name, file, type, n, userId, app, replaces) });
     });
   });
@@ -161,13 +161,13 @@ app.get("/api/admin/knowledge/files/:fid", auth, admin, (req, res) => {
 });
 function knowFileSend(res, f) {
   const path = f && join(KNOW_FILE_DIR, f.file);
-  if (!f || !existsSync(path)) return res.status(404).json({ error: "No such file" });
+  if (!f || !existsSync(path)) return res.status(404).json({ error: "File not found." });
   res.set({ "Cache-Control": "private, no-store", "Content-Type": f.media, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     "Content-Disposition": `attachment; filename="${f.name.replace(/[^\x20-\x7e]|["\\%]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(f.name).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())}` });
-  res.sendFile(path, { dotfiles: "allow", cacheControl: false, headers: {} }, (e) => { if (e && !res.headersSent) res.status(500).json({ error: "Couldn't read that" }); });
+  res.sendFile(path, { dotfiles: "allow", cacheControl: false, headers: {} }, (e) => { if (e && !res.headersSent) res.status(500).json({ error: "Couldn't read this file." }); });
 }
 const knowFileSet = (removed) => (req, res) => {
-  const f = knowFileGet(req.params.fid); if (!f) return res.status(404).json({ error: "No such file" });
+  const f = knowFileGet(req.params.fid); if (!f) return res.status(404).json({ error: "File not found." });
   if (!removed && f.cleared) return res.status(404).json({ error: "That file was deleted" });
   const swaps = !removed && f.replaced_by && !knowFileNewest(f).removed;   // one steps aside, so the count stays
   if (!removed && !swaps && f.removed && db.prepare(`SELECT COUNT(*) n FROM knowledge_files WHERE entry_id = ? AND removed = 0`).get(f.entry_id).n >= KNOW_FILES_EACH) return res.status(400).json({ error: `${KNOW_FILES_EACH} files is the most one entry holds` });

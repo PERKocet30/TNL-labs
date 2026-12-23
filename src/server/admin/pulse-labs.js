@@ -44,12 +44,12 @@ function tournamentNow(now) {
 }
 function tournamentNeeds(T, now) {
   if (!T) return [{ kind: "tournament", level: "low", text: "No tournament set up yet", go: "events" }];
-  if (!T.published) return [{ kind: "tournament", level: "mid", text: `“${T.title}” is still a draft — members can't see it`, go: "events", event: T.id }];
+  if (!T.published) return [{ kind: "tournament", level: "mid", text: `“${T.title}” is still a draft and isn't visible to members`, go: "events", event: T.id }];
   const p = T.phase, left = p.end ? p.end - now : Infinity;
   if (!["submit", "qualify", "round", "final"].includes(p.phase) || left > 48 * 3600000) return [];
   const h = left < 3600000 ? Math.max(1, Math.round(left / 60000)) + "m" : Math.round(left / 3600000) + "h";
   const text = p.phase === "submit" ? `Entries close in ${h} — ${T.entries} so far. Remind the chats on Instagram`
-    : `${p.phase === "round" ? "Round " + p.round : TPH[p.phase]} ends in ${h} — post the scoreboard to Instagram`;
+    : `${p.phase === "round" ? "Round " + p.round : TPH[p.phase]} ends in ${h}. Share the scoreboard on Instagram.`;
   return [{ kind: "tournament", level: "mid", text, go: "events", event: T.id }];
 }
 

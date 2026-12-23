@@ -4,22 +4,22 @@
 ================================================================ */
 app.post("/api/posts/:id/collab", auth, verified, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (post.author_id !== req.user.id) return res.status(403).json({ error: "only the author can invite" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (post.author_id !== req.user.id) return res.status(403).json({ error: "Only the author can invite collaborators." });
   const invitee = q.userByName.get(req.body?.username || "");
-  if (!invitee) return res.status(404).json({ error: "no such user" });
-  if (invitee.id === req.user.id) return res.status(400).json({ error: "cannot collab with yourself" });
+  if (!invitee) return res.status(404).json({ error: "Member not found." });
+  if (invitee.id === req.user.id) return res.status(400).json({ error: "You can't invite yourself." });
   q.addCollab.run(post.id, invitee.id, Date.now());
-  notify(invitee.id, req.user.id, "collab_invite", post.id, "invited you to collab on their post");   // their post, not yours (2026-11-15: it said "your work")
+  notify(invitee.id, req.user.id, "collab_invite", post.id, "invited you to collaborate on a post");   // their post, not yours (2026-11-15: it said "your work")
   broadcast("collab-invite", { postId: post.id, username: invitee.username });
   res.json({ ok: true, status: "pending" });
 });
 
 app.post("/api/posts/:id/collab/accept", auth, verified, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   const row = q.collabRow.get(post.id, req.user.id);
-  if (!row) return res.status(404).json({ error: "no invite for you" });
+  if (!row) return res.status(404).json({ error: "You don't have an invitation for this post." });
   if (row.status === "accepted") return res.json({ ok: true, status: "accepted" });
   q.acceptCollab.run(post.id, req.user.id);
   // both sides earn rep for a confirmed collaboration
@@ -33,10 +33,10 @@ app.post("/api/posts/:id/collab/accept", auth, verified, (req, res) => {
    language of the trade rather than a generic "WORK". Kept in step with
    KINDS/ROLE_KIND in public/index.html. */
 const KINDS = {
-  visual:   { tag: "VISUAL",  work: "WORK",     blurb: "Visual art — paintings, drawings, design, photo and film." },
+  visual:   { tag: "VISUAL",  work: "WORK",     blurb: "Visual art, including painting, drawing, design, photography, and film." },
   lens:     { tag: "LENS",    work: "SHOTS",    blurb: "Photography and film." },
   fashion:  { tag: "FASHION", work: "PIECES",   blurb: "Design, styling, modeling and drops." },
-  music:    { tag: "SOUND",   work: "TRACKS",   blurb: "Beats, records, and the people on them." },
+  music:    { tag: "SOUND",   work: "TRACKS",   blurb: "Beats, songs, and artists." },
   word:     { tag: "WORD",    work: "WRITING",  blurb: "Words, stories and features." },
   build:    { tag: "BUILD",   work: "PROJECTS", blurb: "Sites, apps and tools." },
   business: { tag: "BUILDER", work: "VENTURES", blurb: "Brands, businesses and the work behind them." },
@@ -82,7 +82,7 @@ app.get("/u/:username", (req, res) => {
   /* 064: every page is public — the only 404 is a name that doesn't exist. */
   if (u && u.username !== req.params.username) return res.redirect(301, profileHref(u.username));
   if (!u || u.suspended) {   // suspended: gone from the public page too (2026-11-15)
-    return res.status(404).send(lookNotFound("This portfolio doesn't exist."));
+    return res.status(404).send(lookNotFound("This profile isn't available."));
   }
   const posts = shapePosts(feedRows({ authorId: u.id, viewerId: 0, limit: 60, workOnly: true }));
   const likes = db.prepare(`SELECT COUNT(*) n FROM likes l JOIN posts p ON p.id=l.post_id WHERE p.author_id=?`).get(u.id).n;
@@ -182,7 +182,7 @@ ${u.link ? `<a class="cap" href="${/^https?:\/\//.test(u.link) ? esc(u.link) : "
   <div><b>${likes}</b><span class="cap">Likes</span></div>
   <div><b>${collabs}</b><span class="cap">Collabs</span></div>
 </div>
-${work || `<div class="cap empty">Nothing published yet.</div>`}
+${work || `<div class="cap empty">No posts yet</div>`}
 <a class="btn block acc" href="/?u=${encodeURIComponent(u.username)}">Open in the app</a>`,
   }));
 });
@@ -208,7 +208,7 @@ app.post("/api/beats", auth, verified, (req, res) => {
   const { id, name, data } = req.body || {};
   if (!data) return res.status(400).json({ error: "no data" });
   const json = JSON.stringify(data);
-  if (json.length > 400000) return res.status(413).json({ error: "project too large" });
+  if (json.length > 400000) return res.status(413).json({ error: "This project is too large to save." });
   const now = Date.now();
   if (id) {
     const owned = db.prepare(`SELECT 1 FROM beat_projects WHERE id = ? AND user_id = ?`).get(id, req.user.id);

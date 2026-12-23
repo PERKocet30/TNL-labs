@@ -49,7 +49,7 @@ function pedHTML(){
   const e=PED.e,t=PED.tab;
   const panel=t==="crop"?`<div class="ped-row">${PED_ASPECTS.map(([k,l])=>`<button class="chip${e.aspect===k?" on":""}" data-peda="${k}">${l}</button>`).join("")}</div>
       <label class="ped-sl"><span>Zoom</span><input type="range" min="100" max="300" value="${Math.round(e.zoom*100)}" data-pedz></label>
-      <div class="ped-hint">Drag the photo to position it</div>`
+      <div class="ped-hint">Drag to reposition</div>`
     :t==="filter"?`<div class="ped-filters">${Object.entries(PED_FILTERS).map(([k,f])=>`<button class="ped-f${e.filter===k?" on":""}" data-pedf="${k}"><canvas data-pedft="${k}" width="72" height="72"></canvas><span>${f.n}</span></button>`).join("")}</div>`
     :PED_ADJ.map(([k,l])=>`<label class="ped-sl"><span>${l}</span><input type="range" min="-100" max="100" value="${e[k]||0}" data-pedj="${k}"><b data-pedv="${k}">${e[k]||0}</b></label>`).join("");
   return `<div class="ped" role="dialog" aria-label="Edit photo">
@@ -104,7 +104,7 @@ async function pedOpen(c,i){
   const im=c.imgs[i];if(!im||im.gif)return;
   const img=new Image();img.decoding="async";
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=im.orig||im.url})}
-  catch(e){return toast("Couldn't open that photo")}
+  catch(e){return toast("Couldn't open this photo. Try another one.")}
   PED={c,i,im,img,e:{...pedNew(),...(im.edit||{})},tab:"filter"};pedPaint();
 }
 function pedClose(){if(!PED&&!document.getElementById("pedl"))return;PED=null;pedPaint()}

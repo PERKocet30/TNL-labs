@@ -139,11 +139,11 @@ function weeklyLines(A, R) {
   if (A.posts[0]) L.push(`${A.tagged} of ${A.posts[0]} posts used #tags${A.topTags.length ? " — most: " + A.topTags.map((t) => `#${t.tag} (${t.n})`).join(", ") : ""}.`);
   if (A.song) L.push(`Song used most in posts: "${A.song.title}" (${wkS(A.song.n, "post")}).`);
   if (A.leads) L.push(A.leads.n ? `${wkS(A.leads.n, "Lab Lead")} across ${wkS(A.leads.labs, "lab")}${A.leads.fresh ? ` (${A.leads.fresh} new this week)` : ""}.` : "No Lab Leads yet.");
-  const quiet = A.byLab.length && A.byLab.length < 4 ? "Labs with nothing new this week are the ones to seed — one post from their Lab Lead wakes them up." : "";
+  const quiet = A.byLab.length && A.byLab.length < 4 ? "Labs with no new posts this week may need a post from their Lab Lead." : "";
   if (quiet) L.push(quiet);
   H("the market");
   L.push(`${wkS(A.listings[0], "new piece")}, ${wkS(A.views[0], "view")} (${wkCmp(A.views[0], A.views[1])}), ${wkS(A.offers[0], "offer")}, ${wkS(A.sales[0], "sale")} for ${wkMoney(A.gross[0])} (${wkCmp(A.gross[0], A.gross[1])}).`);
-  for (const l of A.lookedNotBought) L.push(`Looked at ${l.n} times, not bought: "${l.title}" — the price, the photos or the size note is the fix.`);
+  for (const l of A.lookedNotBought) L.push(`Looked at ${l.n} times, not bought: "${l.title}". Review the price, photos, and size details.`);
   if (A.event) { H("the tournament"); L.push(`${A.event.title}: ${wkS(A.event.entries, "new entry")}, ${A.event.votes} votes from ${A.event.voters} people this week.`); }
   H("reach");
   const G = R.google, M = R.meta;
@@ -172,18 +172,18 @@ function weeklyLines(A, R) {
   for (const [i, w] of A.worst.entries()) L.push(`${i ? "Next worst" : "Worst spot"}: ${w.n}× ${w.kind.replace(/_/g, " ")} at ${w.place}${w.detail ? " — " + w.detail : ""}.`);
   H("what to do this week");
   const todo = [];
-  if (A.joined[0] && A.finished < A.confirmed / 2) todo.push("Half of new members never finish their page. Shorten it: a photo and one line, the rest later.");
-  if (A.views[0] >= 20 && !A.sales[0]) todo.push("People are looking at pieces but nobody bought. Check the prices against what sells on Instagram, and that shipping isn't a surprise at checkout.");
+  if (A.joined[0] && A.finished < A.confirmed / 2) todo.push("Half of new members don't complete their profile. Consider asking for less at sign-up.");
+  if (A.views[0] >= 20 && !A.sales[0]) todo.push("Listings are getting views but no sales. Review pricing and shipping costs.");
   if (A.posts[0] && A.posted[0] <= 3) todo.push(`A few people make most of the posts. ${A.leads && A.leads.n ? "Ask each Lab Lead" : "Pick a few members to be Lab Leads and ask each"} to bring one member in this week.`);
-  if (A.posts[0] >= 4 && A.tagged < A.posts[0] / 2) todo.push("Fewer than half the posts used #tags. Tagged posts get shown more in the Showroom — remind people in a lab's Talk.");
-  if (A.ig && A.ig.waiting) todo.push(`${wkS(A.ig.waiting, "Instagram conversation")} waiting for a reply — answer in Admin → Instagram.`);
-  if (A.visits && A.opened[0] && A.posted[0] < A.opened[0] / 5) todo.push("Most people who open the app only look. A weekly prompt in a lab (\"post your desk\", \"show a work in progress\") gives them a reason to post.");
-  if (A.slow && A.slow.top && A.slow.top.n >= 10) todo.push(`${A.slow.top.method} ${A.slow.top.route} was slow ${A.slow.top.n} times — worth a look.`);
-  if (A.event && A.event.votes && A.event.voters && A.event.votes / A.event.voters < 2) todo.push("Voters vote once and don't come back. A daily Story with the live board brings them back for their next vote.");
+  if (A.posts[0] >= 4 && A.tagged < A.posts[0] / 2) todo.push("Fewer than half the posts used #tags. Tagged posts are shown more often. Consider posting a reminder in Talk.");
+  if (A.ig && A.ig.waiting) todo.push(`${wkS(A.ig.waiting, "Instagram conversation")} waiting for a reply. Respond in Admin → Instagram.`);
+  if (A.visits && A.opened[0] && A.posted[0] < A.opened[0] / 5) todo.push("Most people browse without posting. A weekly prompt in a lab (\"post your desk\", \"show a work in progress\") gives them a reason to post.");
+  if (A.slow && A.slow.top && A.slow.top.n >= 10) todo.push(`${A.slow.top.method} ${A.slow.top.route} was slow ${A.slow.top.n} times. Consider investigating.`);
+  if (A.event && A.event.votes && A.event.voters && A.event.votes / A.event.voters < 2) todo.push("Most voters vote once. A daily Story with the live scoreboard can bring them back.");
   for (const t of (G && G.todo) || []) todo.push(t.text);
   for (const t of (M && M.todo) || []) todo.push(t.text);
-  if (A.glitches[0] > 20 && A.worst[0]) todo.push(`Fix ${A.worst[0].place} first — it's where the app felt broken most.`);
-  if (!todo.length) todo.push("Nothing's on fire. Post, sell, and bring people in.");
+  if (A.glitches[0] > 20 && A.worst[0]) todo.push(`Fix ${A.worst[0].place} first. It had the most issues.`);
+  if (!todo.length) todo.push("No urgent issues this week.");
   for (const t of todo.slice(0, 7)) L.push(`• ${t}`);
   return L;
 }

@@ -4,7 +4,7 @@ function savedHTML(){
   return `<div class="scroll">
     <div class="shop-head">${mktHead("saved")}</div>
     <div class="mkt-grid">${!SAVED?`${skel("tiles")}`
-      :!SAVED.length?`<div class="empty">Nothing saved yet.<br><br>Tap the heart on a piece and it waits here.</div>`
+      :!SAVED.length?`<div class="empty">No saved items<br><br>Tap the heart on an item to save it here.</div>`
       :SAVED.map(mktCardHTML).join("")}</div>
   </div>`}
 
@@ -26,18 +26,18 @@ function climbHTML(){
     <h1 class="lv2-h"><span class="pbadge">L${me.id}</span> ${esc(me.name)}</h1>
     ${other?"":`<div class="ptrack"><div class="pfill" style="width:${pct}%"></div></div>
     <div class="lv2-meta">${rep} rep${nx?` · ${nx.at-rep} to ${esc(nx.name)}`:" · top level"}</div>
-    <p class="lv2-p">Rep comes from what other people do with your work.</p>`}
+    <p class="lv2-p">You earn rep when other people engage with your work.</p>`}
     <div class="lv2-list">${LEVELS.map(l=>`<div class="lv2-r ${me.id===l.id?"on":""} ${me.id>l.id?"done":""}">
       <span class="pbadge">L${l.id}</span><b>${esc(l.name)}</b><span class="dim">${l.at} rep</span></div>`).join("")}</div>
   </div></div>`}
 function payoutBannerHTML(){
   if(guest())return "";
   if(!MKTMETA.paymentsEnabled)return `<div class="paybar off"><div><b>Card payments are off</b>
-    <div class="dim">Buyers pay you directly for now.</div></div></div>`;
+    <div class="dim">Buyers pay you directly.</div></div></div>`;
   if(ME.payoutsReady)return `<div class="paybar ok"><div><b>Payouts connected</b></div>
     <button class="btn sm ghost" id="paydash">Your payouts</button></div>`;
   return `<div class="paybar"><div><b>Set up payouts</b>
-    <div class="dim">A couple of minutes, once.</div></div>
+    <div class="dim">Takes a couple of minutes.</div></div>
     <button class="btn sm green" id="payconnect">${ME.hasStripe?"Finish setup":"Set up"}</button></div>`}
 
 /* ── LISTING EDITOR · v4 · 2026-11-03 — a new listing is a walkthrough (app/market/sell-walk.js); this form is for editing and sounds. v3 · 2026-10-18 ──
@@ -58,11 +58,11 @@ function payoutBannerHTML(){
 /* Above Publish, once: what you'll get. The how is folded away. */
 function sellEarnHTML(){
   const f=SELLFORM||{}, fee=MKTMETA.feePct??10, p=Number(f.price||0);
-  if(SELLKIND==="loop"&&p===0)return `Free — anyone can download it.`;
+  if(SELLKIND==="loop"&&p===0)return `Free for anyone to download.`;
   if(!(p>=1))return "";
   const keep=SELLKIND==="loop"?Math.max(0,Math.round(p*100*(1-fee/100)-(p*100*0.029+30))):sellKeepCents(f,fee);
   const why=fee?`After the ${fee}% LABS fee and the card fee (2.9% + 30¢).`:"After the card fee (2.9% + 30¢).";
-  return `<details class="pf-why"><summary>You'll get about <b>${money(keep)}</b>${SELLKIND!=="loop"&&Number(f.shipping)?" with shipping":""}</summary><span>${why}</span></details>`;
+  return `<details class="pf-why"><summary>You'll receive about <b>${money(keep)}</b>${SELLKIND!=="loop"&&Number(f.shipping)?" with shipping":""}</summary><span>${why}</span></details>`;
 }
 function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
   const X=w=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="${w<17?1.9:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
@@ -72,7 +72,7 @@ function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
   if(!MKTEDIT&&MKTMETA.paymentsEnabled&&ME&&!ME.payoutsReady)return `<div class="scroll pf">${head}
     <div class="pf-gate"><div class="pf-gate-ic">$</div>
       <h2 class="pf-h">Set up payouts to sell</h2>
-      <p class="pf-p">A couple of minutes, once: who you are and where your money goes. Stripe checks it and pays you.</p>
+      <p class="pf-p">Stripe verifies your identity and sends your payouts. This takes a couple of minutes.</p>
       <button class="btn green" id="payconnect2">${ME.hasStripe?"Finish setup":"Set up payouts"}</button></div></div>`;
   /* v4 (2026-11-03): a NEW listing is a walkthrough — one question a screen, shaped by the answers
      (app/market/sell-walk.js). Editing keeps this form, every field at once; so do sounds. */
@@ -80,7 +80,7 @@ function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
   const noShip=!Number(f.shipping), st=loop?"":(f.sellType||"");
   const descPh=loop?"Mood, gear, what it's for":st==="brand"?"Fit, fabric, care":st==="vintage"?"Measurements (pit to pit, length), era, any flaws":st==="custom"?"Materials, how you made it, how it fits":"Fit, measurements, any flaws";
   const conds=(MKTMETA.conditions||[]).filter(c=>st!=="vintage"||c!=="New");
-  return `<div class="scroll pf">${head}${f._restored&&!MKTEDIT?`<div class="sdraft">Picked up where you left off<button type="button" id="sdraftx">Start over</button></div>`:""}
+  return `<div class="scroll pf">${head}${f._restored&&!MKTEDIT?`<div class="sdraft">Draft restored<button type="button" id="sdraftx">Start over</button></div>`:""}
   <div class="pf-body">${loop?"":sellTypeHTML(f)}
     <section class="pf-card">
       <div class="pf-sec">Photos</div>
@@ -92,7 +92,7 @@ function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
         ${SELLUP?`<div class="pf-add busy"><span class="spin"></span></div>`
           :SELLIMGS.length<8?`<button type="button" class="pf-add" id="saddimg">${UI_IC.plus}<span>${SELLIMGS.length?"Add":"Add photos"}</span></button>`:""}
       </div>
-      <div class="pf-hint">${SELLIMGS.length}/8${SELLIMGS.length>1?" · Tap a photo to make it the cover":loop?" · Optional artwork":""}</div>
+      <div class="pf-hint">${SELLIMGS.length}/8${SELLIMGS.length>1?" · Tap a photo to set it as the cover":loop?" · Optional artwork":""}</div>
       <input type="file" id="sfile" accept="image/*" multiple hidden>
     </section>
 
@@ -111,7 +111,7 @@ function sellHTML(){const f=SELLFORM||{};const loop=SELLKIND==="loop";
       ${loop?"":sellCompareHTML(f)}</div>
       ${loop?"":`<div id="s-cmphint">${sellCompareHint(f)}</div>`}
       <label class="pf-row"><span>Accept offers</span><input type="checkbox" class="pf-sw" id="s-offers" ${f.acceptsOffers!==false?"checked":""}></label>
-      ${loop||(ME&&ME.isAdmin)?"":`<label class="pf-row"><span>Show in the LABS Instagram shop<small class="pf-hint">So it can be tagged in Instagram posts.</small></span><input type="checkbox" class="pf-sw" id="s-ig" ${f.igShop?"checked":""}></label>`}
+      ${loop||(ME&&ME.isAdmin)?"":`<label class="pf-row"><span>Show in the LABS Instagram shop<small class="pf-hint">Lets your item be tagged in Instagram posts.</small></span><input type="checkbox" class="pf-sw" id="s-ig" ${f.igShop?"checked":""}></label>`}
     </section>
 
     ${loop?`
@@ -214,8 +214,8 @@ function studioHTML(){
     if(!d)return "";
     if(guest())return `<div class="distro">
       <div class="distro-h"><span class="distro-ic">${DI.out}</span>
-        <b>Reach ${esc(d.levelName)} and we put your music on the streaming services.</b></div>
-      <p>${esc(d.blurb)} You get there by making things people back — not by paying, not by knowing anyone.</p>
+        <b>Reach ${esc(d.levelName)} and we'll distribute your music to streaming services.</b></div>
+      <p>${esc(d.blurb)} You reach it when people engage with your work.</p>
     </div>`;
     const me=levelFor(myRep());
     const done=me.id>=d.level;
@@ -223,21 +223,21 @@ function studioHTML(){
     return `<div class="distro ${done?"earned":""}">
       <div class="distro-h"><span class="distro-ic">${done?DI.check:DI.out}</span>
         <b>${done
-          ? "You're "+esc(d.levelName)+". Your music gets distributed."
+          ? "You're "+esc(d.levelName)+". Your music qualifies for distribution."
           : "At "+esc(d.levelName)+", LABS puts your music on the streaming services."}</b></div>
       <p>${esc(d.blurb)}</p>
       ${done
-        ? `<div class="mono distro-go">${DI.out} MESSAGE @TNLLABS WITH A FINISHED TRACK AND IT GOES OUT</div>`
+        ? `<div class="mono distro-go">${DI.out} MESSAGE @TNLLABS WITH A FINISHED TRACK TO GET STARTED</div>`
         : `<div class="distro-bar"><div class="distro-fill" style="width:${Math.min(100,(myRep()/d.at)*100)}%"></div></div>
-           <div class="mono dim distro-meta">${myRep()} / ${d.at} REP · ${away} TO GO — EARNED WHEN OTHERS BACK YOUR WORK, NEVER BY POSTING MORE</div>`}
+           <div class="mono dim distro-meta">${myRep()} / ${d.at} REP · ${away} TO GO. EARNED WHEN PEOPLE ENGAGE WITH YOUR WORK</div>`}
     </div>`;
   };
   return `<div class="scroll">
   ${screenHead({back:{id:"studioback",label:"Back"},title:"Studio",rawSub:true,sub:guest()
-    ?"A full beat maker in the app — drums, a tuned 808, synths with a scale-locked piano roll. Have a play. Joining lets you save it, export a WAV, or publish it to #beats for someone to write to."
-    :"Make it here — publish straight to #beats."})}
+    ?"A full beat maker with drums, a tuned 808, and synths with a piano roll. Sign up to save your work, export a WAV, or publish to #beats."
+    :"Create a beat and publish it to #beats."})}
   <div class="page-head">
-  ${guest()?`<div class="tryline mono">TRY IT — NOTHING SAVES UNTIL YOU JOIN</div>`:""}
+  ${guest()?`<div class="tryline mono">TRY IT. SIGN UP TO SAVE YOUR WORK</div>`:""}
   ${distro()}</div>
   <div id="studiomount"></div>
 </div>`}
@@ -245,4 +245,4 @@ function studioHTML(){
 /* Renders one piece of work on a profile. Takes the account's KIND so the
    collab credit reads in their language — "Designed with" vs "Made with". */
 /* "Show in the LABS Instagram shop" (2026-10-20): the seller's own switch, saved beside the listing (server/shop-feeds/meta). */
-const igShopSave=(id,on)=>on===undefined?null:req("/api/market/"+id+"/ig-shop",{method:"POST",body:{on:!!on}}).catch(()=>toast("Couldn't update the Instagram shop setting"));
+const igShopSave=(id,on)=>on===undefined?null:req("/api/market/"+id+"/ig-shop",{method:"POST",body:{on:!!on}}).catch(()=>toast("Couldn't update your Instagram shop setting. Try again."));

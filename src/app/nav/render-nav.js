@@ -23,10 +23,10 @@ function render(){
   app.innerHTML=`
     ${W?sideHTML():topHTML()}
     ${SITE.announcement?`<div class="announce">${rich(SITE.announcement)}</div>`:""}
-    ${(ME&&ME.fixEmail)?`<div class="verifybar"><span>Your email is a temporary inbox. Add a real one to post, vote and like.</span>
+    ${(ME&&ME.fixEmail)?`<div class="verifybar"><span>Temporary email addresses can't post, vote, or like. Add a permanent email.</span>
       <input class="vb-in" id="fixemail" type="email" placeholder="you@email.com" autocomplete="email"><button class="vb-btn" id="fixemailb">Save</button></div>`
     :(ME&&!ME.emailVerified)?`<div class="verifybar">
-      <span>Check <b>${esc(ME.email)}</b> to confirm your account. You can look around meanwhile.</span>
+      <span>Check <b>${esc(ME.email)}</b> to confirm your account.</span>
       <button class="vb-btn" id="resendb">Resend</button>
       ${VERIFYURL?`<a class="vb-btn" href="${esc(VERIFYURL)}" target="_blank">Open link</a>`:""}
     </div>`:""}
@@ -67,8 +67,8 @@ function topHTML(){
             [data-theme-set] delegate wires this for free. */""}
       <button class="ib" data-theme-set="${THEME==="light"?"dark":"light"}"
         aria-label="${THEME==="light"?"Switch to night":"Switch to day"}">${THEME==="light"?UI_IC.moon:UI_IC.sun}</button>
-      <button class="btn sm ghost" id="loginBtn">Sign in</button>
-      <button class="btn sm green" id="joinBtn">Join</button>
+      <button class="btn sm ghost" id="loginBtn">Log in</button>
+      <button class="btn sm green" id="joinBtn">Sign up</button>
     </div>
   </div>`;
   return `
@@ -120,7 +120,7 @@ function pickerHTML(){
       :P.items.length?P.items.map((it,i)=>`<button class="pickrow" data-pick="${i}">
         ${it.avatar!==undefined?avHTML(it.person||{displayName:it.label,avatarUrl:it.avatar},"sm"):`<span class="pickic${it.icon==="//"?" mk":""}">${/^<svg class="di"/.test(it.icon||"")?it.icon:esc(it.icon||"#")}</span>`}
         <div class="pickbody"><b>${esc(it.label)}</b>${it.sub?`<div class="mono dim">${esc(it.sub)}</div>`:""}</div>
-      </button>`).join(""):`<div class="empty">${esc(P.empty||"Nothing here.")}</div>`}
+      </button>`).join(""):`<div class="empty">${esc(P.empty||"Nothing here yet")}</div>`}
     </div>
   </div></div>`}
 

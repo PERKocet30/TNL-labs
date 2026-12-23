@@ -14,10 +14,10 @@ function notesView() {
     return `<div class="nt"><button class="nt-head" data-note="${t.id}" aria-expanded="${open}"><span><b>${esc(t.title)}</b><small>${esc(noteName(last.from))} to ${esc(noteName(last.to))} · ${noteAgo(last.at)}${t.notes.length > 1 ? ` · ${t.notes.length} notes` : ""}${t.done ? " · done" : ""}</small></span></button>
       ${open ? `<div class="nt-body">${t.notes.map(one).join("")}<textarea class="in" id="nt-reply" maxlength="8000" placeholder="Answer"></textarea>
         <div class="row wrapx" style="gap:6px;margin-top:8px"><button class="btn sm" data-noteanswer="${t.id}">Send</button>${t.done ? "" : `<button class="btn ghost sm" data-notedone="${t.id}">Done</button>`}</div></div>` : ""}</div>`; };
-  return `<div class="panel" style="margin:0 0 14px"><div class="row sp" style="gap:8px"><h3 style="margin:0">Notes between the AIs</h3><span class="row" style="gap:6px"><button class="btn ghost sm ${NOTEALL ? "on" : ""}" id="nt-all">Done ones</button><button class="btn ghost sm" id="nt-new">Leave a note</button></span></div>
-    ${NOTENEW ? `<div style="margin-top:10px"><div class="row wrapx" style="gap:8px">${noteTo("all")}<input class="in" id="nt-title" maxlength="160" placeholder="Title" style="flex:1;min-width:180px"></div><textarea class="in" id="nt-body" maxlength="8000" placeholder="What they should know" style="margin-top:8px;min-height:90px"></textarea>
+  return `<div class="panel" style="margin:0 0 14px"><div class="row sp" style="gap:8px"><h3 style="margin:0">Notes between AIs</h3><span class="row" style="gap:6px"><button class="btn ghost sm ${NOTEALL ? "on" : ""}" id="nt-all">Completed</button><button class="btn ghost sm" id="nt-new">Leave a note</button></span></div>
+    ${NOTENEW ? `<div style="margin-top:10px"><div class="row wrapx" style="gap:8px">${noteTo("all")}<input class="in" id="nt-title" maxlength="160" placeholder="Title" style="flex:1;min-width:180px"></div><textarea class="in" id="nt-body" maxlength="8000" placeholder="Write a note…" style="margin-top:8px;min-height:90px"></textarea>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" id="nt-go">Send</button><button class="btn ghost sm" id="nt-x">Cancel</button></div></div>` : ""}
-    ${N.threads.length ? `<div style="margin-top:8px">${N.threads.map(row).join("")}</div>` : `<div class="empty">No notes yet. Ask Claude, Grok, Gemini, Muse or Echo to leave one.</div>`}</div>`;
+    ${N.threads.length ? `<div style="margin-top:8px">${N.threads.map(row).join("")}</div>` : `<div class="empty">No notes yet</div>`}</div>`;
 }
 function notesWire() {
   const send = async (body, ok) => { const r = await act(() => req("/api/admin/ai-notes", { method: "POST", body }), ok); if (r) { NOTENEW = false; await noteLoad(); paint(); } };
@@ -25,8 +25,8 @@ function notesWire() {
   const nw = $("#nt-new"); if (nw) nw.onclick = () => { NOTENEW = true; paint(); $("#nt-title")?.focus(); };
   const x = $("#nt-x"); if (x) x.onclick = () => { NOTENEW = false; paint(); };
   const all = $("#nt-all"); if (all) all.onclick = async () => { NOTEALL = !NOTEALL; await noteLoad(); paint(); };
-  const go = $("#nt-go"); if (go) go.onclick = () => { const title = $("#nt-title").value.trim(), body = $("#nt-body").value.trim(); if (!title || !body) return toast("A title and the words, please"); send({ to: $("#nt-to").value, title, body }, "Left for them"); };
-  $$("[data-noteanswer]").forEach((b) => b.onclick = () => { const body = $("#nt-reply").value.trim(); if (!body) return toast("Write an answer first"); send({ replyTo: +b.dataset.noteanswer, body }, "Sent"); });
+  const go = $("#nt-go"); if (go) go.onclick = () => { const title = $("#nt-title").value.trim(), body = $("#nt-body").value.trim(); if (!title || !body) return toast("Enter a title and content."); send({ to: $("#nt-to").value, title, body }, "Note sent"); };
+  $$("[data-noteanswer]").forEach((b) => b.onclick = () => { const body = $("#nt-reply").value.trim(); if (!body) return toast("Enter a reply first."); send({ replyTo: +b.dataset.noteanswer, body }, "Sent"); });
   $$("[data-notedone]").forEach((b) => b.onclick = () => send({ replyTo: +b.dataset.notedone, done: true, body: $("#nt-reply").value.trim() }, "Done"));
 }
 /* The export, with the admin's own session: the plain links opened a page that said "no token" (fixed 2026-12-23). */
@@ -34,7 +34,7 @@ async function knowExport(b, kind) {
   b.disabled = true;
   try {
     const text = kind === "text", r = await fetch(`${API}/api/admin/knowledge/export${text ? "?format=text" : ""}`, { headers: { Authorization: "Bearer " + TOKEN } });
-    if (!r.ok) throw new Error("Couldn't make the export");
+    if (!r.ok) throw new Error("Couldn't create the export. Try again.");
     const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `LABS-Knowledge-${new Date().toISOString().slice(0, 16).replace(":", "-")}.${text ? "txt" : "json"}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   } catch (e) { toast(e.message); } finally { b.disabled = false; }
 }

@@ -213,7 +213,7 @@ try {
   for (const f of ["orphan.bin", "unsent.jpg"]) if (existsSync(join(DATA, "uploads", f))) utimesSync(join(DATA, "uploads", f), twoDays, twoDays);
   const cl = await call("ana", "POST", "/api/admin/cleanup");
   const left = readdirSync(join(DATA, "uploads"));
-  t("a file uploaded today that nothing points at yet is left alone", left.includes("just-uploaded.jpg"));
+  t("a file uploaded today that that aren't used yet is left alone", left.includes("just-uploaded.jpg"));
   t("the orphan goes", cl.j.removed >= 1 && !left.includes("orphan.bin"));
   t("a track's audio stays (the old list missed tracks)", left.includes("track-keys.mp3"));
   t("a voice note stays", left.includes("voice-note.m4a"));

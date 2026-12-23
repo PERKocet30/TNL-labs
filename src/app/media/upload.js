@@ -21,7 +21,7 @@
 ================================================================ */
 const VID_MAX=2048*1024*1024,VID_KEEP=650*1024*1024;
 const vidMB=f=>(f.size/1073741824>=1?(f.size/1073741824).toFixed(1)+"GB":Math.round(f.size/1048576)+"MB");
-const vidTooBig=f=>"That video is "+vidMB(f)+" — LABS takes up to 2GB. Trim it in Photos (Edit), or record at 1080p";
+const vidTooBig=f=>"This video is "+vidMB(f)+". Videos must be 2 GB or smaller. Trim it or record at 1080p.";
 function uploadOnce(fileOrBlob,onProgress){
   return new Promise((resolve,reject)=>{
     const x=new XMLHttpRequest();
@@ -37,29 +37,29 @@ function uploadOnce(fileOrBlob,onProgress){
       }
       const e=new Error(uploadError(x.status,d));e.net=x.status>=502&&x.status<=504;reject(e);   // 502–504: the server's restarting
     };
-    x.onerror=()=>{const e=new Error("Upload failed — check your connection");e.net=true;reject(e)};
-    x.onabort=()=>reject(new Error("Upload cancelled"));
+    x.onerror=()=>{const e=new Error("Upload failed. Check your connection.");e.net=true;reject(e)};
+    x.onabort=()=>reject(new Error("Upload canceled"));
     UPLOADXHR=x;
     x.send(fileOrBlob);
   });
 }
 async function uploadB64(blob){
   const data=await new Promise((res,rej)=>{
-    const fr=new FileReader();fr.onerror=()=>rej(new Error("Couldn't read that file"));
+    const fr=new FileReader();fr.onerror=()=>rej(new Error("Couldn't read this file. Try another one."));
     fr.onload=()=>res(fr.result);fr.readAsDataURL(blob);
   });
   return req("/api/upload",{method:"POST",body:{data}});
 }
 function uploadError(status,d){
   if(d&&d.error){
-    if(d.needsVerify)return "Confirm your email first — check your inbox, or hit Resend up top";
+    if(d.needsVerify)return "Confirm your email first. Check your inbox or tap Resend.";
     return d.error;
   }
-  if(status===401)return "You've been signed out — sign in and try again";
-  if(status===403)return "Confirm your email first — check your inbox, or hit Resend up top";
-  if(status===413)return "That file's too big";
-  if(status===507)return "LABS is short on space for a video this big right now — try a shorter one";
-  if(status===429)return "Too many uploads — give it a minute";
+  if(status===401)return "You've been logged out. Log in and try again.";
+  if(status===403)return "Confirm your email first. Check your inbox or tap Resend.";
+  if(status===413)return "This file is too large.";
+  if(status===507)return "This video is too large to upload right now. Try a shorter one.";
+  if(status===429)return "Too many uploads. Try again in a minute.";
   return "Upload failed ("+status+")";
 }
 
@@ -67,7 +67,7 @@ const PIECE_FROM=8*1024*1024,PIECE_STALL=30000;
 function pieceXhr(method,path,body,{json=false,onUp=null}={}){
   return new Promise((resolve,reject)=>{
     const x=new XMLHttpRequest();let stall=0;
-    const net=m=>{clearTimeout(stall);const e=new Error(m||"Upload failed — check your connection");e.net=true;reject(e)};
+    const net=m=>{clearTimeout(stall);const e=new Error(m||"Upload failed. Check your connection.");e.net=true;reject(e)};
     const watch=()=>{clearTimeout(stall);stall=setTimeout(()=>{x.onabort=null;x.abort();net("stalled")},PIECE_STALL)};
     x.open(method,API+path);
     x.setRequestHeader("Content-Type",json?"application/json":"application/octet-stream");
@@ -77,7 +77,7 @@ function pieceXhr(method,path,body,{json=false,onUp=null}={}){
       if(x.status>=502&&x.status<=504||x.status===0)return net();
       resolve({status:x.status,d})};
     x.onerror=()=>net();
-    x.onabort=()=>{clearTimeout(stall);reject(new Error("Upload cancelled"))};
+    x.onabort=()=>{clearTimeout(stall);reject(new Error("Upload canceled"))};
     UPLOADXHR=x;
     x.send(body||null);
   });
@@ -92,13 +92,13 @@ async function uploadPieces(file,onProgress){
   while(have<size){
     try{
       r=await pieceXhr("PUT","/api/upload/pieces/"+id+"?at="+have,file.slice(have,Math.min(size,have+P)),{onUp:l=>prog(have+l)});
-      if(r.status===200){have=r.d.have;fails=0;prog(have);if(said){said=false;toast("Back online — still uploading")}continue}
+      if(r.status===200){have=r.d.have;fails=0;prog(have);if(said){said=false;toast("Back online. Upload resumed.")}continue}
       if(r.status===409&&typeof r.d.have==="number"){have=r.d.have;continue}
       throw fail(r.status,r.d);
     }catch(e){
       if(!e.net)throw e;
-      if(++fails>40)throw new Error("Upload failed — check your connection and try again");
-      if(!said){said=true;toast("Connection dropped — it'll pick up where it stopped")}
+      if(++fails>40)throw new Error("Upload failed. Check your connection and try again.");
+      if(!said){said=true;toast("Connection lost. Your upload will resume automatically.")}
       await new Promise(ok=>setTimeout(ok,Math.min(15000,1500*fails)));
       try{const g=await pieceXhr("GET","/api/upload/pieces/"+id,null,{json:true});
         if(g.status===200)have=g.d.have;else if(g.status===404)throw fail(404,g.d)}
@@ -124,7 +124,7 @@ function uploadStreamOne(fileOrBlob,onProgress,t0,mb){
     catch(e){
       if(e.net&&tries<2&&navigator.onLine!==false){
         const wait=tries?10000:3000;
-        toast("Connection dropped — retrying the upload…");
+        toast("Connection lost. Retrying…");
         await new Promise(r=>setTimeout(r,wait));
         if(onProgress)onProgress(0);
         return run(tries+1);

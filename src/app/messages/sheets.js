@@ -29,7 +29,7 @@ function wireChatSheet(){
   L.querySelectorAll("[data-cxpick]").forEach(b=>b.onclick=()=>{
     const u=b.dataset.cxpick,p=(s.results||[]).find(x=>x.username===u);
     if(s.picked.some(x=>x.username===u))s.picked=s.picked.filter(x=>x.username!==u);
-    else if(p){if(s.picked.length+s.chats.length>=(s.kind==="fwd"?10:31))return toast("That's the most at once");s.picked.push(p)}
+    else if(p){if(s.picked.length+s.chats.length>=(s.kind==="fwd"?10:31))return toast("You've reached the maximum number of people.");s.picked.push(p)}
     paintSheetKeep()});
   L.querySelectorAll("[data-cxunpick]").forEach(b=>b.onclick=()=>{s.picked=s.picked.filter(x=>x.username!==b.dataset.cxunpick);paintSheetKeep()});
   L.querySelectorAll("[data-cxchat]").forEach(b=>b.onclick=()=>{const id=+b.dataset.cxchat;
@@ -39,13 +39,13 @@ function wireChatSheet(){
   on("csrenamego",async()=>{const v=$("#csrename").value.trim();
     try{await capi.rename(CHAT.id,v);closeSheet();loadChat(CHAT.id)}catch(e){toast(e.message)}});
   L.querySelectorAll("[data-csrm]").forEach(b=>b.onclick=async()=>{const u=b.dataset.csrm;
-    if(!(await uiConfirm("Remove @"+u+"?","They'll leave the group and stop getting its messages.",{okLabel:"Remove",danger:true})))return;
+    if(!(await uiConfirm("Remove @"+u+"?","They'll be removed from the group and won't receive new messages.",{okLabel:"Remove",danger:true})))return;
     try{await capi.remove(CHAT.id,u);await loadChat(CHAT.id);CHATSHEET={kind:"info"};paintLayer()}catch(e){toast(e.message)}});
   L.querySelectorAll(".cs [data-cxprof]").forEach(el=>el.onclick=()=>goProfile(el.dataset.cxprof));
   on("csadd",()=>{CHATSHEET=null;paintLayer();openPeopleSheet("add")});
   on("csmute",()=>{CHATSHEET={kind:"mute",chat:"dm:"+CHAT.id,muted:CHAT.meta.muted};paintLayer()});
   on("csleave",async()=>{
-    if(!(await uiConfirm("Leave group?","You'll stop getting its messages. Someone in it can add you back.",{okLabel:"Leave",danger:true})))return;
+    if(!(await uiConfirm("Leave group?","You won't receive new messages. A member can add you back.",{okLabel:"Leave",danger:true})))return;
     try{await capi.remove(CHAT.id,myName());CHATSHEET=null;CHAT=null;paintLayer();loadInbox()}catch(e){toast(e.message)}});
   on("csblock",()=>blockOther());
   on("csreport",()=>{const o=chatOther();CHATSHEET=null;paintLayer();if(o)reportThing({kind:"user",username:o.username})});   // the person, never the messages
@@ -78,6 +78,6 @@ async function sheetGo(){
 
 /* The Send button on any post — the same sheet, sending a card. */
 function sendPostSheet(postId){
-  if(guest())return needAccount("Join to send work to people.");
+  if(guest())return needAccount("Sign up to send posts.");
   openPeopleSheet("fwd",{postId});
 }

@@ -83,7 +83,7 @@ const au = new URL(r.body.url);
 t("Connect goes to Instagram's own sign-in with our app id, the messages scope and a one-use state", au.host === "www.instagram.com" && au.pathname === "/oauth/authorize" && au.searchParams.get("client_id") === "123456"
   && /instagram_business_manage_messages/.test(au.searchParams.get("scope")) && au.searchParams.get("redirect_uri") === "https://labs.test/api/instagram/callback" && /^[0-9a-f]{36}$/.test(au.searchParams.get("state")));
 let cb = await call("GET /api/instagram/callback", { query: { code: "abc", state: "made-up" } });
-t("coming back with a state we never issued is refused (stale), nothing stored", cb.code === 302 && /stale/.test(decodeURIComponent(cb.redirect)) && !db.prepare(`SELECT 1 FROM ig_account`).get());
+t("coming back with a state we never issued is refused (stale), nothing stored", cb.code === 302 && /expired/.test(decodeURIComponent(cb.redirect)) && !db.prepare(`SELECT 1 FROM ig_account`).get());
 cb = await call("GET /api/instagram/callback", { query: { error: "access_denied", error_description: "The user denied it", state: au.searchParams.get("state") } });
 t("Instagram saying no comes back to Admin with its words", cb.code === 302 && /denied/.test(decodeURIComponent(cb.redirect)) && cb.redirect.endsWith("#instagram"));
 r = await call("GET /api/admin/instagram/connect", { user: { id: 7 } });
@@ -94,7 +94,7 @@ t("with a real code: short token → long-lived token, who we are, saved once, b
 t("the key never goes to the browser", !JSON.stringify((await call("GET /api/admin/instagram")).body).includes("long-lived-token"));
 t("connecting is written in the admin log", db.prepare(`SELECT COUNT(*) n FROM admin_log WHERE action = 'instagram connect'`).get().n === 1);
 cb = await call("GET /api/instagram/callback", { query: { code: "abc", state: state2 } });
-t("a state can't be used twice", /stale/.test(decodeURIComponent(cb.redirect)));
+t("a state can't be used twice", /expired/.test(decodeURIComponent(cb.redirect)));
 
 console.log("\nREADING (POLLING)");
 r = await call("GET /api/admin/instagram");
@@ -224,6 +224,6 @@ t("the Meta setup values are on the page with Copy", /data-igcopy/.test(tab) && 
 t("the JSON parser keeps the raw bytes for the webhook only", /req\.path === "\/api\/instagram\/webhook"\) req\.rawBody = buf/.test(readFileSync(join(ROOT, "src/server/core/json.js"), "utf8")));
 
 { const pg = readFileSync(join(ROOT, "public/admin-app/7-instagram.js"), "utf8");
-  t("the page says when Instagram listed nothing, and the two switches that cause it (2026-11-10)", pg.includes("listed no conversations") && pg.includes("Allow access to messages") && pg.includes("Generate access tokens") && pg.includes("Instagram listed ${d.listed}")); }
+  t("the page says when Instagram listed nothing, and the two switches that cause it (2026-11-10)", pg.includes("No conversations found") && pg.includes("Allow access to messages") && pg.includes("Generate access tokens") && pg.includes("Instagram listed ${d.listed}")); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

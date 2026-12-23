@@ -33,7 +33,7 @@ function offerTake(orderId, offer) {
   db.prepare(`UPDATE orders SET offer_id = ? WHERE id = ?`).run(offer.id, orderId);
   if (!PAYMENTS_ENABLED) db.prepare(`UPDATE offers SET status='used' WHERE id = ? AND status='accepted'`).run(offer.id);
 }
-const OFFER_BUSY = "Your payment at your offer price is going through. Check your orders in a moment.";
+const OFFER_BUSY = "Your payment is processing. Check your orders in a moment.";
 const groupTotal = (g) => g.reduce((n, o) => n + o.amount_cents + (o.shipping_cents || 0), 0);
 /* A paid session is only good for the group it was made for. */
 function sessionFits(order, out) {
@@ -44,18 +44,18 @@ function sessionFits(order, out) {
 
 app.post("/api/cart/checkout", auth, verified, rateLimit({ max: 20, windowMs: 3600000, key: "user" }), async (req, res) => {
   const want = Array.isArray(req.body?.items) ? req.body.items.slice(0, 20) : [];
-  if (!want.length) return res.status(400).json({ error: "Your bag is empty" });
+  if (!want.length) return res.status(400).json({ error: "Your bag is empty." });
   const lines = [], seen = new Set();
   for (const w of want) {
     const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(w?.listingId));
-    if (!l) return res.status(400).json({ error: "Something in your bag is gone" });
+    if (!l) return res.status(400).json({ error: "An item in your bag is no longer available." });
     const key = l.id + ":" + (w.variant || "");
     if (seen.has(key)) continue;
     seen.add(key);
     if (l.status !== "active") return res.status(400).json({ error: `"${l.title}" has sold`, listingId: l.id });
-    if (l.kind === "loop") return res.status(400).json({ error: "Loops check out on their own" });
-    if (l.seller_id === req.user.id) return res.status(400).json({ error: "can't buy your own listing" });
-    if (lines.length && l.seller_id !== lines[0].l.seller_id) return res.status(400).json({ error: "One seller per checkout" });
+    if (l.kind === "loop") return res.status(400).json({ error: "Loops must be purchased separately." });
+    if (l.seller_id === req.user.id) return res.status(400).json({ error: "You can't buy your own listing." });
+    if (lines.length && l.seller_id !== lines[0].l.seller_id) return res.status(400).json({ error: "You can check out with one seller at a time." });
     const v = pickVariant(l, w.variant);
     if (v?.error) return res.status(400).json({ error: `${l.title}: ${v.error}`, listingId: l.id });
     // Two lines of the same size can't take more than there is.
@@ -66,12 +66,12 @@ app.post("/api/cart/checkout", auth, verified, rateLimit({ max: 20, windowMs: 36
     if (offer?.busy) return res.status(409).json({ error: OFFER_BUSY });
     lines.push({ l, v, amount: offer ? offer.amount : l.price_cents, offer });
   }
-  if (!lines.length) return res.status(400).json({ error: "Nothing in your bag is left to buy" });
+  if (!lines.length) return res.status(400).json({ error: "The items in your bag are no longer available." });
   const seller = q.userById.get(lines[0].l.seller_id);
-  if (!seller || seller.suspended) return res.status(409).json({ error: "These pieces aren't available right now." });   // a suspended seller sells nothing (2026-11-15)
+  if (!seller || seller.suspended) return res.status(409).json({ error: "These items aren't available right now." });   // a suspended seller sells nothing (2026-11-15)
   if (PAYMENTS_ENABLED && (!seller?.stripe_account || !seller.stripe_ready)) {
-    notify(seller.id, req.user.id, "sale", null, "Someone tried to check out your items — finish your payout setup so you can sell them");
-    return res.status(409).json({ error: "This seller hasn't finished setting up payments yet. We've let them know.", sellerNotConnected: true });
+    notify(seller.id, req.user.id, "sale", null, "Someone tried to buy your items. Finish setting up payouts to sell them.");
+    return res.status(409).json({ error: "This seller hasn't finished setting up payments yet. We've notified them.", sellerNotConnected: true });
   }
   const ship = Math.max(...lines.map((x) => x.l.shipping_cents || 0));
   const now = Date.now(), ids = [];
@@ -104,7 +104,7 @@ app.post("/api/cart/checkout", auth, verified, rateLimit({ max: 20, windowMs: 36
   }
   // No card payments: reserve everything and let them settle up (no rep — see the single buy).
   for (const x of lines) takeStock(x.l.id, x.v?.id);
-  notify(seller.id, req.user.id, "sale", null, `bought ${lines.length} item${lines.length > 1 ? "s" : ""}: ${lines.map((x) => x.l.title + (x.v ? ` (${variantLabel(x.v)})` : "")).join(", ").slice(0, 160)} — arrange payment & shipping`);
+  notify(seller.id, req.user.id, "sale", null, `bought ${lines.length} item${lines.length > 1 ? "s" : ""}: ${lines.map((x) => x.l.title + (x.v ? ` (${variantLabel(x.v)})` : "")).join(", ").slice(0, 160)}. Arrange payment and shipping.`);
   res.json({ orderId: lead, arrange: true, count: lines.length });
 });
 
@@ -117,11 +117,11 @@ function checkoutFailed(res, out, sellerId, buyerId, what) {
        is the rest of their payouts signup (2026-10-19). */
     const express = String(q.userById.get(sellerId)?.stripe_kind || "").startsWith("express");
     notify(sellerId, buyerId, "sale", null, express
-      ? `Someone tried to buy ${what}, but your payouts aren't finished yet — open the Market, tap Sell, and finish setting up payouts`
-      : `Someone tried to buy ${what}, but your Stripe account can't take cards yet — in Stripe, open Settings → Payment methods and turn on Cards`);
-    return res.status(409).json({ error: "This seller's card payments aren't switched on yet. We've told them — nothing was charged.", sellerNotConnected: true });
+      ? `Someone tried to buy ${what}, but your payouts aren't set up yet. Open the Market, tap Sell, and finish setting up payouts.`
+      : `Someone tried to buy ${what}, but your Stripe account can't accept cards yet. In Stripe, open Settings → Payment methods and turn on Cards.`);
+    return res.status(409).json({ error: "This seller isn't accepting card payments yet. We've notified them. You haven't been charged.", sellerNotConnected: true });
   }
-  return res.status(502).json({ error: "Checkout couldn't open just now — nothing was charged. Try again in a minute." });
+  return res.status(502).json({ error: "Couldn't open checkout. You haven't been charged. Try again in a minute." });
 }
 
 /* Your shop at a glance: what's live, what's owed a parcel, what it made. */

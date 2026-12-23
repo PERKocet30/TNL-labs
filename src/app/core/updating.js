@@ -19,7 +19,7 @@ function updShow(on) {
     if (UPD.el) return;
     UPD.el = document.createElement("div");
     UPD.el.className = "upd"; UPD.el.setAttribute("role", "status");
-    UPD.el.textContent = "LABS is updating — one moment…";
+    UPD.el.textContent = "LABS is updating…";
     document.body.appendChild(UPD.el);
   } else if (UPD.n && --UPD.n === 0 && UPD.el) { UPD.el.remove(); UPD.el = null; }
 }

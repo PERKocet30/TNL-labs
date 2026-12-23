@@ -65,7 +65,7 @@ const png = (b) => ({ png: b.slice(1, 4).toString() === "PNG", w: b.readUInt32BE
 
 try {
   /* two tournaments: one finished (with entries, votes and results), one still taking entries */
-  const mkEv = async (slug) => (await call("boss", "/api/admin/events", { slug, title: "LABS ART TOURNAMENT", format: "poll", brief: "Make something.", prize: "$100",
+  const mkEv = async (slug) => (await call("boss", "/api/admin/events", { slug, title: "LABS ART TOURNAMENT", format: "poll", brief: "Create a loop", prize: "$100",
     opensAt: now - D, submitDays: 14, voteDays: 7, finalDays: 3, published: true, mailOnOpen: true })).j.event;
   const done = await mkEv("art-tournament"), live = await mkEv("still-open");
   const { DatabaseSync } = await import("node:sqlite");
@@ -118,7 +118,7 @@ try {
   const st = await call(null, "/e/art-tournament/winner.png?size=story"), sb = Buffer.from(await st.r.arrayBuffer()), sd = png(sb);
   t("the Story: 1080×1920", st.s === 200 && sd.png && sd.w === 1080 && sd.h === 1920);
   const early = await call(null, "/e/still-open/winner.png");
-  t("before the results it says so, not a blank page", early.s === 404 && /ready once the results are in/.test(await early.r.text()));
+  t("before the results it says so, not a blank page", early.s === 404 && /available after results are final/.test(await early.r.text()));
   if (process.env.SHOTS) { writeFileSync(join(process.env.SHOTS, "winner-post.png"), b); writeFileSync(join(process.env.SHOTS, "winner-story.png"), sb);
     writeFileSync(join(process.env.SHOTS, "results-email.html"), ana.html); }
 

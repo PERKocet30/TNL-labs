@@ -16,7 +16,7 @@ function archiveHTML(){
     </div>
     ${!A?`${skel()}`
       :!A.images.length?`<div class="empty">
-        The archive is empty.<br><br>Every picture posted to this lab lands here, forever.
+        The archive is empty.<br><br>Images posted to this lab appear here.
       </div>`
       :`<div class="archgrid">${A.images.map(x=>`
         <button class="archcard" data-aopen="${x.id}" style="${(x.w&&x.h)?`grid-row-end:span ${Math.max(12,Math.min(34,Math.round((x.h/x.w)*20)))}`:""}">
@@ -36,11 +36,11 @@ async function loadArchive(){
 function labsHTML(){
   if(guest())return `<div class="scroll"><div class="wall">
     <div class="wall-mark">//</div>
-    <h2 class="wall-h">Labs are for members.</h2>
-    <p class="wall-p">Share process, get feedback and find collaborators by genre.</p>
+    <h2 class="wall-h">Log in to view the labs</h2>
+    <p class="wall-p">Share your process, get feedback, and find collaborators.</p>
     <div class="wall-labs">${LABS.map(l=>`<span class="wall-lab">${esc(labMark(l.name))}</span>`).join("")}</div>
-    <div class="wall-cta"><button class="btn green" id="joinBtn3">Join</button>
-      <button class="btn ghost" id="loginBtn3">Sign in</button></div>
+    <div class="wall-cta"><button class="btn green" id="joinBtn3">Sign up</button>
+      <button class="btn ghost" id="loginBtn3">Log in</button></div>
   </div></div>`;
 
   /* Outside a lab: the index (or a #tag page). Inside: a place — one
@@ -129,7 +129,7 @@ function postHTML(p){const mine=p.author.username===myName();
   const cap=!p.body?"":media?`<div class="post-cap">${capHTML(p.body)}</div>`:`<div class="post-body">${rich(p.body)}</div>`;
   return `<div class="post ${p.pending?"pending":""} ${p.failed?"failed":""}">
   ${p.pending?`<div class="mono sending">${UPPROG!==null&&UPPROG<1?`UPLOADING ${Math.round(UPPROG*100)}%`:"SENDING…"}</div>${UPPROG!==null&&UPPROG<1?`<div class="uptrack"><div class="upbar" id="upbar" style="width:${Math.round(UPPROG*100)}%"></div></div>`:""}`:""}
-  ${p.failed?`<div class="failbar"><span>Didn't send.</span><button class="retryb" data-retry="${p.id}">Retry</button><button class="retryb ghost" data-discard="${p.id}">Discard</button><button class="retryb ghost" data-repfail="${p.id}">Report a problem</button></div>`:""}
+  ${p.failed?`<div class="failbar"><span>Couldn't send.</span><button class="retryb" data-retry="${p.id}">Retry</button><button class="retryb ghost" data-discard="${p.id}">Discard</button><button class="retryb ghost" data-repfail="${p.id}">Report a problem</button></div>`:""}
   ${p.sharedFrom?`<div class="shared-tag">${IC_REMIX_SM} Shared</div>`:""}
   <div class="post-h">${avHTML(p.author)}
     <div class="post-hw"><div class="post-names">${pxNames(p)}</div>${pxWhen(p)}</div>
@@ -164,7 +164,7 @@ function postHTML(p){const mine=p.author.username===myName();
     <button class="igact" data-comments="${p.id}" aria-label="Comment"${p.commentsOff?" hidden":""}>${IG_COMMENT}<span class="igact-n">${p.commentCount||""}</span></button>
     <button class="igact" data-share="${p.id}" aria-label="Send">${IG_SEND}<span class="igact-n">${p.shareCount||""}</span></button>
     ${mine?`<button class="igact" data-collab="${p.id}" aria-label="Invite a collaborator" title="Invite a collaborator">${IG_COLLAB}</button>`:""}
-    ${myPending?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Not this time</button>`:""}
+    ${myPending?`<button class="igpill" data-accept="${p.id}">Accept collab</button><button class="igpill ghost" data-decline="${p.id}">Decline</button>`:""}
     ${pxLikersHTML(p)}
   </div>
   <div class="cslot" data-cslot="${p.id}">${cslotHTML(p)}</div>
@@ -180,12 +180,12 @@ function commentsHTML(p){return `<div class="cwrap">
     </div>
     ${ME&&!c.pending?`<button class="pm cmore" data-cmore="${c.id}" aria-label="More">${DI.more}</button>`:""}
   </div>`).join("")}
-  ${CSLOTPO?(p.commentCount||COMMENTS.length?"":`<div class="c-none">No comments yet.</div>`):cformHTML()}
+  ${CSLOTPO?(p.commentCount||COMMENTS.length?"":`<div class="c-none">No comments yet</div>`):cformHTML()}
 </div>`}
 /* the box you write a comment in: under the comments in the feed; on an opened post it floats at the
    bottom (.po-foot), like the box in a conversation. The emoji come up while you're writing. */
 function cformHTML(){return `${guest()
-    ?`<button class="cjoin" id="cjoinb">Join to comment</button>`
+    ?`<button class="cjoin" id="cjoinb">Sign up to comment</button>`
     :`${CEDIT?"":`<div class="c-quick">${["❤️","🙌","🔥","👏","😢","😍","😮","😂"].map(e=>`<button type="button" data-cq="${e}" aria-label="Add ${e}">${e}</button>`).join("")}</div>`}<div class="cform">
       <input class="in" id="cdraft" placeholder="${CEDIT?"Edit comment…":"Add a comment…"}" value="${CEDIT?esc(COMMENTS.find(x=>x.id===CEDIT)?.body||""):""}">
       <button class="send" id="csend" aria-label="Send">${CEDIT?DI.check:UI_IC.arrow}</button>

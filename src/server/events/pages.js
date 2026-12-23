@@ -31,7 +31,7 @@ app.get("/tournament", (_req, res) => {
 
 app.get("/e/:slug/board", (req, res) => {
   const ev = evPublished(req.params.slug);
-  if (!ev) return res.status(404).send(lookNotFound("This event doesn't exist."));
+  if (!ev) return res.status(404).send(lookNotFound("This event isn't available."));
   tickEvent(ev);
   const cur = phaseAt(evJSON(ev.schedule, [])), stage = EV_STAGE(cur), board = stage ? evBoard(ev, stage, cur) : null;
   const base = baseUrl(req), esc = lookEsc;
@@ -45,8 +45,8 @@ app.get("/e/:slug/board", (req, res) => {
 <span class="v">${r.votes}<span class="mv">${mv || "&nbsp;"}</span></span></a>`;
   }).join("");
   const when = board ? new Date(board.asOf).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : "";
-  const note = !board ? (ev.format === "poll" ? (cur.phase === "results" ? "Voting's closed — the results are in the app." : "The scoreboard goes live when voting opens.") : "This event keeps its counts secret until each stage ends.")
-    : board.frozen ? `Frozen at ${when} ET. Votes still count — the last ${ev.freeze_hours} hours stay secret until the results.` : `Live · ${when} ET · ${lookCount(board.total, "vote")}`;
+  const note = !board ? (ev.format === "poll" ? (cur.phase === "results" ? "Voting is closed. See the results in the app." : "The scoreboard appears when voting opens.") : "Vote counts are hidden until each stage ends.")
+    : board.frozen ? `Frozen at ${when} ET. Votes still count. The last ${ev.freeze_hours} hours stay secret until the results.` : `Live · ${when} ET · ${lookCount(board.total, "vote")}`;
   res.set("Cache-Control", "no-store");
   res.send(lookPage({
     title: `Scoreboard — ${esc(ev.title)} — LABS`,
@@ -61,10 +61,10 @@ app.get("/e/:slug/board", (req, res) => {
 app.get("/e/:slug/:entry", (req, res, next) => {
   if (!/^\d+$/.test(req.params.entry)) return next();
   const ev = evPublished(req.params.slug);
-  if (!ev) return res.status(404).send(lookNotFound("This event doesn't exist."));
+  if (!ev) return res.status(404).send(lookNotFound("This event isn't available."));
   const e = db.prepare(`SELECT * FROM event_entries WHERE id = ? AND event_id = ? AND dq_reason IS NULL`).get(Number(req.params.entry), ev.id);
   const p = e && q.postById.get(e.post_id), u = e && q.userById.get(e.user_id);
-  if (!p || !u) return res.status(404).send(lookNotFound("That piece isn't in this event."));
+  if (!p || !u) return res.status(404).send(lookNotFound("This entry isn't in this event."));
   const s = evStanding(ev, e), base = baseUrl(req), esc = lookEsc;
   const name = u.display_name || u.username;
   const desc = [s.tag.charAt(0) + s.tag.slice(1).toLowerCase(), ev.title, s.voting ? "Tap to vote on LABS" : ""].filter(Boolean).join(" · ");

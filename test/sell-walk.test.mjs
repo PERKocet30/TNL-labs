@@ -31,7 +31,7 @@ t("prints (an edition) do: sizes × stock", keys({ category: "Art / Prints", sel
 t("a one-of-one sculpture: no sizes either", !keys({ category: "Sculpture & objects", sellType: "custom" }).includes("stock"));
 t("the first step is where a new form starts; an unknown step falls back to the first", W.swStep({}) === "what" && W.swStep({ _step: "nope" }) === "what");
 t("a draft picks up at its step — unless that step no longer applies", W.swStep({ _step: "price", category: "Tops" }) === "price" && W.swStep({ _step: "stock", category: "Original art", sellType: "custom" }) === "what");
-t("every step has a question written for it", W.SW_STEPS.every(([, q]) => q.length > 3) && W.SW_STEPS.map(([, q]) => q).join(" | ") === "What are you selling? | Which kind? | Who's selling it? | Photos | Tell people about it | Size & stock | Details | Price & shipping | Ready to list");
+t("every step has a question written for it", W.SW_STEPS.every(([, q]) => q.length > 3) && W.SW_STEPS.map(([, q]) => q).join(" | ") === "What are you selling? | What type of item is it? | How are you selling it? | Photos | Describe your item | Size & stock | Details | Price & shipping | Ready to list");
 
 console.log("\nWHO'S SELLING, IN THE DEPARTMENT'S WORDS");
 t("art asks: an original, prints or an edition, pre-owned art (the same three answers underneath)", W.SW_WHO.Art.map(([k]) => k).join() === "custom,brand,vintage" && W.SW_WHO.Art.map(([, l]) => l).join(" | ") === "An original | Prints or an edition | Pre-owned art");
@@ -49,7 +49,7 @@ t("editing keeps the full form: every section still there", ["Photos", "Pricing"
 t("the walk's screens reuse the form's field ids, so stashSell and the draft work unchanged", ['id="s-title"', 'id="s-desc"', 'id="s-price"', 'id="s-ship"', 'id="s-freeship"', 'id="s-offers"', 'id="s-ig"', 'id="sfile"', 'pick("s-cond"', 'id="s-brand"', "pvHTML(f)", "specFieldsHTML(f)", "sellCompareHTML(f)"].every((x) => walk.includes(x)));
 t("the step lives on the form, so a draft resumes where it left off", walk.includes("SELLFORM._step=step;sdSave()") && readFileSync(join(ROOT, "src/app/market/bag.js"), "utf8").includes("SELLFORM=d.f;"));
 t("a new form no longer starts on Tops — the walk asks", !readFileSync(join(ROOT, "src/app/market/market.js"), "utf8").includes('SELLFORM={category:"Tops"'));
-t("Next checks the step: a photo, a title, stock on a size, a price of at least $1", /Add at least one photo/.test(walk) && /Give it a title/.test(walk) && /Add stock to at least one size/.test(walk) && /Price must be at least \$1/.test(walk));
+t("Next checks the step: a photo, a title, stock on a size, a price of at least $1", /Add at least one photo/.test(walk) && /Add a title/.test(walk) && /Add stock to at least one size/.test(walk) && /price must be at least \$1/.test(walk));
 t("details can be skipped; nothing else can", (walk.match(/sw-skip/g) || []).length >= 2 && walk.includes('step==="details"?`<button type="button" class="sw-skip"'));
 t("the review's rows lead back to their step", walk.includes('data-swgo="${step}"') && walk.includes('[data-swgo]').valueOf());
 t("the review ends in the same Publish the form uses, with what you'll get above it", walk.includes('id="s-earn">${sellEarnHTML()}</div><button class="gx-btn" id="s-post">Publish</button>'));

@@ -16,7 +16,7 @@
               (owner/name, default PERKocet30/TNL-labs).
    The keys never leave the server: the page gets numbers and names, never a
    token, and an error from a service is reported as one plain line.
-   Answers are cached for 60 s (5 s on "Look again") and limited per admin, so
+   Answers are cached for 60 s (5 s on "Refresh") and limited per admin, so
    a refresh-happy admin can't run up the APIs; links are only ever GitHub's own. test/admin-systems.test.mjs runs it against pretend services.
 ================================================================ */
 const SYS_ENV = (k, d = "") => (process.env[k] || "").trim() || d;
@@ -98,7 +98,7 @@ async function sysGithub(liveCommit) {
   } catch (e) { return { on: true, error: /abort|timeout/i.test(e.message) ? "GitHub didn't answer in time." : sysLine(e.message) }; }
 }
 
-/* Cached a minute; "Look again" asks afresh, but a held-down button can't run up the APIs: 10 looks a minute per admin,
+/* Cached a minute; "Refresh" asks afresh, but a held-down button can't run up the APIs: 10 looks a minute per admin,
    each look fanning out to the services at most once every 5 s. */
 app.get("/api/admin/systems", auth, admin, rateLimit({ max: 10, windowMs: 60000, key: "user" }), async (req, res) => {
   const now = Date.now();

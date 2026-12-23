@@ -33,7 +33,7 @@ function pickVariant(l, variantId) {
   const vs = parseVariants(l);
   if (!vs.length) return null;
   const v = vs.find((x) => x.id === String(variantId || ""));
-  if (!v) return { error: "Pick a size first" };
+  if (!v) return { error: "Choose a size first." };
   if (v.qty < 1) return { error: `${variantLabel(v)} is sold out` };
   return v;
 }

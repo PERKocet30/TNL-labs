@@ -56,19 +56,19 @@ console.log("\nTOO BIG, OR NO ROOM — SAID AT ONCE");
 S = await boot({ TNL_VIDEO_MAX_MB: "1" });
 try {
   const d = await S.up(wide);
-  t("over the most LABS takes: 413 before the upload, in GB", d.s === 413 && /GB max/.test(d.j.error || ""));
+  t("over the most LABS takes: 413 before the upload, in GB", d.s === 413 && /limit is [\d.]+ GB/.test(d.j.error || ""));
 } finally { S.srv.kill(); }
 S = await boot({ TNL_VIDEO_SPARE_MB: String(10 * 1024 * 1024) });   // pretend the disk is nearly full
 try {
   const e = await S.up(wide);
-  t("no room on the disk: says so at once (507), nothing saved", e.s === 507 && /short on space/.test(e.j.error || ""));
+  t("no room on the disk: says so at once (507), nothing saved", e.s === 507 && /too large to upload right now|temporarily unavailable/.test(e.j.error || ""));
 } finally { S.srv.kill(); }
 
 console.log("\nSOURCE");
 const app = readFileSync(join(ROOT, "src/app/media/upload.js"), "utf8"), mix = readFileSync(join(ROOT, "src/app/compose/post-mixed.js"), "utf8");
 t("the app takes videos up to 2GB everywhere (no 650MB left)", /VID_MAX=2048\*1024\*1024/.test(app) && !/650\*1024\*1024/.test(mix + readFileSync(join(ROOT, "src/app/core/wire.js"), "utf8")));
-t("a too-big video says its size and what to do", app.includes("LABS takes up to 2GB. Trim it in Photos (Edit), or record at 1080p"));
-t("the bar says the size, and after 100% that a big one is being made 1080p", mix.includes('"Making it 1080p for LABS… a big video takes a minute or two"') && mix.includes('" of "+vidMB({size})'));
+t("a too-big video says its size and what to do", app.includes("Videos must be 2 GB or smaller. Trim it or record at 1080p."));
+t("the bar says the size, and after 100% that a big one is being made 1080p", mix.includes('"Optimizing your video. This can take a minute or two."') && mix.includes('" of "+vidMB({size})'));
 t("the server keeps the original only when making it smaller failed", readFileSync(join(ROOT, "src/server/uploads/upload-dm-notifications.js"), "utf8").includes("if (!ok) return videoFaststart(tmp, type.ext, land);   // never worse than before"));
 console.log(`\n  ${pass} passed, ${fail} failed`);
 if (fail) console.log(S.log().split("\n").slice(-15).join("\n"));

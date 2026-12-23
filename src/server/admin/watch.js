@@ -9,7 +9,7 @@
 db.exec(`CREATE TABLE IF NOT EXISTS alert_log (rule TEXT PRIMARY KEY, last_at INTEGER NOT NULL)`);
 const WATCH_RULES = [
   // [rule, count query over the last hour, threshold, what it means]
-  ["server_errors", "SELECT COUNT(*) n FROM error_log WHERE kind = 'server' AND created_at >= ?", 3, "server errors", "the server hit errors — some requests failed"],
+  ["server_errors", "SELECT COUNT(*) n FROM error_log WHERE kind = 'server' AND created_at >= ?", 3, "server errors", "server errors caused some requests to fail"],
   ["client_errors", "SELECT COUNT(*) n FROM error_log WHERE kind = 'client' AND created_at >= ?", 10, "app crashes on members' screens", "the app crashed on people's phones or computers"],
   ["failed_saves", "SELECT COUNT(*) n FROM glitch_events WHERE kind = 'action_failed' AND created_at >= ?", 3, "failed saves", "likes, posts or messages that didn't save"],
   ["rage_taps", "SELECT COUNT(*) n FROM glitch_events WHERE kind = 'rage_tap' AND created_at >= ?", 8, "rage taps", "people hammering a button that didn't seem to respond"],
@@ -81,7 +81,7 @@ async function watchTick(now, send) {
       `${joined} new member${joined === 1 ? "" : "s"} · ${posted} post${posted === 1 ? "" : "s"}.`,
       errs.length ? `Errors: ${errs.map((e) => e.n + " " + e.kind).join(", ")}.` : "Errors: none.",
       ...topErr.map((e) => `Most often: ${e.n}× ${String(e.message || "").slice(0, 120)}`),
-      gl.length ? `Glitches: ${gl.map((g) => g.n + " " + (NAME[g.kind] || g.kind)).join(", ")}.` : "Glitches: none — it felt smooth.",
+      gl.length ? `Glitches: ${gl.map((g) => g.n + " " + (NAME[g.kind] || g.kind)).join(", ")}.` : "Glitches: none.",
       ...hot.map((h) => `Worst spot: ${h.n}× ${NAME[h.kind] || h.kind} at ${h.place}${h.detail ? " — " + h.detail : ""}`),
     ];
     markSent.run("digest", now);

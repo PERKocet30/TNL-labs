@@ -20,7 +20,7 @@ let ME = null, TAB = "echohome", RANGE = 30, D = {}, TOASTT = null;
 /* the sections, in groups (the sidebar shows the groups; the phone's bar shows the first four and More) */
 const TABS = [["echohome", "Echo"], ["home", "Home"], ["market", "Market"], ["orders", "Orders"], ["listings", "Listings"], ["sellers", "Sellers"],
   ["people", "Members"], ["content", "Content"], ["events", "Events"], ["instagram", "Instagram"], ["echo", "Help desk"], ["analytics", "Analytics"], ["health", "Health"], ["systems", "Systems"], ["knowledge", "Knowledge"], ["settings", "Settings"]];
-const GROUPS = [["Echo", ["echohome", "systems"]], ["The shop", ["market"]], ["People", ["people", "content", "events", "instagram"]], ["LABS itself", ["knowledge", "echo", "settings"]], ["Under the hood", ["analytics", "health"]]];
+const GROUPS = [["Echo", ["echohome", "systems"]], ["Commerce", ["market"]], ["People", ["people", "content", "events", "instagram"]], ["LABS itself", ["knowledge", "echo", "settings"]], ["System", ["analytics", "health"]]];
 /* Systems stays up front, second after Echo (2026-11-04: "I said I wanted this at the front of the admin dashboard") */
 /* old links and old data-go targets still land somewhere sensible; a folded section opens on its tab (SUBTAB is read by 5-market and 7-systems5-health) */
 const OLD_TABS = { today: "home", system: "settings", orders: "market", listings: "market", sellers: "market" };
@@ -176,8 +176,8 @@ function paint() {
      so Log in opens the app's log-in straight away and comes back here. */
   if (!ME) { const back = "/?login=1&next=" + encodeURIComponent("/admin" + location.hash);
     app.innerHTML = `<div class="gate"><div><div class="brand"><img class="bwm" src="/labs-wordmark-ink.png" alt="LABS"> Admin</div>
-    <h1>Admins only</h1><p>${TOKEN ? "This account isn't an admin. Log in with one and you'll come straight back here."
-      : "This browser isn't signed in — LABS on your home screen keeps its own sign-in, so email links open here signed out. Log in once and it'll remember you."}</p><a class="btn" id="adminlogin" href="${esc(back)}">Log in</a></div></div>`; return; }
+    <h1>Admin access required</h1><p>${TOKEN ? "This account doesn't have admin access. Log in with an admin account to continue."
+      : "Log in to continue. LABS on your home screen uses a separate login from this browser."}</p><a class="btn" id="adminlogin" href="${esc(back)}">Log in</a></div></div>`; return; }
   const mvb = admMvBefore();   // the design language's motion (1-motion.js)
   const n = (k) => (D.pulse && (k === "home" || k === "echohome") && D.pulse.inbox.length) || (D.pulse && k === "content" && (D.pulse.inbox.find((i) => i.kind === "reports") || {}).n) || (k === "instagram" && D.instagram?.unread) || 0;
   const badge = (k) => n(k) ? `<b>${n(k)}</b>` : "";

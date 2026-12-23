@@ -304,13 +304,13 @@ try {
   const seenBefore = seen.length;
   mode = "401-after-tool";
   const a9 = await ask("tok-admin", "numbers?");
-  t("a bad key answers in plain words and marks the turn failed", a9.failed === true && /key in Railway/.test(a9.text) && seen.length === seenBefore + 2);
+  t("a bad key answers in plain words and marks the turn failed", a9.failed === true && /rejected the API key/.test(a9.text) && seen.length === seenBefore + 2);
   mode = "ok"; script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Back." }] }];
   const a10 = await ask("tok-admin", "ok now?");
   const replay = seen.at(-1).body.messages;
   const uses = replay.flatMap((m) => m.role === "assistant" ? m.content.filter((b) => b.type === "tool_use").map((b) => b.id) : []);
   const results = replay.flatMap((m) => m.role === "user" ? m.content.filter((b) => b.type === "tool_result").map((b) => b.tool_use_id) : []);
-  t("the next question replays whole: every tool call has its result, and the failure rides as Echo's own words", a10.text === "Back." && uses.length && uses.every((id) => results.includes(id)) && replay.some((m) => m.role === "assistant" && m.content.some((b) => b.type === "text" && /key in Railway/.test(b.text))));
+  t("the next question replays whole: every tool call has its result, and the failure rides as Echo's own words", a10.text === "Back." && uses.length && uses.every((id) => results.includes(id)) && replay.some((m) => m.role === "assistant" && m.content.some((b) => b.type === "text" && /rejected the API key/.test(b.text))));
   mode = "500"; const a11 = await ask("tok-admin", "hello?"); mode = "ok";
   t("Claude failing on its side reads as plain words, never raw API text, and lands in the errors log", a11.failed && a11.text === "Claude had a problem on its side. Ask again in a moment." && !!db.prepare("SELECT 1 FROM error_log WHERE kind = 'echo'").get());
   t("an empty question is refused; a long one is kept to 4000", (await call("tok-admin", "POST", "/api/echo/ask", { q: "  " })).s === 400);

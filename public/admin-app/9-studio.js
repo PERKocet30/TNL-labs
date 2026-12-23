@@ -2,7 +2,7 @@
    unchanged in substance: what producers do with the beat maker. Reached from
    Content → Studio stats. */
 LOADERS.studio = async () => { D.studio = await req("/api/admin/studio"); };
-VIEWS.studio = () => `${pageHead("Studio stats", "What producers do with the beat maker.", `<button class="btn ghost sm" data-go="analytics">Back to Analytics</button>`)}
+VIEWS.studio = () => `${pageHead("Studio stats", "How producers use the beat maker.", `<button class="btn ghost sm" data-go="analytics">Back to Analytics</button>`)}
   <div class="studio" style="margin-top:12px">${studioHTML()}</div>`;
 function studioHTML(){
   const d=D.studio;
@@ -11,14 +11,14 @@ function studioHTML(){
   const maxF=Math.max(1,f.opened);
   const names={kick:"KICK",snare:"SNARE",hat:"HAT",clap:"CLAP",perc:"PERC",bass:"808",synth:"SYNTH"};
   return `
-  <div class="hero"><h1>Studio</h1><p>What producers do with it. This decides what gets built next — not my taste, not yours.</p></div>
+  <div class="hero"><h1>Studio</h1><p>How producers use the beat maker.</p></div>
 
   <div class="panel">
-    <h3>WHICH BUILT-IN SOUNDS PRODUCERS THROW AWAY</h3>
+    <h3>MOST REPLACED BUILT-IN SOUNDS</h3>
     <p style="font-size:13px;line-height:1.7;color:var(--dim);margin-bottom:14px">
       Someone replacing a built-in voice with their own sample is the most honest quality
       signal there is: they heard it, didn't like it, and did something about it.
-      <b style="color:var(--tx)">Whatever's at the top of this list is what I fix next.</b>
+      <b style="color:var(--tx)">The most replaced sounds are listed first.</b>
     </p>
     ${d.replaced.length?`<div class="bars">${(()=>{
       const max=Math.max(...d.replaced.map(x=>x.n));
@@ -29,11 +29,11 @@ function studioHTML(){
       </div>`).join("");
     })()}</div>
     <p class="mono dim" style="margin-top:10px;line-height:1.6">Replaced by ${d.replaced.reduce((s,x)=>s+x.people,0)} producer(s). Red because it's a complaint.</p>`
-    :`<div class="empty">Nobody's replaced a built-in sound yet.<br><br>Either they're fine — or nobody's opened the studio. Check the funnel.</div>`}
+    :`<div class="empty">No built-in sounds replaced yet<br><br>Check the usage funnel for Studio activity.</div>`}
   </div>
 
   <div class="panel">
-    <h3>DOES ANYONE ACTUALLY USE IT</h3>
+    <h3>USAGE FUNNEL</h3>
     <div class="bars">${[["Opened the studio",f.opened],["Pressed play",f.played],["Saved a draft",f.saved],["Published to #beats",f.published],["Exported a WAV",f.exported]]
       .map(([l,n],i,arr)=>{
         const prev=i?arr[i-1][1]:n; const drop=prev-n;
@@ -44,8 +44,8 @@ function studioHTML(){
           <div class="track"><div class="fill" style="width:${(n/maxF)*100}%;${bad?"background:var(--red)":""}"></div></div>
           ${bad?`<div class="mono" style="color:var(--red);font-size:9px;margin-top:3px">↓ lost ${drop} here</div>`:""}
         </div>`}).join("")}</div>
-    ${!f.opened?`<div class="rep" style="margin-top:12px"><div class="rt">Nobody has opened the studio.</div>
-      <div class="rb">The most technically involved thing in the app and it has zero users. That's not a sound quality problem — you can't be let down by a sound you never heard. Something upstream is stopping them: they don't know it's there, it looks like work, or they came for something else. Ask one person.</div></div>`:""}
+    ${!f.opened?`<div class="rep" style="margin-top:12px"><div class="rt">No Studio activity yet</div>
+      <div class="rb">Members may not know the Studio exists. Consider asking a producer for feedback.</div></div>`:""}
   </div>
 
   <div class="cards">
@@ -60,10 +60,10 @@ function studioHTML(){
   </div>
 
   <div class="panel">
-    <h3>THE SPEC — WHAT REAL SOUNDS MEASURE vs WHAT I BUILT</h3>
+    <h3>UPLOADED SOUNDS COMPARED WITH BUILT-IN SOUNDS</h3>
     <p style="font-size:13px;line-height:1.7;color:var(--dim);margin-bottom:14px">
       Measured in the browser while each sample was being decoded to play. Numbers only —
-      never the audio. <b style="color:var(--tx)">Where these disagree, mine is wrong.</b>
+      never the audio. <b style="color:var(--tx)">Large differences suggest a built-in sound needs adjusting.</b>
       This is the spec for the built-in sounds, written by the people using them.
     </p>
     ${d.shape&&d.shape.length?`<div class="scrollx"><table>
@@ -75,7 +75,7 @@ function studioHTML(){
         if(m){
           if(fund&&m.fund){
             const off=Math.round((fund-m.fund)/m.fund*100);
-            if(Math.abs(off)>15)rows.push(`pitch ${off>0?"+":""}${off}% — mine sits at ${m.fund}Hz, theirs at ${fund}Hz`);
+            if(Math.abs(off)>15)rows.push(`pitch ${off>0?"+":""}${off}%. Built-in:  ${m.fund}Hz, theirs at ${fund}Hz`);
           }
           if(x.decay&&m.decay){
             const off=Math.round((x.decay-m.decay)/m.decay*100);
@@ -95,27 +95,27 @@ function studioHTML(){
           <td class="mono dim" style="font-size:10px">${m?esc(m.note):"—"}</td>
           <td style="max-width:240px">${rows.length
             ? rows.map(r=>`<div class="mono" style="color:var(--red);font-size:9px;line-height:1.5">→ ${esc(r)}</div>`).join("")
-            : `<span class="mono" style="color:var(--green);font-size:9px">mine's in the ballpark</span>`}</td>
+            : `<span class="mono" style="color:var(--green);font-size:9px">close match</span>`}</td>
         </tr>`;}).join("")}</tbody></table></div>
       <p class="mono dim" style="margin-top:10px;line-height:1.6">
         Red = a measurable gap between my synth and what producers actually use. Not taste — arithmetic.</p>`
-    :`<div class="empty">No sounds measured yet.<br><br>The moment a producer uploads a kick, this table tells me exactly how wrong mine is.</div>`}
+    :`<div class="empty">No sounds measured yet.<br><br>Results appear after a producer uploads a sound.</div>`}
   </div>
 
   <div class="panel">
-    <h3>WHAT FORMATS THEY BRING</h3>
+    <h3>UPLOADED FORMATS</h3>
     ${d.formats.length?`<div class="scrollx"><table>
       <thead><tr><th>FORMAT</th><th>UPLOADS</th><th>PEOPLE</th><th>AVG SIZE</th></tr></thead>
       <tbody>${d.formats.map(x=>`<tr>
         <td><b>${esc(x.fmt.toUpperCase())}</b></td><td>${x.n}</td><td>${x.people}</td>
         <td class="mono dim">${(x.avg_bytes/1024).toFixed(0)} KB</td>
       </tr>`).join("")}</tbody></table></div>
-      <p class="mono dim" style="margin-top:10px;line-height:1.6">If a format shows up that we reject, that's a silent wall. AIFF was one — a producer's Logic kit would've bounced.</p>`
+      <p class="mono dim" style="margin-top:10px;line-height:1.6">Shows which file formats producers upload.</p>`
     :`<div class="empty">No sounds uploaded yet.</div>`}
   </div>
 
   ${d.slots.length?`<div class="panel">
-    <h3>WHAT SOUNDS THEY NEED MOST</h3>
+    <h3>MOST UPLOADED SOUND TYPES</h3>
     <div class="bars">${(()=>{const max=Math.max(...d.slots.map(x=>x.n));
       return d.slots.map(x=>`<div class="bar"><span class="lab">${esc(x.slot.toUpperCase())}</span>
         <div class="track"><div class="fill" style="width:${(x.n/max)*100}%"></div></div>
@@ -123,16 +123,16 @@ function studioHTML(){
   </div>`:""}
 
   ${d.voiceUse.length?`<div class="panel">
-    <h3>WHICH TRACKS GET USED AT ALL</h3>
+    <h3>TRACK USAGE</h3>
     <div class="bars">${(()=>{const max=Math.max(...d.voiceUse.map(x=>x.n));
       return d.voiceUse.map(x=>`<div class="bar"><span class="lab">${esc((names[x.id]||x.id).toUpperCase())}</span>
         <div class="track"><div class="fill" style="width:${(x.n/max)*100}%"></div></div>
         <span class="n">${x.n}</span></div>`).join("")})()}</div>
-    <p class="mono dim" style="margin-top:10px;line-height:1.6">A track nobody touches is a track that should be cut, not improved. Dead weight makes the whole thing look harder than it is.</p>
+    <p class="mono dim" style="margin-top:10px;line-height:1.6">Consider removing tracks that are rarely used.</p>
   </div>`:""}
 
   <div class="panel">
-    <h3>WHERE THE LINE IS</h3>
+    <h3>DATA AND PRIVACY</h3>
     <p style="font-size:13px;line-height:1.7;color:var(--dim)">
       <b style="color:var(--green)">We measure:</b> the shape of an uploaded sound — pitch, length,
       brightness, level. Computed in the browser while it's already decoded to play. Only the

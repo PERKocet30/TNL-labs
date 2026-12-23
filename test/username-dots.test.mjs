@@ -41,7 +41,7 @@ try {
   t("the name check says a final dot isn't valid", chk.valid === false);
   const reg = await (await fetch(BASE + "/api/auth/register", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "newname.", displayName: "N", email: "n@x.com", password: "longpassword123", roles: ["Model"] }) })).json();
-  t("signup refuses it", /bad username|invite-only/.test(reg.error || ""));
+  t("signup refuses it", /valid username|invite only/.test(reg.error || ""));
 
   console.log("\nLINKS THE APP SHARES");
   const app = readFileSync(join(ROOT, "public/index.html"), "utf8");

@@ -18,7 +18,7 @@ PPREF.k = "joined"; PPREF.up = false;   // newest first, every time (v3.2)
 const pwide = () => matchMedia("(min-width:1024px)").matches;
 const pview = () => PPREF[pwide() ? "viewWide" : "viewPhone"] || (pwide() ? "table" : "cards");
 const psave = () => { try { localStorage.setItem("tnl-admin-people", JSON.stringify(PPREF)); } catch (e) {} };
-const PFILTERS = [["all", "Everyone"], ["new", "New this week"], ["silent", "Never posted"], ["quiet", "Gone quiet"],
+const PFILTERS = [["all", "Everyone"], ["new", "New this week"], ["silent", "Never posted"], ["quiet", "Inactive"],
   ["tournament", "In the tournament"], ["sellers", "Sellers"], ["unverified", "Unverified"], ["suspended", "Suspended"], ["admins", "Admins"]];
 
 LOADERS.people = async () => {
@@ -110,16 +110,16 @@ function presultsHTML() {
 async function downloadMembers() {
   try {
     const r = await fetch("/api/admin/members.csv", { headers: TOKEN ? { Authorization: "Bearer " + TOKEN } : {} });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't make the file");
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't create the file. Try again.");
     const b = await r.blob(), a = document.createElement("a"), name = (/filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "") || [])[1] || "tnl-labs-members.csv";
     a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast("Downloaded — it has everyone's email, keep it somewhere safe");
+    toast("Downloaded. This file contains member emails, so store it securely.");
   } catch (e) { toast(e.message); }
 }
 
 VIEWS.people = () => `
-  ${pageHead("Members", "Every member's account, activity and standing. Tap a row to open their record.", `<button class="btn ghost sm" id="pcsv">${I.down} Export CSV</button>`)}
+  ${pageHead("Members", "View and manage member accounts.", `<button class="btn ghost sm" id="pcsv">${I.down} Export CSV</button>`)}
   ${globeHTML()}
   <div class="tb">
     <div class="srch">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="pq" placeholder="Search name, username or email" value="${esc(PQ)}" autocomplete="off" aria-label="Search members"></div>
@@ -133,9 +133,9 @@ VIEWS.people = () => `
   <div id="pres">${presultsHTML()}</div>
 
   <details class="more"><summary>${I.msg} Message a group</summary>
-    <p class="dim" style="font-size:13px;margin-bottom:10px">Lands as a DM from you — one chat per person. Use it rarely; it's your loudest tool.</p>
-    <select class="sel" id="bcto" aria-label="Who gets it"><option value="silent">Everyone who's never posted</option><option value="quiet">Everyone quiet for 2+ weeks</option><option value="all">Everyone</option></select>
-    <textarea class="in" id="bcbody" rows="3" style="margin-top:8px" placeholder="Say something worth opening the app for…"></textarea>
+    <p class="dim" style="font-size:13px;margin-bottom:10px">Sends each person a message from you. Use sparingly.</p>
+    <select class="sel" id="bcto" aria-label="Recipients"><option value="silent">Members who haven't posted</option><option value="quiet">Members inactive for 2+ weeks</option><option value="all">Everyone</option></select>
+    <textarea class="in" id="bcbody" rows="3" style="margin-top:8px" placeholder="Write a message…"></textarea>
     <button class="btn" id="bcsend" style="margin-top:8px">Send</button>
   </details>`;
 
@@ -158,8 +158,8 @@ WIRES.people = () => {
   wirePeopleResults(); globeWire();
   const bc = $("#bcsend"); if (bc) bc.onclick = async () => {
     const body = $("#bcbody").value.trim(), target = $("#bcto").value;
-    if (!body) return toast("Write something first");
-    const who = { all: "everyone", silent: "everyone who's never posted", quiet: "everyone who's gone quiet" }[target];
+    if (!body) return toast("Enter a message first.");
+    const who = { all: "everyone", silent: "everyone who's never posted", quiet: "inactive members" }[target];
     if (!(await confirmIt(`Message ${who}?`, `"${body.slice(0, 140)}"\n\nOne DM each, from you. This can't be undone.`, { ok: "Send" }))) return;
     const r = await act(() => req("/api/admin/broadcast", { method: "POST", body: { body, target } }), (d) => "Sent to " + d.sent);
     if (r) $("#bcbody").value = "";

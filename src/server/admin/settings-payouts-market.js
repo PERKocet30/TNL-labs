@@ -140,7 +140,7 @@ app.get("/api/market/meta", maybeAuth, (req, res) => {
    who started the long Standard signup and never finished it starts again
    the short way; anyone who finished keeps what they have. */
 app.post("/api/market/connect", auth, verified, async (req, res) => {
-  if (!PAYMENTS_ENABLED) return res.status(400).json({ error: "payments aren't switched on yet" });
+  if (!PAYMENTS_ENABLED) return res.status(400).json({ error: "Payments aren't available yet." });
   let acct = req.user.stripe_account, kind = req.user.stripe_kind || "standard";
   const base = baseUrl(req);
   const who = { email: req.user.email, username: req.user.username, profileUrl: `${base}/u/${encodeURIComponent(req.user.username)}` };
@@ -171,7 +171,7 @@ app.get("/api/market/connect/status", auth, async (req, res) => {
 });
 
 app.get("/api/market/connect/dashboard", auth, async (req, res) => {
-  if (!req.user.stripe_account) return res.status(400).json({ error: "not connected" });
+  if (!req.user.stripe_account) return res.status(400).json({ error: "Payouts aren't connected." });
   const l = await loginLink(req.user.stripe_account, req.user.stripe_kind);
   if (l.error) return res.status(502).json({ error: l.error });
   res.json({ url: l.url });
@@ -210,7 +210,7 @@ app.get("/api/market", maybeAuth, (req, res) => {
 app.get("/api/market/:id", maybeAuth, (req, res, next) => {
   if (!/^\d+$/.test(req.params.id)) return next();
   const r = db.prepare(`${LISTING_SELECT} WHERE l.id = ?`).get(Number(req.params.id));
-  if (!r || r.kind === "loop") return res.status(404).json({ error: "no listing" });
+  if (!r || r.kind === "loop") return res.status(404).json({ error: "Listing not found." });
   if (!req.user || req.user.id !== r.seller_id) {
     db.prepare(`UPDATE listings SET views = views + 1 WHERE id = ?`).run(r.id);
     if (req.user) db.prepare(
@@ -249,16 +249,16 @@ app.post("/api/market", auth, verified, rateLimit({ max: 15, windowMs: 3600000, 
   /* Payouts first — but ONLY if money is involved. A producer giving a loop
      away shouldn't have to hand Stripe their bank details first; that would
      kill the exact behaviour we most want. Free loops list with nothing. */
-  if (!settingBool("marketOpen")) return res.status(403).json({ error: "The market's closed right now." });
+  if (!settingBool("marketOpen")) return res.status(403).json({ error: "The Market is closed right now." });
   const minRep = Number(setting("minRepToSell")) || 0;
   if (req.user.rep < minRep) {
-    return res.status(403).json({ error: `You need ${minRep} rep to sell — post work and let people back it first.` });
+    return res.status(403).json({ error: `You need ${minRep} rep to sell. You earn rep when people engage with your work.` });
   }
   if (PAYMENTS_ENABLED && !free && !req.user.stripe_ready) {
     return res.status(403).json({
       error: isLoop
-        ? "Set up payouts to sell loops — or set the price to 0 and give it away free"
-        : "Set up payouts before you list — it takes a minute and it's how you get paid",
+        ? "Set up payouts to sell loops, or set the price to $0 to offer it for free."
+        : "Set up payouts before you create a listing.",
       needsPayouts: true,
     });
   }
@@ -266,22 +266,22 @@ app.post("/api/market", auth, verified, rateLimit({ max: 15, windowMs: 3600000, 
   const { title, description, price, shipping, category, brand, size, condition, colour, images, shipsFrom, acceptsOffers,
           audioUrl, bpm, musicalKey, stems, quantity } = body;
   const vars = isLoop ? [] : cleanVariants(body.variants);
-  if (vars.length && !stockOf(vars)) return res.status(400).json({ error: "add stock to at least one size" });
-  if (!title?.trim()) return res.status(400).json({ error: "title required" });
+  if (vars.length && !stockOf(vars)) return res.status(400).json({ error: "Add stock to at least one size." });
+  if (!title?.trim()) return res.status(400).json({ error: "Add a title." });
 
   if (isLoop) {
     if (!audioUrl || !String(audioUrl).startsWith("/uploads/")) {
-      return res.status(400).json({ error: "upload the audio first" });
+      return res.status(400).json({ error: "Upload an audio file first." });
     }
-    if (cents !== 0 && cents < 100) return res.status(400).json({ error: "either free, or at least $1" });
+    if (cents !== 0 && cents < 100) return res.status(400).json({ error: "Set the price to $0 or at least $1." });
   } else {
-    if (!Number.isFinite(cents) || cents < 100) return res.status(400).json({ error: "price must be at least 1.00" });
+    if (!Number.isFinite(cents) || cents < 100) return res.status(400).json({ error: "The price must be at least $1." });
   }
-  if (cents > 5000000) return res.status(400).json({ error: "price too high" });
+  if (cents > 5000000) return res.status(400).json({ error: "This price is too high." });
 
   const imgs = listingImgs(images);
   // A loop is heard, not seen — artwork is optional.
-  if (!isLoop && !imgs.length) return res.status(400).json({ error: "add at least one photo" });
+  if (!isLoop && !imgs.length) return res.status(400).json({ error: "Add at least one photo." });
 
   const cat = isLoop
     ? (LOOP_CATEGORIES.includes(category) ? category : "Loop")
@@ -310,8 +310,8 @@ app.post("/api/market", auth, verified, rateLimit({ max: 15, windowMs: 3600000, 
 
 app.patch("/api/market/:id", auth, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.seller_id !== req.user.id) return res.status(403).json({ error: "not yours" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.seller_id !== req.user.id) return res.status(403).json({ error: "You don't have permission to change this." });
   const { title, description, price, status, shipping, quantity, images,
           brand, size, condition, colour, category, shipsFrom, acceptsOffers,
           bpm, musicalKey, stems } = req.body || {};
@@ -319,7 +319,7 @@ app.patch("/api/market/:id", auth, (req, res) => {
   let imgs = null;
   if (images !== undefined) {
     imgs = listingImgs(images);
-    if (!isLoop && !imgs.length) return res.status(400).json({ error: "keep at least one photo" });
+    if (!isLoop && !imgs.length) return res.status(400).json({ error: "Keep at least one photo." });
   }
   const next = {
     title: (title ?? l.title).toString().slice(0, 120),
@@ -347,9 +347,9 @@ app.patch("/api/market/:id", auth, (req, res) => {
   };
   /* Free loops are legal (price 0) — the old unconditional check made
      them permanently uneditable. */
-  if (!Number.isFinite(next.price_cents) || !Number.isFinite(next.shipping_cents)) return res.status(400).json({ error: "That price isn't a number." });   // NaN slipped past the checks below (2026-11-15)
-  if (next.price_cents < 100 && !(isLoop && next.price_cents === 0)) return res.status(400).json({ error: "price too low" });
-  if (next.price_cents > 5000000) return res.status(400).json({ error: "price too high" });   // the same cap as a new listing
+  if (!Number.isFinite(next.price_cents) || !Number.isFinite(next.shipping_cents)) return res.status(400).json({ error: "Enter a valid price." });   // NaN slipped past the checks below (2026-11-15)
+  if (next.price_cents < 100 && !(isLoop && next.price_cents === 0)) return res.status(400).json({ error: "This price is too low." });
+  if (next.price_cents > 5000000) return res.status(400).json({ error: "This price is too high." });   // the same cap as a new listing
   /* Variants replace size and quantity: the stock is theirs to add up. */
   next.variants = l.variants || "[]";
   if (!isLoop && req.body?.variants !== undefined) {
@@ -368,15 +368,15 @@ app.patch("/api/market/:id", auth, (req, res) => {
 
 app.delete("/api/market/:id", auth, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.seller_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "not yours" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.seller_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "You don't have permission to change this." });
   db.prepare(`UPDATE listings SET status = 'removed', taken_down = CASE WHEN ? THEN 1 ELSE taken_down END, updated_at = ? WHERE id = ?`).run(l.seller_id !== req.user.id ? 1 : 0, Date.now(), l.id);   // an admin removing someone else's: it stays down (2026-11-15)
   res.json({ ok: true });
 });
 
 app.post("/api/market/:id/like", auth, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
   const has = db.prepare(`SELECT 1 FROM listing_likes WHERE listing_id = ? AND user_id = ?`).get(l.id, req.user.id);
   if (has) { db.prepare(`DELETE FROM listing_likes WHERE listing_id = ? AND user_id = ?`).run(l.id, req.user.id); return res.json({ liked: false }); }
   db.prepare(`INSERT INTO listing_likes (listing_id, user_id, created_at) VALUES (?,?,?)`).run(l.id, req.user.id, Date.now());
@@ -387,13 +387,13 @@ app.post("/api/market/:id/like", auth, (req, res) => {
 /* ---- offers ---- */
 app.post("/api/market/:id/offer", auth, verified, rateLimit({ max: 20, windowMs: 3600000, key: "user" }), (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.status !== "active") return res.status(400).json({ error: "listing isn't available" });
-  if (l.seller_id === req.user.id) return res.status(400).json({ error: "can't offer on your own listing" });
-  if (!l.accepts_offers) return res.status(400).json({ error: "seller isn't taking offers" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.status !== "active") return res.status(400).json({ error: "This listing isn't available." });
+  if (l.seller_id === req.user.id) return res.status(400).json({ error: "You can't make an offer on your own listing." });
+  if (!l.accepts_offers) return res.status(400).json({ error: "This seller isn't accepting offers." });
   const cents = Math.round(Number(req.body?.amount) * 100);
-  if (!Number.isFinite(cents) || cents < 100) return res.status(400).json({ error: "offer too low" });
-  if (cents > l.price_cents) return res.status(400).json({ error: "offer is above asking price — just buy it" });
+  if (!Number.isFinite(cents) || cents < 100) return res.status(400).json({ error: "Enter a higher offer." });
+  if (cents > l.price_cents) return res.status(400).json({ error: "Your offer is higher than the asking price. You can buy it now instead." });
   db.prepare(`UPDATE offers SET status='withdrawn' WHERE listing_id=? AND buyer_id=? AND status='pending'`).run(l.id, req.user.id);
   db.prepare(`INSERT INTO offers (listing_id, buyer_id, amount_cents, created_at) VALUES (?,?,?,?)`)
     .run(l.id, req.user.id, cents, Date.now());
@@ -403,15 +403,15 @@ app.post("/api/market/:id/offer", auth, verified, rateLimit({ max: 20, windowMs:
 
 app.post("/api/offers/:id/:action", auth, (req, res) => {
   const o = db.prepare(`SELECT * FROM offers WHERE id = ?`).get(Number(req.params.id));
-  if (!o) return res.status(404).json({ error: "no offer" });
+  if (!o) return res.status(404).json({ error: "Offer not found." });
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(o.listing_id);
   const action = req.params.action;
   if (action === "withdraw") {
-    if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "not yours" });
+    if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "You don't have permission to change this." });
     db.prepare(`UPDATE offers SET status='withdrawn' WHERE id=?`).run(o.id);
     return res.json({ ok: true });
   }
-  if (l.seller_id !== req.user.id) return res.status(403).json({ error: "not your listing" });
+  if (l.seller_id !== req.user.id) return res.status(403).json({ error: "You can only change your own listings." });
   if (action === "decline") {
     db.prepare(`UPDATE offers SET status='declined' WHERE id=?`).run(o.id);
     notify(o.buyer_id, req.user.id, "offer_declined", null, `declined your offer on "${l.title}"`, l.id);
@@ -420,9 +420,9 @@ app.post("/api/offers/:id/:action", auth, (req, res) => {
   if (action === "accept") {
     db.prepare(`UPDATE offers SET status='accepted' WHERE id=?`).run(o.id);
     db.prepare(`UPDATE offers SET status='declined' WHERE listing_id=? AND id!=? AND status='pending'`).run(l.id, o.id);
-    notify(o.buyer_id, req.user.id, "offer_accepted", null, `accepted your offer on "${l.title}" — go buy it`, l.id);
+    notify(o.buyer_id, req.user.id, "offer_accepted", null, `accepted your offer on "${l.title}". You can buy it now.`, l.id);
     return res.json({ ok: true });
   }
-  res.status(400).json({ error: "unknown action" });
+  res.status(400).json({ error: "This action isn't supported." });
 });
 

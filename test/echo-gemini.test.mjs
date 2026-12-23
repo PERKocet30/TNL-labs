@@ -142,14 +142,14 @@ try {
   console.log("\nWHEN GOOGLE SAYS NO — plain words, and the next question works");
   G.mode = "busy";
   const b1 = await ask("still there?");
-  t("the key's limit used up: one plain line that says how to carry on", b1 && b1.failed && /limit for this key is used up/.test(b1.text) && /pick another/.test(b1.text));
+  t("the key's limit used up: one plain line that says how to carry on", b1 && b1.failed && /limit for this key is used up/.test(b1.text) && /choose another/.test(b1.text));
   G.mode = "safety";
   const b2 = await ask("hm?");
-  t("Gemini won't answer: says so, as Gemini", b2 && b2.failed && b2.text === "Gemini wouldn't answer that one.");
+  t("Gemini won't answer: says so, as Gemini", b2 && b2.failed && b2.text === "Gemini declined to answer.");
   /* v1.1, "It doesn't seem to be working": the first real question sat on Thinking for three minutes */
   t("Gemini is asked to think lightly and to stream its thinking", G.seen[0].body.generationConfig.thinkingConfig.thinkingLevel === "low" && G.seen[0].body.generationConfig.thinkingConfig.includeThoughts === true);
   G.mode = "silent"; const s0 = Date.now(), b5 = await ask("anyone there?");
-  t("Google goes quiet: given up on after the quiet limit, not three minutes — and said plainly", b5 && b5.failed && /went quiet/.test(b5.text) && /pick another/.test(b5.text) && Date.now() - s0 < 5000);
+  t("Google goes quiet: given up on after the quiet limit, not three minutes — and said plainly", b5 && b5.failed && /didn't respond/.test(b5.text) && /choose another/.test(b5.text) && Date.now() - s0 < 5000);
   G.mode = "nothink"; G.script = [[{ text: "Here without the settings." }]];
   const n0 = G.seen.length, b6 = await ask("and now?");
   t("a model that won't take the thinking settings is asked again without them", b6 && b6.text === "Here without the settings." && G.seen.length === n0 + 2 && !G.seen.at(-1).body.generationConfig.thinkingConfig);
@@ -185,7 +185,7 @@ try {
   const d1 = await ask("busy?");
   t("\"experiencing high demand\" once: asked again, and the answer comes", d1 && d1.text === "Got through." && !d1.failed && G.demand === 1);
   G.mode = "demand"; const d0 = G.seen.length, d2 = await ask("still busy?");
-  t("…still busy after two more tries: said plainly as Google's side", d2 && d2.failed && /overloaded right now/.test(d2.text) && G.seen.length === d0 + 3);
+  t("…still busy after two more tries: said plainly as Google's side", d2 && d2.failed && /overloaded/.test(d2.text) && G.seen.length === d0 + 3);
   G.mode = "broke"; const d3 = await ask("and credit?");
   t("the project is out of credit: says so, and where to top up", d3 && d3.failed && /out of credit/.test(d3.text) && /ai\.studio\/projects/.test(d3.text));
   G.mode = "ok";

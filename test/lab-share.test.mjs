@@ -35,7 +35,7 @@ try {
   const ids = [...part("app/core/theme-labs-api.js").matchAll(/^\s*\{id:"([a-z]+)",name:"/gm)].map((m) => m[1]);
   t("every lab has one", ids.length === 7 && ids.every((id) => app[id] && app[id].length > 30));
   t("…the same in the app and on the shared page", JSON.stringify(app) === JSON.stringify(server));
-  t("Visual says upload your art, Music says upload your songs", /^Upload your art/.test(app.pharmacy) && /^Upload your songs/.test(app.culture));
+  t("Visual says upload your art, Music says upload your songs", /^Share your art/.test(app.pharmacy) && /^Upload songs/.test(app.culture));
   t("each is brief enough to send (one line, under 120 characters)", Object.values(app).every((c) => c.length < 120 && !c.includes("\n")));
 
   console.log("\nIN THE APP");
@@ -51,7 +51,7 @@ try {
   t("…its #tags", h.includes("#painting") && h.includes("#photography"));
   t("…recent finished work, never a suspended member's or a chat message", h.includes(`/p/${art}`) && !h.includes(`/p/${hidden}`) && !h.includes(`/p/${talk}`));
   t("…one button into the lab", h.includes(`href="/?l=visual"`) && /Join and step into \/\/ Visual/.test(h));
-  t("Music's page says upload your songs", (await (await fetch(B + "/l/music")).text()).includes("Upload your songs"));
+  t("Music's page says upload your songs", (await (await fetch(B + "/l/music")).text()).includes("Upload songs and beats"));
   t("a lab that doesn't exist is a 404", (await fetch(B + "/l/nope")).status === 404);
 
   console.log("\nTHE PICTURE A SHARED LAB LINK SHOWS");
