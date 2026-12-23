@@ -104,7 +104,7 @@ try {
   const names = tools.map((x) => x.name);
   t("tools cover the dashboard (overview, members, orders, reports, events, systems…)", ["overview", "members", "member", "orders", "reports", "events", "systems", "systems_meta", "health"].every((n) => names.includes(n)));
   t("no tool reads messages, mail, backups, keys or the source (settings — the switches, never a key — joined on 2026-11-04)", !names.some((n) => /message|(^|_)dms?(_|$)|inbox|thread|mail|backup|connector|source|csv|vote/i.test(n)) && names.includes("settings"));
-  t("every tool says it is read only — except the two that write Knowledge (2026-11-04)", tools.every((x) => x.annotations?.readOnlyHint === !/^knowledge_(add|edit)$/.test(x.name)) && tools.filter((x) => x.annotations?.readOnlyHint === false).length === 2);
+  t("every tool says it is read only — except the four that write Knowledge, its files and notes (2026-12-23)", tools.every((x) => x.annotations?.readOnlyHint === !/^(knowledge_(add|edit|file_add)|ai_note_send)$/.test(x.name)) && tools.filter((x) => x.annotations?.readOnlyHint === false).length === 4);
   const ov = await rpc("tools/call", { name: "overview", arguments: {} });
   const ovj = JSON.parse(ov.result?.content?.[0]?.text || "{}");
   t("overview reads live numbers", !ov.result?.isError && Object.keys(ovj).length > 3);
