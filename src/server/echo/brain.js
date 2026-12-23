@@ -105,7 +105,7 @@ const BRAIN_FILE_RE = /^\/uploads\/(echo-\d+-[0-9a-f]{16}\.(jpg|png|gif|webp|pdf
 /* A stored attachment is a small marker row; the bytes are read from the volume when the
    conversation is sent, so they are the same bytes every time (Claude binds its reasoning to them). */
 function brainExpand(block) {
-  if (block.type === "labs_know") return knowFileBlock(block.id);   // a file from Knowledge that Echo opened (2026-12-22)
+  if (block.type === "labs_know" || block.type === "labs_know_view") return knowFileBlock(block);   // a file from Knowledge that Echo opened (2026-12-22)
   if (block.type === "tool_result" && Array.isArray(block.content)) return { ...block, content: block.content.map(brainExpand) };
   if (block.type !== "labs_file") return block;
   const m = BRAIN_FILE_RE.exec(block.url || ""); const file = m && join(UPLOAD_DIR, m[1]);
@@ -120,7 +120,7 @@ async function brainRun(user, token, name, args, askId = 0) {
   const a = args && typeof args === "object" ? args : {};
   if (echoIsHand(name)) return echoHandPropose(user, askId, name, a);   // a card, not an act (echo/hands.js)
   if (name === "web_search") return gemSearch(user, a);   // only Gemini-as-Echo asks for it here: Claude's web search runs on Anthropic's side and never reaches this
-  if (name === "knowledge_file") return knowFileOpen(a.id, a.part);   // the file itself, private to admins (knowledge/files.js)
+  if (name === "knowledge_file") return knowFileOpen(a.id, a, user.id);   // the file itself, private to admins (knowledge/files.js)
   if (name === "ask_gemini") return asEchoAsk(user, a);   // Echo asks Google's model; only the question it wrote leaves (admin/assist.js)
   if (name === "knowledge_add" || name === "knowledge_edit") {
     const r = name === "knowledge_add" ? knowAdd(a, user.id, "echo")

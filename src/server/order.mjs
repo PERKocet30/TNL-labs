@@ -160,7 +160,9 @@ export const SERVER = [
   // knowledge — before the connector (Claude and Grok write to it) and before echo (Echo answers from it)
   "knowledge/knowledge.js",
   "knowledge/office.js",   // the words inside a sheet, a document, a deck (2026-12-23)
+  "knowledge/office-old.js",   // .xls .doc .ppt, OpenDocument, RTF (2026-12-23)
   "knowledge/files.js",   // the files kept with an entry (2026-12-22)
+  "knowledge/look.js",   // opens any file for the AIs (2026-12-23)
   "knowledge/features.js",
 
   // connector

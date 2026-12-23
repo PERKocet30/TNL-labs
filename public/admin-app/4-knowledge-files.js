@@ -36,6 +36,12 @@ function kfWire(root) {
   }), { rootMargin: "200px" });
   pics.forEach((i) => eye.observe(i));
 }
+/* An iPhone photo (HEIC) opens on Apple's devices and few others, so the device that can draw it turns it into a JPG on the way in. One that can't sends it as it is. */
+async function kfJpg(f) {
+  const url = URL.createObjectURL(f);
+  try { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); return b ? new File([b], f.name.replace(/\.hei[cf]$/i, ".jpg"), { type: "image/jpeg" }) : f; }
+  catch (e) { return f; } finally { URL.revokeObjectURL(url); }
+}
 /* Pick files for an entry; they go up one at a time and the button says so. */
 function kfAttach(btn) {
   const pick = document.createElement("input"); pick.type = "file"; pick.multiple = true; pick.id = "kfpick"; pick.hidden = true;
@@ -43,7 +49,8 @@ function kfAttach(btn) {
   pick.onchange = async () => {
     const files = [...pick.files]; pick.remove(); if (!files.length) return;
     const was = btn.textContent; let ok = 0, why = ""; btn.disabled = true; btn.textContent = "Sending";
-    for (const f of files) {
+    for (let f of files) {
+      if (/\.hei[cf]$/i.test(f.name)) f = await kfJpg(f);
       if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
       try {
         const r = await fetch(`${API}/api/admin/knowledge/${btn.dataset.kfadd}/files?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f });
