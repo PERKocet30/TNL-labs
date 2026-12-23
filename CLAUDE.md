@@ -121,8 +121,8 @@ see-through and frosted; what *is* the screen stays solid. One recipe, in
 `src/palette.js`, for the app (`app/styles/glass.css`) and the admin
 (`shell.css`): `--glass` for a control (the tab bar, a round button),
 `--glass2` for something with words on it (a sheet, a menu, a composer),
-`--frost` the blur, `--rim` its edge, `--shade` behind a sheet, `--lift` its
-shadow. Never a blur or a see-through colour of its own; never glass inside
+`--clear` a control's blur (light and never brightened: a strong blur with a white tint is plain white on a white page), `--frost` the blur behind words, `--rim` its edge, `--shade` behind a sheet, `--lift` its
+shadow. The door (`public/door.js`), a toast, a pill and a badge or button on a picture are glass too. Never a blur or a see-through colour of its own; never glass inside
 glass (the inner one frosts nothing); posts, pictures and cards are never
 glass. A new screen that scrolls as a whole (`.content > .scroll`) runs under
 the top bar and the tab bar by itself. An arrival animation fills `backwards`,

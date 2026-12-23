@@ -6,11 +6,10 @@
 /* autoplaying feed video */
 .vwrap{position:relative;margin-top:8px}
 .vwrap .post-vid{margin-top:0}
-.vplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid var(--line2);color:#fff;font-size:18px;backdrop-filter:blur(4px);padding:0}
+.vplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;font-size:18px;padding:0}
 .vplay:active{transform:translate(-50%,-50%) scale(.94)}
 .vmute{position:absolute;bottom:9px;right:9px;width:32px;height:32px;border-radius:50%;
-  background:rgba(0,0,0,.6);border:1px solid var(--line2);color:#fff;font-size:13px;
-  backdrop-filter:blur(4px);padding:0;line-height:1}
+  font-size:13px;padding:0;line-height:1}
 .vmute:active{transform:scale(.92)}
 video[data-auto]{cursor:pointer}
 .sr-card .vwrap{margin:0}
@@ -36,10 +35,6 @@ video[data-auto]{cursor:pointer}
 .simglyph{width:100%;aspect-ratio:1/1;background:var(--el);display:flex;align-items:center;justify-content:center;color:var(--green);font-size:22px}
 .announce{background:color-mix(in srgb, var(--accent-fill) 14%, transparent);border-bottom:1px solid color-mix(in srgb, var(--accent-fill) 40%, transparent);padding:9px 15px;font-size:12.5px;line-height:1.5;color:var(--tx2);text-align:center}
 .closed{border:1px solid var(--line2);border-radius:999px;padding:9px 16px;color:var(--dim);letter-spacing:.02em;font-size:11px;display:inline-block}
-/* held notes + slides */
-/* note editor */
-@media(min-width:620px){.st-noteedit{align-items:center}}
-@media(min-width:620px){.st-nec{border-radius:0}}
 /* the archive — a masonry wall of everything ever posted */
 .archbar{display:flex;gap:8px;padding:12px 14px 8px;align-items:center}
 .archq{flex:1}
@@ -78,8 +73,8 @@ video[data-auto]{cursor:pointer}
 .gal.g3 .gimg:first-child{grid-column:span 2;aspect-ratio:16/9}
 .gal.g4{grid-template-columns:1fr 1fr}
 .gimg{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--el);cursor:zoom-in}
-.galn{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;
-  padding:3px 8px;border-radius:0;backdrop-filter:blur(3px);pointer-events:none}
+.galn{position:absolute;right:8px;bottom:8px;font-size:11px;
+  padding:3px 8px;pointer-events:none}
 /* carousel — a published series, swiped */
 .caro{position:relative;margin-top:8px;border-radius:0;overflow:hidden;border:1px solid var(--line);background:var(--el)}
 .caro-t{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -92,8 +87,8 @@ video[data-auto]{cursor:pointer}
 .caro-d{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:5px;pointer-events:none}
 .caro-d span{width:5px;height:5px;border-radius:50%;background:rgba(var(--fg-rgb),.35);transition:background .08s,width .08s}
 .caro-d span.on{background:var(--tx);width:14px;border-radius:0}
-.caro-n{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.68);color:#fff;font-size:11px;
-  padding:3px 7px;border-radius:999px;backdrop-filter:blur(3px);pointer-events:none}
+.caro-n{position:absolute;top:8px;right:8px;font-size:11px;
+  padding:3px 8px;pointer-events:none}
 /* add-to-home-screen card — slides up from the bottom, dismissable, once */
 .installc{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));
   animation:installup .3s ease}
@@ -110,7 +105,7 @@ video[data-auto]{cursor:pointer}
 .installc-steps b{font-weight:700}
 .ios-share{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;
   border:1px solid var(--line2);border-radius:0;font-size:11px;vertical-align:middle;color:var(--green)}
-.toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);font-weight:700;font-size:13px;border-radius:999px;padding:9px 18px;z-index:80}
+.toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);font-weight:700;font-size:13px;padding:10px 18px;z-index:80}
 .empty{padding:30px 20px;text-align:center;color:var(--dim);font-size:13px;line-height:1.7}
 /* v2026-11-14: your own empty profile — one line, one black button */
 .pf-first{display:flex;flex-direction:column;align-items:center;gap:16px;padding:48px 24px}

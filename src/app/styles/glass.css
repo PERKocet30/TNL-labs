@@ -1,9 +1,10 @@
-/* GLASS v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
+/* GLASS v1.3 — 2026-12-23 (the door is glass, and everything else that floats: messages that pop up, pills, badges and buttons on pictures). v1.2 — 2026-12-23 ("it's not really glass": controls take --clear, a light blur, so what passes under them is there to see). v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
    What FLOATS over a screen is glass: the page shows through it, frosted. What IS the page stays solid.
    One recipe, in src/palette.js, for the app and the admin:
      --glass   a control (a round button, the tab bar)
      --glass2  something with words on it (a sheet, a menu, a composer): thicker, so they read
-     --frost   the blur · --rim its hairline edge · --lift its shadow
+     --clear   a control's blur: light, or on a white page it all washes out to white
+     --frost   the blur behind words · --rim its hairline edge · --lift its shadow
    Rules: a glass thing never sits inside another (the inner one frosts nothing); nothing here types a colour or
    a blur of its own; posts, pictures and cards are never glass. Solid for whoever asks their device for less
    transparency, and in a browser too old to mix colours (palette.js).
@@ -11,13 +12,24 @@
    frame switches off the frosting of everything inside it.
    Loads last, so it wins ties. The chat composer's height: app/nav/glass.js. */
 .gal-nav,.c-jump,.nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim)}
-.gal-nav,.c-jump{background:var(--glass)}
+.gal-nav,.c-jump{background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
 .nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{background:var(--glass2)}
 .c-jump,.nowbar{box-shadow:var(--lift)}
+/* on a picture or a video (its play, its sound, its count), and what pops up over a screen: a word, a pill, an upload */
+.vplay,.vmute,.climb-x,.galn,.caro-n,.mlike:not(.big),.msize,.toast,.upd,.sr-new,.pq{color:var(--tx);border:1px solid var(--rim);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.vplay,.vmute,.climb-x{border-radius:50%;background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
+.galn,.caro-n,.msize,.toast,.upd,.sr-new{border-radius:999px}
+.toast,.upd,.sr-new,.pq{box-shadow:var(--lift)}
+
+/* the door: the whole screen is one sheet of glass, lit by the newest work in the Showroom (doorLight, public/door.js); the tap clears it */
+.enter-art,.enter-fr{position:absolute;inset:0}
+.enter-art{display:grid;grid-template:repeat(3,1fr)/repeat(2,1fr);overflow:hidden}
+.enter-art img{width:100%;height:100%;min-height:0;object-fit:cover;display:block;opacity:0;transition:opacity var(--mv-slow) var(--mv-ease)}.enter-art img.lit{opacity:1}
+@media(min-width:1024px){.enter-art{grid-template:repeat(2,1fr)/repeat(4,1fr)}}
+.enter-fr{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 
 /* sheets from the bottom: round at the top, and a lighter shade behind so the page is there to see through */
-.pick,.c-mbg,.cs-bg,.ui-ov.ui-alertov{background:var(--shade)}
-.ui-ov.ui-alertov{-webkit-backdrop-filter:none;backdrop-filter:none}   /* a frosted backdrop would leave the sheet nothing to frost */
+.pick,.c-mbg,.cs-bg,.ui-ov.ui-alertov{background:var(--shade)}   /* never frosted itself: the sheet would have nothing to frost */
 .pickc,.c-menu,.cs{border-radius:24px 24px 0 0;border-bottom:0}
 .ui-ov .ui-alert,.ui-ov .ui-choose{border-radius:24px 24px 0 0}
 .pickrow:hover,.c-ma:active,.cs-a:active,.cx-pick:active{background:color-mix(in srgb,var(--tx) 8%,transparent)}
@@ -45,10 +57,10 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
 .po-top{position:absolute;top:0;left:0;right:0;z-index:4;height:60px;padding:8px 12px;border-bottom:0;pointer-events:none}
 .po-top>*{pointer-events:auto}
 .po-body::before{content:"";display:block;height:60px}
-.po-x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.po-x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
 .po-sp{width:44px}
 /* behind a bar with no edge: the page blurs away under the buttons */
-.po-top::before,.app>.top::before{content:"";position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 8%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
+.po-top::before,.app>.top::before{content:"";position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 88%,transparent) 40%,transparent);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
 
 /* the phone's frame: round glass buttons at the top, the tab bar a floating pill. A screen that scrolls as a whole runs
    under both (.under-top, .under-nav below); any other screen — a chat room, a form with its own bar — ends above the pill. */
@@ -58,11 +70,10 @@ body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
   .app>.top{position:relative;z-index:20;height:60px;flex:none;padding:8px 12px 8px 16px;border-bottom:0;pointer-events:none}
   .app>.top>*{pointer-events:auto}
   .app>.top .topact{gap:8px}
-  .app>.top .ib{width:42px;height:42px;background:var(--glass);border-color:var(--rim);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+  .app>.top .ib{width:42px;height:42px;background:var(--glass);border-color:var(--rim);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear)}
   .app>.top #dmBtn.on{background:var(--tx)}
-  .app>.nav{position:absolute;left:12px;right:12px;bottom:var(--navb);z-index:30;height:58px;padding:0 6px;border:1px solid var(--rim);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);box-shadow:var(--lift)}
-  .app>.nav .navb{justify-content:center;padding:0;color:var(--tx2)}
-  .app>.nav .navb.on{color:var(--tx)}
+  .app>.nav{position:absolute;left:12px;right:12px;bottom:var(--navb);z-index:30;height:58px;padding:0 6px;border:1px solid var(--rim);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--clear);backdrop-filter:var(--clear);box-shadow:var(--lift)}
+  .app>.nav .navb{justify-content:center;padding:0;color:var(--tx)}
   .app>.nav .navb:not([data-tab="post"]) .ic{width:52px;height:42px;border-radius:999px}
   .app>.nav .navb.on:not([data-tab="post"]) .ic{background:color-mix(in srgb,var(--tx) 10%,transparent)}
   .content,body.has-now .content{padding-bottom:calc(var(--navh) + var(--now,0px))}

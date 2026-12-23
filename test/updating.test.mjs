@@ -53,7 +53,8 @@ t("…a real server error isn't retried (500)", r.status === 500 && x.calls.leng
 const api = read("src/app/core/theme-labs-api.js");
 t("every app request goes through it", /const r=await reqFetch\(API\+path,/.test(api) && !/await fetch\(API\+path/.test(api));
 const css = read("src/app/styles/updating.css");
-t("the pill uses the palette, no typed colours", /var\(--tx\)/.test(css) && !/#[0-9a-f]{3,8}\b/i.test(css));
+const glass = read("src/app/styles/glass.css");   // the pill is glass since 2026-12-23: its colours come from there
+t("the pill uses the palette, no typed colours", glass.split("}").some((r) => /\.upd\b/.test(r) && /color:var\(--tx\)/.test(r) && /background:var\(--glass2\)/.test(r)) && !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(css));
 
 console.log("\nADMIN CHARTS READ LIKE A REAL DASHBOARD");
 const core = read("public/admin-app/1-core.js");
