@@ -65,6 +65,7 @@
 .echo-qf{display:flex;flex-wrap:wrap;gap:6px;margin:-2px -4px 8px}
 .echo-qf img{width:120px;height:120px;object-fit:cover;border-radius:var(--rad-m,12px);display:block}
 .echo-pdf{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:var(--rad-m,12px);background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:12.5px;text-decoration:none;max-width:200px}
+.echo-kept{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.echo-kept .echo-pdf{max-width:100%;text-align:left}
 .echo-pdf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.echo-pdf svg{width:16px;height:16px;flex-shrink:0}
 .echo-att{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .echo-atti{position:relative;width:64px;height:64px;border-radius:var(--rad-s,8px);overflow:hidden;background:var(--el);display:flex;align-items:center;justify-content:center}

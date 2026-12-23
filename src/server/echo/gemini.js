@@ -1,5 +1,5 @@
 /* ================================================================
-   ECHO · Gemini as the brain v1.3 — 2026-11-22 ("I tried another question":
+   ECHO · Gemini as the brain v1.4 — 2026-12-22 (it sees a file opened from Knowledge). v1.3 — 2026-11-22 ("I tried another question":
    Google answered 503, "this model is currently experiencing high demand" —
    asked again twice, a few seconds apart, before saying so; and "out of
    credit" (402) and "overloaded" (503) each get their own plain line).
@@ -61,14 +61,16 @@ const gemPlain = (b) => { const { gsig, gid, ...rest } = b; return rest; };
 function gemContents(messages) {
   const out = [], names = new Map();
   for (const m of messages) {
-    const role = m.role === "assistant" ? "model" : "user", parts = [];
+    const role = m.role === "assistant" ? "model" : "user", parts = [], seen = [];
     for (const b of typeof m.content === "string" ? [{ type: "text", text: m.content }] : (m.content || [])) {
       if (b.type === "text") { if (String(b.text || "").trim()) parts.push({ text: b.text }); }
       else if (b.type === "image" || b.type === "document") { if (b.source && b.source.type === "base64") parts.push({ inlineData: { mimeType: b.source.media_type, data: b.source.data } }); }
       else if (b.type === "tool_use") { names.set(b.id, { name: b.name, gid: b.gid }); parts.push({ functionCall: { name: b.name, args: b.input && typeof b.input === "object" ? b.input : {}, ...(b.gid ? { id: b.gid } : {}) }, ...(b.gsig ? { thoughtSignature: b.gsig } : {}) }); }
-      else if (b.type === "tool_result" && names.has(b.tool_use_id)) { const text = typeof b.content === "string" ? b.content : brainText(b.content); const call = names.get(b.tool_use_id); parts.push({ functionResponse: { name: call.name, ...(call.gid ? { id: call.gid } : {}), response: b.is_error ? { error: text } : { result: text } } }); }
+      else if (b.type === "tool_result" && names.has(b.tool_use_id)) { const text = typeof b.content === "string" ? b.content : brainText(b.content); const call = names.get(b.tool_use_id); parts.push({ functionResponse: { name: call.name, ...(call.gid ? { id: call.gid } : {}), response: b.is_error ? { error: text } : { result: text } } });
+        if (Array.isArray(b.content)) for (const x of b.content) if ((x.type === "image" || x.type === "document") && x.source && x.source.type === "base64") seen.push({ inlineData: { mimeType: x.source.media_type, data: x.source.data } }); }   // a file from Knowledge it opened (2026-12-22): after every answer, never between two
       /* thinking, redacted_thinking, server_tool_use, web_search_tool_result: Claude's own — not Google's to read */
     }
+    parts.push(...seen);
     if (!parts.length) continue;
     const last = out[out.length - 1];
     if (last && last.role === role) last.parts.push(...parts); else out.push({ role, parts });
@@ -88,7 +90,8 @@ function gemTrim(messages) {
   const from = asks[Math.max(0, asks.length - GEM_ASKS)], now = asks[asks.length - 1];
   return messages.slice(from).map((m, i) => (i + from >= now || !Array.isArray(m.content) ? m : { ...m, content: m.content.map((b) => {
     if (b.type === "image" || b.type === "document") return { type: "text", text: `(${b.type === "image" ? "a photo" : "a PDF"} was attached here)` };
-    if (b.type === "tool_result") { const t = typeof b.content === "string" ? b.content : brainText(b.content); return t.length > GEM_OLD_RESULT ? { ...b, content: t.slice(0, GEM_OLD_RESULT) + "\n…(an earlier lookup, cut short — look again if you need it)" } : b; }
+    if (b.type === "tool_result") { const t = typeof b.content === "string" ? b.content : brainText(b.content); if (Array.isArray(b.content)) return { ...b, content: t.slice(0, GEM_OLD_RESULT) };   // a file opened earlier: its name stays, the bytes don't ride again
+      return t.length > GEM_OLD_RESULT ? { ...b, content: t.slice(0, GEM_OLD_RESULT) + "\n…(an earlier lookup, cut short — look again if you need it)" } : b; }
     return b; }) }));
 }
 const gemPause = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,0 +1,58 @@
+/* LABS admin — Knowledge's files v1.0, 2026-12-22 ("why can't the knowledge be files"). The real
+   files kept with an entry (server/knowledge/files.js): attach from the entry, tap one to save it,
+   take one off and put it back while editing. The same chips sit under Echo's answer on Echo Home
+   when it opened one. The files are private, so each is fetched with the admin's own session —
+   there is no link to copy. */
+const KFILE_TYPES = ".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.zip,image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf,application/zip";
+const KFILE_MAX = 50 * 1024 * 1024, KFPICS = new Map();   // file id → a blob: address for its little picture
+const kfSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+const kfIcon = (f) => (/^(image|svg)$/.test(f.kind) && f.bytes < 4 * 1048576 ? `<i class="kf-pic" data-kfpic="${f.id}">${KFPICS.has(f.id) ? `<img src="${KFPICS.get(f.id)}" alt="">` : ""}</i>` : `<i class="kf-pic">${NAVI.knowledge}</i>`);
+const kfChips = (files) => ((files || []).length ? `<div class="kf-row">${files.map((f) => `<button class="kf" data-kfsave="${f.id}" data-name="${esc(f.name)}" aria-label="Save ${esc(f.name)}">${kfIcon(f)}<span><b>${esc(f.name)}</b><small>${kfSize(f.bytes)}</small></span>${I.down}</button>`).join("")}</div>` : "");
+/* while editing: take one off, or put one back */
+const kfEdit = (e) => ((e.files || []).length || (e.filesOff || []).length ? `<label class="l">Files</label>${(e.files || []).map((f) => `<div class="kf-ed"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfoff="${f.id}" data-name="${esc(f.name)}">Take off</button></div>`).join("")}${(e.filesOff || []).map((f) => `<div class="kf-ed off"><span>${esc(f.name)}</span><button class="btn ghost sm" data-kfback="${f.id}">Put back</button></div>`).join("")}` : "");
+async function kfFetch(id) {
+  const r = await fetch(`${API}/api/admin/knowledge/files/${id}`, { headers: { Authorization: "Bearer " + TOKEN } });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Couldn't get that file"); }
+  return r.blob();
+}
+/* A phone gets its share sheet (Save to Files, AirDrop, Messages); a computer, or a phone that won't, downloads. */
+async function kfSave(b) {
+  if (b.disabled) return; b.disabled = true; b.classList.add("busy");
+  try {
+    const blob = await kfFetch(b.dataset.kfsave), name = b.dataset.name, file = new File([blob], name, { type: blob.type });
+    if (matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    /* saved as plain bytes, so an SVG can never open as a page of LABS */
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([blob], { type: "application/octet-stream" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast("Saved");
+  } catch (e) { toast(e.message); } finally { b.disabled = false; b.classList.remove("busy"); }
+}
+function kfWire(root) {
+  $$("[data-kfsave]", root).forEach((b) => b.onclick = () => kfSave(b));
+  const pics = $$("[data-kfpic]", root).filter((i) => !i.firstChild); if (!pics.length) return;
+  const eye = new IntersectionObserver((seen) => seen.forEach(async (x) => {
+    if (!x.isIntersecting) return; eye.unobserve(x.target); const id = +x.target.dataset.kfpic;
+    try { if (!KFPICS.has(id)) KFPICS.set(id, URL.createObjectURL(await kfFetch(id))); x.target.innerHTML = `<img src="${KFPICS.get(id)}" alt="">`; } catch (e) {}
+  }), { rootMargin: "200px" });
+  pics.forEach((i) => eye.observe(i));
+}
+/* Pick files for an entry; they go up one at a time and the button says so. */
+function kfAttach(btn) {
+  const pick = document.createElement("input"); pick.type = "file"; pick.multiple = true; pick.accept = KFILE_TYPES; pick.id = "kfpick"; pick.hidden = true;
+  $("#kfpick")?.remove(); document.body.appendChild(pick);
+  pick.onchange = async () => {
+    const files = [...pick.files]; pick.remove(); if (!files.length) return;
+    const was = btn.textContent; let ok = 0, why = ""; btn.disabled = true; btn.textContent = "Sending";
+    for (const f of files) {
+      if (f.size > KFILE_MAX) { why = `${f.name} is over 50MB`; continue; }
+      try {
+        const r = await fetch(`${API}/api/admin/knowledge/${btn.dataset.kfadd}/files?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", Authorization: "Bearer " + TOKEN }, body: f });
+        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Couldn't save that"); ok++;
+      } catch (e) { why = `${f.name}: ${e.message}`; }
+    }
+    btn.disabled = false; btn.textContent = was;
+    toast(why || (ok === 1 ? "File added" : `${ok} files added`)); if (ok) load();
+  };
+  pick.click();
+}

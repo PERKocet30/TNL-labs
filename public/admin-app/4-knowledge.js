@@ -1,4 +1,4 @@
-/* LABS admin — Knowledge v1.3, 2026-11-14 (Gemini wrote this). v1.2, 2026-11-04 (Echo wrote this). v1.1, 2026-11-04 (more kinds; who wrote it: Claude, Grok, an app). v1.0, 2026-11-04. What LABS knows about itself
+/* LABS admin — Knowledge v1.5, 2026-12-22 (files on an entry: 4-knowledge-files.js). v1.3, 2026-11-14 (Gemini wrote this). v1.2, 2026-11-04 (Echo wrote this). v1.1, 2026-11-04 (more kinds; who wrote it: Claude, Grok, an app). v1.0, 2026-11-04. What LABS knows about itself
    (server/knowledge): the creed, how LABS talks, settled decisions, the
    glossary, notes, the blueprint sheets. LABS owns the memory; Claude
    only updates it. Everything here can be read, edited and put back the
@@ -23,6 +23,7 @@ VIEWS.knowledge = () => {
       <input class="in" id="kf-title" maxlength="160" value="${esc(f.title || "")}" placeholder="Title" style="flex:1;min-width:200px"></div>
     <label class="l" for="kf-body">The words</label><textarea class="in" id="kf-body" maxlength="20000" style="min-height:140px" placeholder="Plain words. This is what a model reads.">${esc(f.body || "")}</textarea>
     <label class="l" for="kf-tags">Tags (optional)</label><input class="in" id="kf-tags" maxlength="200" value="${esc(f.tags || "")}" placeholder="e.g. rep levels">
+    ${f.id ? kfEdit(f) : ""}
     <div class="row wrapx" style="gap:8px;margin-top:12px"><button class="btn sm" id="kf-go">${f.id ? "Save" : "Add"}</button><button class="btn ghost sm" id="kf-x">Cancel</button>
       ${f.id ? `<button class="btn ghost sm" id="kf-hist">History</button><button class="btn ghost sm" id="kf-arch" style="margin-left:auto">${f.archived ? "Bring back" : "Put away"}</button>` : ""}</div></div>`;
   const hist = (e) => { const h = D.knowhist; if (!h) return askel("rows");
@@ -32,15 +33,20 @@ VIEWS.knowledge = () => {
   const groups = Object.entries(K).map(([k, n]) => [k, n, d.entries.filter((e) => e.kind === k)]).filter(([, , es]) => es.length);
   const list = groups.length ? groups.map(([k, n, es]) => `<h2 class="sec">${n} <span class="mono">${es.length}</span></h2><div class="list">${es.map((e) => KNOWEDIT && KNOWEDIT.id === e.id ? form(KNOWEDIT) + (KNOWHIST === e.id ? hist(e) : "")
     : `<div class="li" style="align-items:flex-start"><div class="b"><b>${esc(e.title)}${e.source === "claude" ? `<span class="tag on">Claude wrote this</span>` : e.source === "grok" ? `<span class="tag on">Grok wrote this</span>` : e.source === "gemini" ? `<span class="tag on">Gemini wrote this</span>` : e.source === "connector" ? `<span class="tag on">an app wrote this</span>` : e.source === "echo" ? `<span class="tag on">Echo wrote this</span>` : ""}${e.archived ? `<span class="tag warn">put away</span>` : ""}</b>
-      <span style="white-space:pre-wrap;color:var(--tx)">${esc(e.body)}</span>
+      <span style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)">${esc(e.body)}</span>${kfChips(e.files)}
       <span class="mono">${e.tags ? esc(e.tags) + " · " : ""}${e.updatedBy ? "by @" + esc(e.updatedBy).replace("@LABS", "LABS") + " · " : ""}${knowWhen(e.updatedAt)}</span></div>
-      <button class="btn ghost sm" data-knowedit="${e.id}">Edit</button></div>`).join("")}</div>`).join("")
+      <div class="kn-act"><button class="btn ghost sm" data-knowedit="${e.id}">Edit</button>${e.archived ? "" : `<button class="btn ghost sm" data-kfadd="${e.id}">Attach</button>`}</div></div>`).join("")}</div>`).join("")
     : `<div class="empty">${KNOWQ ? "Nothing matches." : KNOWARCH ? "Nothing put away." : "Nothing here yet — tap Add."}</div>`;
   return `${head}${chips}${KNOWEDIT && !KNOWEDIT.id ? form(KNOWEDIT) : ""}${list}
     <p class="dim" style="margin-top:16px;font-size:12.5px">Claude and Grok can add and edit here through the connector (Systems → Connected apps) when you ask them to — each entry says who wrote it, keeps the version before, and is in the admin log. They can't put anything away or delete. Not the raw data — members, posts and orders already live in LABS. This is the layer on top: what it means, what's decided, how LABS talks. Messages are never part of it.</p>`;
 };
 WIRES.knowledge = () => {
   const d = D.knowledge; if (!d) return;
+  kfWire(document);
+  $$("[data-kfadd]").forEach((b) => b.onclick = () => kfAttach(b));
+  const kfMove = async (id, on) => { const words = read(); if (await act(() => req(`/api/admin/knowledge/files/${id}${on ? "/back" : ""}`, { method: on ? "POST" : "DELETE" }), on ? "Put back" : "Taken off")) { await LOADERS.knowledge(); const e = D.knowledge.entries.find((x) => x.id === KNOWEDIT.id); KNOWEDIT = { ...KNOWEDIT, ...words, files: e.files, filesOff: e.filesOff }; paint(); } };   // what's typed in the form stays
+  $$("[data-kfoff]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfoff, false));
+  $$("[data-kfback]").forEach((b) => b.onclick = () => kfMove(b.dataset.kfback, true));
   $$("[data-knowkind]").forEach((b) => b.onclick = () => { KNOWKIND = b.dataset.knowkind; KNOWEDIT = null; load(); });
   const q = $("#knowq"); if (q) { q.onchange = () => { KNOWQ = q.value.trim(); load(); }; q.onkeydown = (e) => { if (e.key === "Enter") { KNOWQ = q.value.trim(); load(); } }; }
   const ar = $("#knowarch"); if (ar) ar.onclick = () => { KNOWARCH = !KNOWARCH; KNOWEDIT = null; load(); };
