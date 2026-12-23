@@ -1,5 +1,5 @@
 /* ================================================================
-   ECHO · the brain v2.1 — 2026-12-22 (Echo opens the files kept in Knowledge — knowledge_file, knowledge/files.js). v2.0 — 2026-11-22 ("Gemini in the model picker": a fourth pick, there while GEMINI_API_KEY is set — Google's model answers as Echo with the same instructions, memory, tools and Confirm cards; the conversation stays in one shape on disk, so a switch either way keeps the thread; echo/gemini.js does the translating). v1.9 — 2026-11-15 ("the same way Claude already works": Echo carries Knowledge's core in full and a one-line index of the rest — knowBrief, server/knowledge — and opens an entry by its id when the question needs it, so every conversation stops carrying every feature and every finished audit). v1.8 — 2026-11-14 ("integrate Echo with Gemini": one more tool, ask_gemini, offered only when GEMINI_API_KEY is set — Echo asks Google's model for a second opinion or a Google-grounded answer; it lives in admin/assist.js). v1.7 — 2026-11-04 ("my message keeps getting deleted": a phone drops a request that sits silent for the 10–60s Claude takes; the answer's headers now go out at once and a space every 10s until the JSON — brainHold; JSON allows leading whitespace, so the page reads it as before). v1.6 — 2026-11-04 (the brief: POST /api/echo/brief asks Echo for the day in five lines — what moved, what needs Jorge, what it would do first; a labelled question, shown as "Brief" not as the prompt; briefToday on the hello so Echo Home asks once a day). v1.5 — 2026-11-04 (hands: the tools in echo/hands.js propose, a card with Confirm runs — see that file; what was confirmed rides on the next question). v1.4 — 2026-11-04 (what Claude's own app has: photos and PDFs in a message — POST /api/echo/attach, kept on the volume, sent to Claude as the bytes; the web — web_search, a server-side tool, so Echo can see outside LABS and says when it did; pause_turn resumed). v1.3 — 2026-11-04 (switch models in the app: tap the model's name under the composer — Opus 5.5 the default, Sonnet 5.5 for speed, Fable 5.1 for the hard ones; the echoModel setting; every answer says which one wrote it). v1.2 — 2026-11-04 ("I like option 2" → "Invalid signature in thinking block": Echo's instructions carried Knowledge and the date, so a Knowledge write — or midnight — changed them mid-conversation, and Claude refuses reasoning sealed to other instructions. Now the instructions are frozen per conversation (a "system" row; the date rides on each question), the API is told to drop stale reasoning rather than refuse (thinking-binding-controls), and a refusal of that kind is retried once without the old reasoning). v1.1 — 2026-11-04 (modelled on Claude: the answer streams in word by word over the live stream, with "Thinking…" / "Looking at orders…" while it works; light markdown). v1.0 — 2026-11-04. "I want my own AI, like Jarvis."
+   ECHO · the brain v2.2 — 2026-12-23 ("function more like Claude": every conversation is kept under its own number — conv — so the admin's Recents can list them and open an old one again; GET /api/echo/conversations, POST /api/echo/open). v2.1 — 2026-12-22 (Echo opens the files kept in Knowledge — knowledge_file, knowledge/files.js). v2.0 — 2026-11-22 ("Gemini in the model picker": a fourth pick, there while GEMINI_API_KEY is set — Google's model answers as Echo with the same instructions, memory, tools and Confirm cards; the conversation stays in one shape on disk, so a switch either way keeps the thread; echo/gemini.js does the translating). v1.9 — 2026-11-15 ("the same way Claude already works": Echo carries Knowledge's core in full and a one-line index of the rest — knowBrief, server/knowledge — and opens an entry by its id when the question needs it, so every conversation stops carrying every feature and every finished audit). v1.8 — 2026-11-14 ("integrate Echo with Gemini": one more tool, ask_gemini, offered only when GEMINI_API_KEY is set — Echo asks Google's model for a second opinion or a Google-grounded answer; it lives in admin/assist.js). v1.7 — 2026-11-04 ("my message keeps getting deleted": a phone drops a request that sits silent for the 10–60s Claude takes; the answer's headers now go out at once and a space every 10s until the JSON — brainHold; JSON allows leading whitespace, so the page reads it as before). v1.6 — 2026-11-04 (the brief: POST /api/echo/brief asks Echo for the day in five lines — what moved, what needs Jorge, what it would do first; a labelled question, shown as "Brief" not as the prompt; briefToday on the hello so Echo Home asks once a day). v1.5 — 2026-11-04 (hands: the tools in echo/hands.js propose, a card with Confirm runs — see that file; what was confirmed rides on the next question). v1.4 — 2026-11-04 (what Claude's own app has: photos and PDFs in a message — POST /api/echo/attach, kept on the volume, sent to Claude as the bytes; the web — web_search, a server-side tool, so Echo can see outside LABS and says when it did; pause_turn resumed). v1.3 — 2026-11-04 (switch models in the app: tap the model's name under the composer — Opus 5.5 the default, Sonnet 5.5 for speed, Fable 5.1 for the hard ones; the echoModel setting; every answer says which one wrote it). v1.2 — 2026-11-04 ("I like option 2" → "Invalid signature in thinking block": Echo's instructions carried Knowledge and the date, so a Knowledge write — or midnight — changed them mid-conversation, and Claude refuses reasoning sealed to other instructions. Now the instructions are frozen per conversation (a "system" row; the date rides on each question), the API is told to drop stale reasoning rather than refuse (thinking-binding-controls), and a refusal of that kind is retried once without the old reasoning). v1.1 — 2026-11-04 (modelled on Claude: the answer streams in word by word over the live stream, with "Thinking…" / "Looking at orders…" while it works; light markdown). v1.0 — 2026-11-04. "I want my own AI, like Jarvis."
    Echo for the founder: a model that reasons (Claude, through a key kept in
    Railway — ECHO_AI_KEY), with the connector's tools as its eyes (live
    numbers, never saved copies) and Knowledge as its memory (the creed, the
@@ -16,6 +16,8 @@
      GET   /api/echo              (admin, brain on) hello + this admin's turns   → else next()
      POST  /api/echo/ask { q }    (admin, brain on) one question → thinks, looks, answers → else next()
      POST  /api/echo/reset        (admin) start a fresh conversation
+     GET   /api/echo/conversations (admin) this admin's own conversations, newest first
+     POST  /api/echo/open { id }  (admin) put the open one away and carry on with that one
      GET   /api/echo/brain        (admin) { on, model }
    test/echo-brain.test.mjs (a stand-in for Claude at ANTHROPIC_API_BASE)
 ================================================================ */
@@ -50,6 +52,14 @@ CREATE INDEX IF NOT EXISTS idx_echo_brain_user ON echo_brain(user_id, archived, 
 if (!db.prepare(`PRAGMA table_info(echo_brain)`).all().some((c) => c.name === "model")) db.exec(`ALTER TABLE echo_brain ADD COLUMN model TEXT NOT NULL DEFAULT ''`);   // which Claude wrote a reply (2026-11-04)
 if (!db.prepare(`PRAGMA table_info(echo_brain)`).all().some((c) => c.name === "label")) db.exec(`ALTER TABLE echo_brain ADD COLUMN label TEXT NOT NULL DEFAULT ''`);   // "brief": a question Echo Home asked for Jorge (2026-11-04)
 
+/* Which conversation a row belongs to (2026-12-23): the id of its frozen "system" row. Rows from before are filled in once —
+   every conversation since v1.2 opens with its system row, so a row belongs to the latest one before it. */
+if (!db.prepare(`PRAGMA table_info(echo_brain)`).all().some((c) => c.name === "conv")) {
+  db.exec(`ALTER TABLE echo_brain ADD COLUMN conv INTEGER NOT NULL DEFAULT 0`);
+  db.exec(`UPDATE echo_brain SET conv = COALESCE((SELECT MAX(s.id) FROM echo_brain s WHERE s.user_id = echo_brain.user_id AND s.kind = 'system' AND s.id <= echo_brain.id), 0)`);
+}
+db.exec(`CREATE INDEX IF NOT EXISTS idx_echo_brain_conv ON echo_brain(user_id, conv, id)`);
+
 /* ---- what Echo is told, every time (stable first, so Claude caches it) ---- */
 const BRAIN_WHO = `You are Echo: LABS's own intelligence, built by Jorge, inside LABS, answering to Jorge. Not a help desk and not a chatbot — a cofounder that remembers, reads the live numbers, and thinks before it speaks.
 
@@ -77,11 +87,11 @@ function brainSystem(user) {
    reasoning to the exact instructions it was written under, so changing them mid-conversation
    (a Knowledge write, a new day) makes the API refuse the next message. New conversation = new snapshot. */
 function brainFrozenSystem(user) {
-  const row = db.prepare(`SELECT content FROM echo_brain WHERE user_id = ? AND archived = 0 AND kind = 'system' ORDER BY id DESC LIMIT 1`).get(user.id);
-  if (row) return JSON.parse(row.content);
-  const sys = brainSystem(user);
-  brainKeep(user.id, "system", "system", sys);
-  return sys;
+  const row = db.prepare(`SELECT id, content FROM echo_brain WHERE user_id = ? AND archived = 0 AND kind = 'system' ORDER BY id DESC LIMIT 1`).get(user.id);
+  if (row) return { conv: row.id, system: JSON.parse(row.content) };
+  const system = brainSystem(user), conv = brainKeep(user.id, "system", "system", system);
+  db.prepare(`UPDATE echo_brain SET conv = id WHERE id = ?`).run(conv);
+  return { conv, system };
 }
 const brainToday = () => { const d = new Date(); return `(Today is ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}, New York time.)`; };
 /* The connector's tools, in Claude's shape. Same list the connector offers, so what
@@ -139,8 +149,12 @@ async function brainRun(user, token, name, args, askId = 0) {
 
 /* ---- the conversation on disk: raw API messages, so a tool round replays whole ---- */
 const brainRows = (userId) => db.prepare(`SELECT * FROM echo_brain WHERE user_id = ? AND archived = 0 ORDER BY id`).all(userId);
-function brainKeep(userId, role, kind, content, model = "", label = "") {
-  return Number(db.prepare(`INSERT INTO echo_brain (user_id, role, kind, content, model, label, created_at) VALUES (?,?,?,?,?,?,?)`).run(userId, role, kind, JSON.stringify(content), model, label, Date.now()).lastInsertRowid);
+/* One conversation's rows, open or put away (archived 2 = a lookup whose answer never came, out for good). */
+const brainConvRows = (userId, conv) => db.prepare(`SELECT * FROM echo_brain WHERE user_id = ? AND conv = ? AND archived != 2 ORDER BY id`).all(userId, conv);
+/* A row joins its own conversation, open or put away — an answer that lands after you've moved on goes where it was asked. */
+function brainKeep(userId, role, kind, content, model = "", label = "", conv = 0) {
+  const away = conv ? (db.prepare(`SELECT archived FROM echo_brain WHERE id = ?`).get(conv) || {}).archived || 0 : 0;
+  return Number(db.prepare(`INSERT INTO echo_brain (user_id, role, kind, content, model, label, conv, archived, created_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(userId, role, kind, JSON.stringify(content), model, label, conv, away, Date.now()).lastInsertRowid);
 }
 /* The last BRAIN_ASKS questions and everything after each — always starting at a question, so
    every tool_use has its tool_result and the thinking that went with it. */
@@ -152,9 +166,9 @@ function brainHistory(userId, gem = false) {
 }
 const brainText = (content) => (Array.isArray(content) ? content : []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
 /* What the app shows: one turn per question — the words asked, the final words back, what was looked at. */
-function brainTurns(userId) {
+function brainTurns(userId, rows = brainRows(userId)) {
   const out = [], props = echoProposalsFor(userId);
-  for (const r of brainRows(userId)) {
+  for (const r of rows) {
     const c = JSON.parse(r.content);
     if (r.kind === "ask") out.push({ id: r.id, asked: String((c[0] && c[0].text) || "").trim(), label: r.label || "", proposals: props.get(r.id) || [], files: c.filter((b) => b.type === "labs_file").map((b) => ({ url: b.url, kind: b.kind, name: b.name || "" })), kind: "brain", text: "", tools: [], createdAt: r.created_at });
     else if (r.kind === "reply" && out.length) { const t = out[out.length - 1]; t.text = brainText(c) || t.text; if (r.model) t.model = brainShort(r.model); for (const b of c) if ((b.type === "tool_use" || b.type === "server_tool_use") && !echoIsHand(b.name) && !t.tools.includes(b.name)) t.tools.push(b.name); const opened = c.filter((b) => b.type === "tool_use" && b.name === "knowledge_file").map((b) => b.input && b.input.id); if (opened.length) t.kept = knowFilesShown([...(t.kept || []).map((f) => f.id), ...opened]); }   // a hand shows as its card, not as something looked at
@@ -218,9 +232,9 @@ async function brainAsk(user, token, q, files = [], label = "") {
   }).filter(Boolean);
   if (!asked && !attach.length) return null;
   const model = brainModel(), gem = gemIs(model), who = gem ? "Gemini" : "Claude";
-  const system = brainFrozenSystem(user), tools = brainTools(gem);
+  const { conv, system } = brainFrozenSystem(user), tools = brainTools(gem);
   const news = echoHandNews(user.id);
-  const askId = brainKeep(user.id, "user", "ask", [{ type: "text", text: asked || (attach.some((a) => a.kind === "pdf") ? "Have a look at this." : "Have a look at this photo.") }, ...attach, ...(news ? [{ type: "text", text: news }] : []), { type: "text", text: brainToday() }], "", label);
+  const askId = brainKeep(user.id, "user", "ask", [{ type: "text", text: asked || (attach.some((a) => a.kind === "pdf") ? "Have a look at this." : "Have a look at this photo.") }, ...attach, ...(news ? [{ type: "text", text: news }] : []), { type: "text", text: brainToday() }], "", label, conv);
   let messages = brainHistory(user.id, gem);
   let stripped = false;
   /* Last resort (once per question): if Claude still refuses old reasoning, send the history without
@@ -246,12 +260,12 @@ async function brainAsk(user, token, q, files = [], label = "") {
       const res = await call();
       if (flush) { clearTimeout(flush); flush = null; } if (pending) { brainTell(user.id, { kind: "text", askId, text: pending }); pending = ""; }
       used += (res.usage && res.usage.output_tokens) || 0;
-      brainKeep(user.id, "assistant", "reply", res.content, model);
+      brainKeep(user.id, "assistant", "reply", res.content, model, "", conv);
       messages.push({ role: "assistant", content: res.content });
       if (res.stop_reason === "pause_turn") continue;   // a long web search: Claude asks to carry on from where it stopped
       if (res.stop_reason !== "tool_use") {
-        if (res.stop_reason === "refusal") brainKeep(user.id, "assistant", "error", [{ type: "text", text: `${who} wouldn't answer that one.` }]);
-        else if (res.stop_reason === "max_tokens" && !brainText(res.content)) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "That answer ran too long — ask for a shorter one." }]);
+        if (res.stop_reason === "refusal") brainKeep(user.id, "assistant", "error", [{ type: "text", text: `${who} wouldn't answer that one.` }], "", "", conv);
+        else if (res.stop_reason === "max_tokens" && !brainText(res.content)) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "That answer ran too long — ask for a shorter one." }], "", "", conv);
         break;
       }
       const calls = res.content.filter((b) => b.type === "tool_use");
@@ -260,21 +274,21 @@ async function brainAsk(user, token, q, files = [], label = "") {
         const r = await brainRun(user, token, b.name, b.input, askId).catch((e) => ({ text: e.message, isError: true }));
         return { type: "tool_result", tool_use_id: b.id, content: r.blocks || r.text, ...(r.isError ? { is_error: true } : {}) };
       }));
-      brainKeep(user.id, "user", "result", results);
+      brainKeep(user.id, "user", "result", results, "", "", conv);
       messages.push({ role: "user", content: results.map(brainExpand) });
-      if (round === BRAIN_ROUNDS) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "I looked at a lot and lost the thread — ask me that in two parts." }]);
+      if (round === BRAIN_ROUNDS) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "I looked at a lot and lost the thread — ask me that in two parts." }], "", "", conv);
     }
   } catch (e) {
     const text = e.plain || (!gem && BRAIN_SORRY[e.status]) || (e.name === "TimeoutError" ? `${who} took too long. Ask again.` : e.status === 400 ? `${who} turned that message down. Ask again — if it keeps happening, tap the pen for a new conversation.` : e.status ? `${who} had a problem on its side. Ask again in a moment.` : `I couldn't reach ${who} just now. Ask again in a moment.`);
     console.error("[echo] brain:", e.status || "", e.message, e.cause ? "— " + e.cause.message : "");
     try { logError("echo", `Echo: ${who} ${e.status || "unreachable"}`, String(e.message || "").slice(0, 1500), "/api/echo/ask", user.username); } catch {}
     /* an unanswered question must not leave a dangling tool_use for the next replay */
-    const rows = brainRows(user.id); const last = rows[rows.length - 1];
-    if (last && last.kind === "reply" && JSON.parse(last.content).some((b) => b.type === "tool_use")) db.prepare(`UPDATE echo_brain SET archived = 1 WHERE id = ?`).run(last.id);
-    brainKeep(user.id, "assistant", "error", [{ type: "text", text }]);
+    const rows = brainConvRows(user.id, conv); const last = rows[rows.length - 1];
+    if (last && last.kind === "reply" && JSON.parse(last.content).some((b) => b.type === "tool_use")) db.prepare(`UPDATE echo_brain SET archived = 2 WHERE id = ?`).run(last.id);
+    brainKeep(user.id, "assistant", "error", [{ type: "text", text }], "", "", conv);
   }
   if (flush) { clearTimeout(flush); flush = null; }
-  const turn = brainTurns(user.id).find((t) => t.id === askId);
+  const turn = brainTurns(user.id, brainConvRows(user.id, conv)).find((t) => t.id === askId);
   brainTell(user.id, { kind: "done", askId });
   return { ...turn, outputTokens: used };
 }
@@ -345,5 +359,31 @@ app.post("/api/echo/reset", auth, admin, (req, res) => {
   const n = db.prepare(`UPDATE echo_brain SET archived = 1 WHERE user_id = ? AND archived = 0`).run(req.user.id).changes;
   echoHandsReset(req.user.id);
   res.json({ ok: true, putAway: n });
+});
+/* Recents (2026-12-23): this admin's own conversations, newest first, named by their first question. */
+const brainTitle = (q) => { const t = String(q || "").replace(/\s+/g, " ").trim(); return t.length > 70 ? t.slice(0, 69).trimEnd() + "…" : t; };
+app.get("/api/echo/conversations", auth, admin, (req, res) => {
+  if (!brainOn()) return res.json({ on: false, conversations: [] });
+  const first = db.prepare(`SELECT content FROM echo_brain WHERE user_id = ? AND conv = ? AND kind = 'ask' AND label = '' ORDER BY id LIMIT 1`);
+  const list = db.prepare(`SELECT conv, MAX(created_at) at, MIN(archived) away FROM echo_brain WHERE user_id = ? AND conv > 0 AND kind = 'ask' GROUP BY conv ORDER BY MAX(id) DESC LIMIT 60`).all(req.user.id);
+  res.json({ on: true, conversations: list.map((c) => { const f = first.get(req.user.id, c.conv);
+    return { id: c.conv, title: f ? brainTitle((JSON.parse(f.content)[0] || {}).text) : "", at: c.at, open: !c.away }; }) });   // no title: only a brief in it — the page writes "Brief" and its day
+});
+app.post("/api/echo/open", auth, admin, (req, res) => {
+  const uid = req.user.id, id = Math.max(0, Math.floor(Number((req.body || {}).id)) || 0);
+  const sys = brainOn() && db.prepare(`SELECT id, archived FROM echo_brain WHERE id = ? AND user_id = ? AND kind = 'system'`).get(id, uid);
+  if (!sys) return res.status(404).json({ error: "That conversation isn't there" });
+  if (sys.archived) {
+    /* a lookup left without its answer (put aside before v2.2) stays out: Claude refuses a tool_use with no result */
+    const rows = brainConvRows(uid, id), back = rows.filter((r, i) => !(r.kind === "reply" && JSON.parse(r.content).some((b) => b.type === "tool_use") && (rows[i + 1] || {}).kind !== "result"));
+    db.exec("BEGIN");
+    try {
+      db.prepare(`UPDATE echo_brain SET archived = 1 WHERE user_id = ? AND archived = 0`).run(uid);
+      const up = db.prepare(`UPDATE echo_brain SET archived = 0 WHERE id = ?`); for (const r of back) up.run(r.id);
+      echoHandsReset(uid);   // the cards waiting in the one you left are put away, as with a new conversation
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+  }
+  res.json({ ok: true, turns: brainTurns(uid) });
 });
 app.get("/api/echo/brain", auth, admin, (req, res) => res.json({ on: brainOn(), model: brainOn() ? brainModel() : "", models: brainModels(), turns: brainOn() ? brainRows(req.user.id).filter((r) => r.kind === "ask").length : 0 }));

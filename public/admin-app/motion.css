@@ -1,10 +1,10 @@
-/* ADMIN · MOTION v1.0 — 2026-11-05. The design language's motion in /admin (ARRIVE · ANSWER · LAND,
+/* ADMIN · MOTION v1.1 (2026-12-23: the sidebar, search and the small menus) v1.0 — 2026-11-05. The design language's motion in /admin (ARRIVE · ANSWER · LAND,
    the app's src/app/styles/motion.css; logic admin-app/1-motion.js). Same tokens, same curve:
    --mv-fast .14s a press · --mv-base .28s a move · --mv-slow .42s an arrival · --mv-step .05s one part
    after another. Transform and opacity only; with reduced motion, none of it (the shimmer stands still). */
 :root{--mv-fast:.14s;--mv-base:.28s;--mv-slow:.42s;--mv-step:.05s;--mv-ease:cubic-bezier(.2,.8,.2,1)}
 @keyframes amvRise{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
-@keyframes amvUp{from{transform:translate3d(0,100%,0)}to{transform:none}}
+@keyframes amvSide{from{transform:translate3d(-100%,0,0)}to{transform:none}}
 @keyframes amvFade{from{opacity:0}to{opacity:1}}
 @keyframes amvToast{from{opacity:0;transform:translate3d(-50%,12px,0)}to{opacity:1;transform:translate3d(-50%,0,0)}}
 @keyframes amvPop{0%{transform:scale(1)}40%{transform:scale(1.1)}70%{transform:scale(.97)}100%{transform:scale(1)}}
@@ -34,15 +34,15 @@
   /* past the first screenful nothing waits */
   #main :is(.kpi,.rc,.card):nth-child(n+9){animation:none}
   #main .ask{animation:none}
-  /* overlays come in: the More sheet from below, a confirm over a scrim, a toast */
-  .msheet.mv-in{animation:amvUp var(--mv-base) var(--mv-ease)}
-  .msheet.mv-in .mi{animation:amvRise var(--mv-slow) var(--mv-ease) both}
-  .modal{animation:amvFade var(--mv-base) var(--mv-ease)}
+  /* overlays come in: the sidebar from the left (a phone), search and a confirm over a scrim, a small menu, a toast */
+  .side.open.mv-in{animation:amvSide var(--mv-base) var(--mv-ease)}
+  .pal .gsrch,.shm{animation:amvRise var(--mv-base) var(--mv-ease) both}
+  .modal,.pal{animation:amvFade var(--mv-base) var(--mv-ease)}
   .modal .box{animation:amvRise var(--mv-base) var(--mv-ease) both}
   .toast{animation:amvToast var(--mv-base) var(--mv-ease) both}
   /* ANSWER: every tap presses; what turned on pops */
-  :is(.btn,.nv,.bb,.mi,button.li,.chip,.ib):active{transform:scale(.97)}
-  :is(.btn,.nv,.bb,.mi,button.li,.chip,.ib){transition:transform var(--mv-fast) var(--mv-ease)}
+  :is(.btn,.nv,.sa,.sib,.rec1,.eh-send,button.li,.chip,.ib):active{transform:scale(.97)}
+  :is(.btn,.nv,.sa,.sib,.rec1,.eh-send,button.li,.chip,.ib){transition:transform var(--mv-fast) var(--mv-ease)}
   .mv-pop{animation:amvPop .34s var(--mv-ease)}
   /* LAND: a number that changed bumps */
   .mv-bump{animation:amvBump .42s var(--mv-ease)}

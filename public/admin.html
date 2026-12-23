@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LABS admin v4.0 — 2026-10-20 (ten sections, a sidebar on a computer and a bottom bar on a phone, charts; admin-app/1-core.js). v3.0 — 2026-10-14 (the whole dashboard to one standard: side menu, member search, cards, tabs; new styles in admin-app/ui.css). Shell and styles; the app is public/admin-app/*.js; colours from /palette.css -->
+<!-- LABS admin v5.0 — 2026-12-23 (laid out like Claude: 1-shell.js, shell.css). v4.0 — 2026-10-20 (ten sections, a sidebar on a computer and a bottom bar on a phone, charts; admin-app/1-core.js). v3.0 — 2026-10-14 (the whole dashboard to one standard: side menu, member search, cards, tabs; new styles in admin-app/ui.css). Shell and styles; the app is public/admin-app/*.js; colours from /palette.css -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -9,7 +9,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("tnl-theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <!-- every colour: src/palette.js, served as /palette.css -->
 <link rel="stylesheet" href="/palette.css">
-<link rel="stylesheet" href="/admin-app/echo-home.css?v=1.3">
+<link rel="stylesheet" href="/admin-app/echo-home.css?v=2.0">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--tx)}
@@ -22,14 +22,7 @@ svg.di{display:inline-block;vertical-align:-.16em;flex-shrink:0}
 .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 .gate h1{font-size:24px;margin:10px 0 6px}.gate p{color:var(--dim);max-width:300px;margin:0 auto 16px}
 
-/* shell */
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.bar1{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;max-width:1100px;margin:0 auto}
-.brand{font-weight:800;font-size:15px;letter-spacing:.01em;flex:1}.brand i{font-style:normal;color:var(--green)}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;max-width:1100px;margin:0 auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
 .pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid var(--line2);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--tx2);flex-shrink:0}
-.tabs .pill{padding:7px 11px;font-size:12.5px}
 .pill.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
 .pill b{background:var(--fill);color:var(--on-fill);border-radius:999px;font-size:11px;padding:0 6px;min-width:18px;text-align:center}
 .pill.sm{padding:5px 11px;font-size:12px}
@@ -182,20 +175,22 @@ details.more summary::-webkit-details-marker{display:none}
 .htg{padding:0;font-size:12px;font-weight:700}
 .tbl tr.clk{cursor:pointer}
 </style>
-<link rel="stylesheet" href="/admin-app/ui.css?v=2.14">
+<link rel="stylesheet" href="/admin-app/ui.css?v=2.15">
 <link rel="stylesheet" href="/admin-app/models.css?v=1.2">
-<link rel="stylesheet" href="/admin-app/motion.css?v=1.0">
+<link rel="stylesheet" href="/admin-app/shell.css?v=1.0">
+<link rel="stylesheet" href="/admin-app/motion.css?v=1.1">
 </head>
 <body><div id="app"></div><div id="layer"></div>
-<script src="/admin-app/1-core.js?v=4.15"></script>
+<script src="/admin-app/1-core.js?v=4.16"></script>
+<script src="/admin-app/1-shell.js?v=1.0"></script>
 <script src="/admin-app/1-range.js?v=1.0"></script>
-<script src="/admin-app/1-find.js?v=1.1"></script>
-<script src="/admin-app/1-motion.js?v=1.0"></script>
+<script src="/admin-app/1-find.js?v=1.2"></script>
+<script src="/admin-app/1-motion.js?v=1.1"></script>
 <script src="/admin-app/1-mods.js?v=1.0"></script>
 <script src="/admin-app/2-home.js?v=4.2"></script>
 <script src="/admin-app/2-ring.js?v=1.0"></script>
-<script src="/admin-app/2-echo-home.js?v=1.8"></script>
-<script src="/admin-app/2-echo-home2.js?v=1.2"></script>
+<script src="/admin-app/2-echo-home.js?v=2.0"></script>
+<script src="/admin-app/2-echo-home2.js?v=1.3"></script>
 <script src="/admin-app/2-echo-voice.js?v=1.1"></script>
 <script src="/admin-app/2-network.js?v=1.4"></script>
 <script src="/admin-app/3-people.js?v=4.3"></script>

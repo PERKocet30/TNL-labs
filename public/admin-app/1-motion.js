@@ -1,23 +1,23 @@
-/* ADMIN · MOTION v1.0 — 2026-11-05. "Including the admin dashboard": the design language's motion
+/* ADMIN · MOTION v1.1 — 2026-12-23 (the sidebar slides in from the left on a phone; the More sheet is gone). v1.0 — 2026-11-05. "Including the admin dashboard": the design language's motion
    (ARRIVE · ANSWER · LAND, app/styles/motion.css) in /admin, and loading as a shimmer, never "Loading…".
    paint() rebuilds the page, so this looks at what changed between two paints (1-core.js calls
    admMvBefore() / admMvAfter()):
      ARRIVE  a new section, sub-tab or record: its parts rise one after another; when the shimmer gives
-             way to the real numbers they arrive the same way; the phone's More sheet comes up from below
+             way to the real numbers they arrive the same way; on a phone the sidebar comes in from the left
      ANSWER  a tap that turns something on (a tab, a switch, a range) pops it — looked for under the finger
              after the repaint
      LAND    a number that changed on the page you're on (a refresh, an approval) bumps
    The once-a-minute refresh of Home moves nothing but the numbers that changed. Transform and opacity only
    (admin-app/motion.css); with reduced motion, none of it. */
 const AMV = { key: null, skel: false, more: false, cls: "", at: 0, nums: [] };
-const AMV_MS = 650, AMV_NUM = ".kpi .v,.stats b,.card .v,.nv b,.bb b";
+const AMV_MS = 650, AMV_NUM = ".kpi .v,.stats b,.card .v,.nv b";
 const admReduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 /* the shimmer that stands in for a page (or, "rows", for a card) until its data comes */
 function askel(kind) {
   const rows = `<div class="ask-p">${'<div class="ask-r"><i class="ask-av"></i><span><i class="ask-b" style="width:58%"></i><i class="ask-b" style="width:34%"></i></span></div>'.repeat(4)}</div>`;
   return `<div class="ask" aria-busy="true" aria-label="Loading">${kind === "rows" ? "" : '<div class="ask-k"><i></i><i></i><i></i></div>'}${rows}</div>`;
 }
-const admNumKey = (n, i) => i + "|" + ((n.closest(".kpi,.card,.stats div,.nv,.bb") || n).querySelector(".k,span") || {}).textContent;
+const admNumKey = (n, i) => i + "|" + ((n.closest(".kpi,.card,.stats div,.nv") || n).querySelector(".k,span") || {}).textContent;
 function admMvBefore() {
   const app = $("#app");
   return { key: AMV.key, skel: AMV.skel, more: AMV.more,
@@ -31,7 +31,7 @@ function admMvAfter(b) {
     if (key !== b.key) { AMV.cls = "mv-in"; AMV.at = Date.now(); add(m, AMV.cls, AMV.at); }
     else if (b.skel && !sk) { AMV.cls = "mv-land"; AMV.at = Date.now(); add(m, AMV.cls, AMV.at); }
     else if (AMV.cls) add(m, AMV.cls, AMV.at);   // a repaint mid-arrival carries it on instead of snapping
-    if (MORE && !b.more) { const s = $(".msheet"); if (s) s.classList.add("mv-in"); }
+    if (MORE && !b.more) { const s = $(".side"); if (s) s.classList.add("mv-in"); }
     if (key === b.key) { const was = new Map(b.nums);
       [...$("#app").querySelectorAll(AMV_NUM)].forEach((n, i) => { const k = admNumKey(n, i); if (was.has(k) && was.get(k) !== n.textContent) admBump(n); }); }
   }

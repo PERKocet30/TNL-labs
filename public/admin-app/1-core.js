@@ -1,4 +1,4 @@
-/* LABS admin v4.9 — 2026-11-22 (the side menu scrolls on a short screen, and keeps its place). v4.8 — 2026-11-15 (the date range takes any dates, and a card can be downloaded: 1-range.js). v4.7 — 2026-11-15 (the bar at the top finds anything in the dashboard: 1-find.js). v4.6 — 2026-11-04 (Systems up front: its own section, second in the sidebar and in the phone's bar, opening on the spinning map; Health is Health again). v4.5 — 2026-11-04 (five groups, eleven sections: Market = Orders · Listings · Sellers, Health = Health · Systems; the phone's sheet grouped; old links land on the tab — SUBTAB). v4.4 — 2026-11-04 (Echo Home: the admin opens on Echo — admin-app/2-echo-home.js; the help desk section is "Help desk"). v4.3 — 2026-11-04 (Knowledge: what LABS knows about itself, admin-app/4-knowledge.js). v4.2 — 2026-11-04 (Echo, the help desk, is a section: admin-app/4-echo.js). v4.1 — 2026-10-28 (charts: readable dates and numbers, round scale); v4.0 — 2026-10-20. "Make it more like Shopify's admin, with
+/* LABS admin v5.0 — 2026-12-23 (laid out like Claude: the sidebar, top bar, search and menus are 1-shell.js). v4.9 — 2026-11-22 (the side menu scrolls on a short screen, and keeps its place). v4.8 — 2026-11-15 (the date range takes any dates, and a card can be downloaded: 1-range.js). v4.7 — 2026-11-15 (the bar at the top finds anything in the dashboard: 1-find.js). v4.6 — 2026-11-04 (Systems up front: its own section, second in the sidebar and in the phone's bar, opening on the spinning map; Health is Health again). v4.5 — 2026-11-04 (five groups, eleven sections: Market = Orders · Listings · Sellers, Health = Health · Systems; the phone's sheet grouped; old links land on the tab — SUBTAB). v4.4 — 2026-11-04 (Echo Home: the admin opens on Echo — admin-app/2-echo-home.js; the help desk section is "Help desk"). v4.3 — 2026-11-04 (Knowledge: what LABS knows about itself, admin-app/4-knowledge.js). v4.2 — 2026-11-04 (Echo, the help desk, is a section: admin-app/4-echo.js). v4.1 — 2026-10-28 (charts: readable dates and numbers, round scale); v4.0 — 2026-10-20. "Make it more like Shopify's admin, with
    graphs; one tailored for mobile and one for computer; compare against
    Instagram analytics." Ten sections named by what you manage — Home ·
    Orders · Listings · Sellers · Members · Content · Events · Analytics ·
@@ -21,13 +21,12 @@ let ME = null, TAB = "echohome", RANGE = 30, D = {}, TOASTT = null;
 const TABS = [["echohome", "Echo"], ["home", "Home"], ["market", "Market"], ["orders", "Orders"], ["listings", "Listings"], ["sellers", "Sellers"],
   ["people", "Members"], ["content", "Content"], ["events", "Events"], ["instagram", "Instagram"], ["echo", "Help desk"], ["analytics", "Analytics"], ["health", "Health"], ["systems", "Systems"], ["knowledge", "Knowledge"], ["settings", "Settings"]];
 const GROUPS = [["Echo", ["echohome", "systems"]], ["The shop", ["market"]], ["People", ["people", "content", "events", "instagram"]], ["LABS itself", ["knowledge", "echo", "settings"]], ["Under the hood", ["analytics", "health"]]];
-const PHONE_BAR = ["echohome", "systems", "market", "people"];   // Systems up front (2026-11-04: "I said I wanted this at the front of the admin dashboard" — the spinning map)
-/* old links and old data-go targets still land somewhere sensible */
+/* Systems stays up front, second after Echo (2026-11-04: "I said I wanted this at the front of the admin dashboard") */
 /* old links and old data-go targets still land somewhere sensible; a folded section opens on its tab (SUBTAB is read by 5-market and 7-systems5-health) */
 const OLD_TABS = { today: "home", system: "settings", orders: "market", listings: "market", sellers: "market" };
 let SUBTAB = "";
 try { const raw = location.hash.slice(1), h = OLD_TABS[raw] || raw; if (TABS.some(([k]) => k === h)) { TAB = h; SUBTAB = raw; } RANGE = +localStorage.getItem("tnl-admin-range") || 30; } catch (e) {}
-let MORE = false;   // the phone's More sheet
+let MORE = false;   // the sidebar is open over the page (a phone)
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -186,34 +185,15 @@ function paint() {
   const fo = document.activeElement && document.activeElement.id && app.contains(document.activeElement) ? document.activeElement : null;
   const sideY = (document.querySelector(".side-nav") || {}).scrollTop || 0;   // the side menu keeps its place through a repaint (2026-11-22)
   const foId = fo && fo.id, foSel = fo && "selectionStart" in fo ? [fo.selectionStart, fo.selectionEnd] : null;
-  const name = (k) => (TABS.find(([id]) => id === k) || [k, k === "studio" ? "Studio" : "More"])[1];
-  const item = (k, cls) => `<button class="${cls} ${TAB === k ? "on" : ""}" data-tab="${k}" ${TAB === k ? 'aria-current="page"' : ""}>${NAVI[k] || ""}<span>${name(k)}</span>${badge(k)}</button>`;
-  const side = GROUPS.map(([g, ks]) => `<div class="grp">${g}</div>${ks.map((k) => item(k, "nv")).join("")}`).join("");
-  const inBar = PHONE_BAR.includes(TAB);
-  const bar = PHONE_BAR.map((k) => item(k, "bb")).join("") + `<button class="bb ${!inBar || MORE ? "on" : ""}" data-more>${NAVI.more}<span>${!inBar && !MORE ? name(TAB) : "More"}</span></button>`;
-  const theme = `<button class="ib thm" aria-label="Switch theme">${document.documentElement.dataset.theme === "dark" ? I.sun : I.moon}</button>`;
-  app.innerHTML = `<div class="shell">
-    <aside class="side" aria-label="Admin sections"><div class="brand"><img class="bwm" src="/labs-wordmark-ink.png" alt="LABS"> Admin</div><nav class="side-nav">${side}</nav>
-      <div class="side-ft"><span class="mono">Signed in as @${esc(ME.username)}</span><div class="row">${theme}<a class="btn ghost sm" href="/">Open the app ${I.out}</a></div></div></aside>
-    <div class="mainc"><header class="top"><div class="bar1"><div class="brand ph"><img class="bwm" src="/labs-wordmark-ink.png" alt="LABS"> Admin</div>
-      ${TAB === "people" ? "" : `<div class="gsrch" role="search">${di('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 16)}<input id="gq" placeholder="Search LABS" value="${esc(GQ)}" autocomplete="off" aria-label="Search the dashboard"><div class="gres" id="gres" hidden></div></div>`}
-      <span class="ph">${theme}</span></div></header>
-    <main class="wrap" id="main">${VIEWS[TAB]()}</main>
-    <nav class="bbar" aria-label="Admin sections">${bar}</nav>
-    ${MORE ? `<div class="scrim ms" data-more-x></div><div class="msheet">${GROUPS.map(([g, ks]) => `<div class="grp">${g}</div><div class="mig">${ks.map((k) => item(k, "mi")).join("")}</div>`).join("")}<a class="mi" href="/">${I.out}<span>Open the app</span></a></div>` : ""}</div></div>`;
-  $$("[data-more]").forEach((b) => b.onclick = () => { MORE = !MORE; paint(); });
-  $$("[data-more-x]").forEach((b) => b.onclick = () => { MORE = false; paint(); });
-  wireRange();
+  app.innerHTML = `<div class="shell ${SHUT ? "shut" : ""}">${sideHTML(badge)}${MORE ? `<div class="side-x" data-more-x></div>` : ""}
+    <div class="mainc">${topHTML()}<main class="wrap ${TAB === "echohome" ? "full" : ""}" id="main">${VIEWS[TAB]()}</main></div></div>`;
+  wireRange(); shellWire();
   $$("[data-tab]").forEach((b) => b.onclick = () => go(b.dataset.tab));
-  $$(".thm").forEach((t) => t.onclick = () => { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = th; try { localStorage.setItem("tnl-theme", th); } catch (e) {} paint(); });
-  WIRES[TAB]?.(); wireTips(); wireCommon(); wireSearch();
+  WIRES[TAB]?.(); wireTips(); wireCommon();
   if (sideY) { const sn = document.querySelector(".side-nav"); if (sn) sn.scrollTop = sideY; }
   if (foId) { const f = document.getElementById(foId); if (f) { f.focus(); if (foSel) try { f.setSelectionRange(...foSel); } catch (e) {} } }
   admMvAfter(mvb);
 }
-
-/* ---- the bar at the top finds anything in the dashboard: wireSearch() is 1-find.js (2026-11-15) ---- */
 
 /* ---- the pieces every page is built from ---- */
 /* a page's title, one line on what it's for, and its main actions */
@@ -233,7 +213,7 @@ function wireCommon() {
 }
 const VIEWS = {}, WIRES = {}, LOADERS = {};
 async function load() {
-  try { await (LOADERS[TAB] || (() => {}))(); if (!D.pulse && TAB !== "home") D.pulse = await req(pulseURL()); paint(); }
+  try { await (LOADERS[TAB] || (() => {}))(); if (!D.pulse && TAB !== "home") D.pulse = await req(pulseURL()); paint(); if (!D.convs) recLoad(); }
   catch (e) { if (/admins only|token|401|403/i.test(e.message)) { ME = null; paint(); } else toast(e.message); }
 }
 
