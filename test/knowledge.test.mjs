@@ -100,7 +100,7 @@ try {
   const kt = tools.find((x) => x.name === "knowledge");
   t("a `knowledge` tool, marked read-only", kt && kt.annotations.readOnlyHint === true && /creed/.test(kt.description));
   const wt = tools.filter((x) => /^knowledge_/.test(x.name)).map((x) => x.name).sort();
-  t("the write tools are these and no other: entries, files, notes (2026-12-23) — none destructive", wt.join() === "knowledge_add,knowledge_edit,knowledge_file,knowledge_file_add" && tools.filter((x) => x.annotations.readOnlyHint === false).map((x) => x.name).sort().join() === "ai_note_send,knowledge_add,knowledge_edit,knowledge_file_add" && tools.every((x) => x.annotations.destructiveHint === false));
+  t("the write tools are these and no other: entries, files, notes (2026-12-23) — none destructive", wt.join() === "knowledge_add,knowledge_edit,knowledge_file,knowledge_file_add,knowledge_file_replace" && tools.filter((x) => x.annotations.readOnlyHint === false).map((x) => x.name).sort().join() === "ai_note_send,knowledge_add,knowledge_edit,knowledge_file_add,knowledge_file_replace" && tools.every((x) => x.annotations.destructiveHint === false));
   t("the add tool names every kind and asks for plain words, never private things", /decision \(Decisions\)/.test(JSON.stringify(tools.find((x) => x.name === "knowledge_add").inputSchema)) && /never.*private/i.test(tools.find((x) => x.name === "knowledge_add").description));
   const kr = JSON.parse((await rpc("tools/call", { name: "knowledge", arguments: { kind: "creed" } })).result.content[0].text);
   t("Claude reads the creed through it", kr.entries.some((e) => e.title === "The creed" && /take over/.test(e.body)) && kr.entries.every((e) => e.kind === "creed"));
