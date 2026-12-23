@@ -654,6 +654,16 @@ console.log("\nMEMBER · PHONE");
     ok(!(await p.locator("#sr-grid #cdraft").count()), "tapping comment again didn't close it");
     ok(await p.locator("#sr-grid .ig-viewc").filter({ hasText: /View all \d+ comment/ }).count() > 0, "no View all after closing");
   });
+  await step(d, "a background refresh that re-ranks the Showroom doesn't move the feed", async () => {
+    const y = await srTop(), who = await underThumb();
+    ok(who, "no card under the thumb");
+    await p.evaluate(() => { window.__showroom = api.showroom; api.showroom = async () => { const d = await window.__showroom(); return { ...d, posts: [...d.posts].reverse() }; }; });
+    await p.evaluate(() => loadShowroom(true)); await p.waitForTimeout(700);
+    await p.evaluate(() => { api.showroom = window.__showroom; });   // the real ranking again
+    ok(await underThumb() === who && Math.abs((await srTop()) - y) < 3, `moved: ${who}@${y} → ${await underThumb()}@${await srTop()}`);
+    ok(await p.evaluate(() => document.querySelectorAll('#sr-grid .sr-card:not([data-mark="keep"])').length) === 0, "the grid was rebuilt");
+    ok(await p.locator("#sr-new").isHidden(), "a reorder alone shouldn't offer new work");
+  });
   /* 2026-12-23 "remake how posts show up to match Claude's user interface" */
   await step(d, "a post reads like a message, and an opened one like a conversation: the box floats, keeps your words, and ··· holds a comment's actions", async () => {
     const o = await p.evaluate(() => { const c = [...document.querySelectorAll("#sr-grid .sr-card")].find((x) => x.querySelector(".sr-body") && x.querySelector("img.sr-img") && x.querySelector("[data-comments]")); if (!c) return null;
@@ -677,16 +687,6 @@ console.log("\nMEMBER · PHONE");
     await p.locator("#poov #ccancel").tap();
     ok((await p.locator("#poov #cdraft").inputValue()) === "half written", "editing a comment threw away what you were writing");
     await p.evaluate(() => { POSTOPEN = null; OPENCOMMENTS = null; render(); }); await p.waitForTimeout(300);
-  });
-  await step(d, "a background refresh that re-ranks the Showroom doesn't move the feed", async () => {
-    const y = await srTop(), who = await underThumb();
-    ok(who, "no card under the thumb");
-    await p.evaluate(() => { window.__showroom = api.showroom; api.showroom = async () => { const d = await window.__showroom(); return { ...d, posts: [...d.posts].reverse() }; }; });
-    await p.evaluate(() => loadShowroom(true)); await p.waitForTimeout(700);
-    await p.evaluate(() => { api.showroom = window.__showroom; });   // the real ranking again
-    ok(await underThumb() === who && Math.abs((await srTop()) - y) < 3, `moved: ${who}@${y} → ${await underThumb()}@${await srTop()}`);
-    ok(await p.evaluate(() => document.querySelectorAll('#sr-grid .sr-card:not([data-mark="keep"])').length) === 0, "the grid was rebuilt");
-    ok(await p.locator("#sr-new").isHidden(), "a reorder alone shouldn't offer new work");
   });
   /* 2026-10-14: every post anywhere — a Talk message, a share — made every open
      Showroom re-rank. Only new finished work refreshes it now, once, after a

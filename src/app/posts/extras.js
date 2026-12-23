@@ -87,7 +87,7 @@ document.addEventListener("click",e=>{
    the feed: the name and the caption up to its first line break, cut near
    two lines, then "… more" right after the words; a tap opens the rest in
    place, line breaks and all. The opened post (CSLOTPO) shows it all. */
-const CAP_PREV=80;
+const CAP_PREV=72;   // two lines at 15px on a phone (80 ran to three, 2026-12-23)
 function capHTML(body){
   const t=String(body||"").trim();
   if(CSLOTPO)return rich(t);
