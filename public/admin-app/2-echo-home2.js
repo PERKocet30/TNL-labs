@@ -1,4 +1,4 @@
-/* LABS admin — Echo Home, the composer's tools v1.2, 2026-11-04 (ehPlain, shared with Talk — 2-echo-voice.js). v1.1, 2026-11-04 (a send that fails is recovered from the server, or said plainly with the words back — ehRecover; the page re-reads the conversation when it comes back into view — ehRefresh; failures land in the errors log — ehReport). v1.0, 2026-11-04 ("Echo is more limited in the admin
+/* LABS admin — Echo Home, the composer's tools v1.3, 2026-12-23 (New conversation, and opening an old one from Recents). v1.2, 2026-11-04 (ehPlain, shared with Talk — 2-echo-voice.js). v1.1, 2026-11-04 (a send that fails is recovered from the server, or said plainly with the words back — ehRecover; the page re-reads the conversation when it comes back into view — ehRefresh; failures land in the errors log — ehReport). v1.0, 2026-11-04 ("Echo is more limited in the admin
    dashboard than in my messages"). What Messages → Echo has, here too: photos and PDFs on a message
    (shrunk in the browser, POST /api/echo/attach, thumbnails over the box), dictation with the mic (the
    browser's own speech recognition), answers read aloud (the speaker, remembered on this device), the
@@ -60,7 +60,31 @@ function ehVoiceToggle() {
 }
 async function ehPickModel(id) {
   if (!id || id === EH.data.model) return;
-  try { const r = await req("/api/echo/model", { method: "POST", body: { model: id } }); EH.data.model = r.model; toast(r.name + " from your next message"); } catch (e) { toast(e.message); ehPaintFoot(); }
+  try { const r = await req("/api/echo/model", { method: "POST", body: { model: id } }); EH.data.model = r.model; ehPaintFoot(); toast(r.name + " from your next message"); } catch (e) { toast(e.message); ehPaintFoot(); }
+}
+/* New conversation, and Recents. The one you leave is kept — Recents brings it back; only its waiting cards are put away, so that's asked. */
+async function ehLeave() {
+  if (EH.busy) { toast("Echo is still answering"); return false; }
+  if (!EH.data || !EH.data.turns) EH.data = await req("/api/echo").catch((e) => ({ error: e.message }));
+  if (!ehOn()) { go("echohome"); return false; }
+  const waiting = EH.data.turns.reduce((n, t) => n + (t.proposals || []).filter((p) => p.status === "pending").length, 0);
+  if (waiting && !(await modal({ title: "Leave this conversation?", body: `${waiting === 1 ? "A card is" : waiting + " cards are"} still waiting for you here and will be marked Not now. The conversation stays in Recents.`, ok: "Leave it" }))) return false;
+  return !EH.busy;
+}
+function ehShow(turns) {
+  try { speechSynthesis.cancel(); } catch (e) {}
+  EH.seq = (EH.seq || 0) + 1; EH.att = []; EH.draft = ""; EH.stick = true; EH.briefAsked = true; EH.data.turns = turns;   // the day's brief doesn't walk into a conversation you just opened
+  go("echohome"); if (shWide() || !turns.length) { const d = $("#ehdraft"); if (d) d.focus({ preventScroll: true }); }
+}
+async function ehNew() {
+  if (!(await ehLeave())) return;
+  if (EH.data.turns.length) try { await req("/api/echo/reset", { method: "POST", body: {} }); } catch (e) { return toast(e.message); }
+  ehShow([]);
+}
+async function ehOpenConv(id) {
+  const c = (D.convs || []).find((x) => x.id === id); if (c && c.open) return go("echohome");
+  if (!(await ehLeave())) return;
+  try { ehShow((await req("/api/echo/open", { method: "POST", body: { id } })).turns); } catch (e) { toast(e.message); }
 }
 function ehCopy(id) { const t = EH.data.turns.find((x) => String(x.id) === String(id)); if (!t) return; navigator.clipboard && navigator.clipboard.writeText(t.text || "").then(() => toast("Copied"), () => toast("Couldn’t copy")); }
 
@@ -94,7 +118,7 @@ async function ehRefresh() {
     const keepLocal = EH.data.turns.filter((t) => String(t.id).startsWith("f"));   // a failed send stays on screen until the next one
     EH.data.turns = [...d.turns, ...keepLocal]; EH.data.model = d.model;
     if (JSON.stringify(EH.data.turns.map((t) => [t.id, t.text, (t.proposals || []).map((p) => p.status)])) !== before) ehPaintFeed();
-    const sel = $("#ehmodel"); if (sel && sel.value !== d.model) sel.value = d.model;
+    const m = $("#ehmodel span"); if (m) m.textContent = ehShort(); recLoad();
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ehRefresh(); });

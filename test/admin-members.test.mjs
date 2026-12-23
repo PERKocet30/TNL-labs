@@ -68,7 +68,7 @@ try {
   t("a member's record has tabs — Overview, Account, Activity, Notes — and sign-out / suspend kept apart", ['"overview", "Overview"', '"account", "Account"', '"activity", "Activity"', '"notes", "Notes"'].every((x) => rec.includes(x))
     && rec.includes('class="rc danger"') && rec.includes('data-pa="suspend"'));
   t("a phone starts People in Cards, a computer in Table; People has one search box", js.includes('(pwide() ? "table" : "cards")')
-    && readFileSync(join(ROOT, "public/admin-app/1-core.js"), "utf8").includes('${TAB === "people" ? "" : `<div class="gsrch"'));
+    && !/id="gq"/.test(readFileSync(join(ROOT, "public/admin-app/1-core.js"), "utf8")));   // the dashboard's search is a box over the page now (2026-12-23), so People's own is the only one on it
   t("…and /admin loads both", /src="\/admin-app\/3-people\.js\?v=4\.[0-9]+"/.test(html) && /src="\/admin-app\/3-person\.js\?v=1\.[0-9]+"/.test(html));
 } finally { srv.kill(); }
 console.log(`\n  ${pass} passed, ${fail} failed`);

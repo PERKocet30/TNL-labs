@@ -135,6 +135,7 @@ function paintLayer(){
   document.querySelectorAll("#dmBtn").forEach(b=>b.classList.toggle("on",!!DMOPENPANEL));
   paintPlayer();   // a chat covers the page: lab music and post sound pause (musicScope)
   wireLayer();
+  glassFit();   // app/nav/glass
   chatRestore(keep);
   mvLayer();
   syncChatHistory();
