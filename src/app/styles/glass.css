@@ -1,0 +1,104 @@
+/* GLASS v1.1 — 2026-12-23 (on a computer: the song bar floats, a menu is a card in the middle). v1.0 — 2026-12-23. "Add the glass design into our design language and update the whole app."
+   What FLOATS over a screen is glass: the page shows through it, frosted. What IS the page stays solid.
+   One recipe, in src/palette.js, for the app and the admin:
+     --glass   a control (a round button, the tab bar)
+     --glass2  something with words on it (a sheet, a menu, a composer): thicker, so they read
+     --frost   the blur · --rim its hairline edge · --lift its shadow
+   Rules: a glass thing never sits inside another (the inner one frosts nothing); nothing here types a colour or
+   a blur of its own; posts, pictures and cards are never glass. Solid for whoever asks their device for less
+   transparency, and in a browser too old to mix colours (palette.js).
+   An arrival must let go when it ends (animation fill "backwards", never "both"): one that holds its last
+   frame switches off the frosting of everything inside it.
+   Loads last, so it wins ties. The chat composer's height: app/nav/glass.js. */
+.gal-nav,.c-jump,.nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim)}
+.gal-nav,.c-jump{background:var(--glass)}
+.nowbar,.pickc,.c-menu,.cs,.ui-ov .ui-alert,.ui-ov .ui-choose,.lbar,.installc-in{background:var(--glass2)}
+.c-jump,.nowbar{box-shadow:var(--lift)}
+
+/* sheets from the bottom: round at the top, and a lighter shade behind so the page is there to see through */
+.pick,.c-mbg,.cs-bg,.ui-ov.ui-alertov{background:var(--shade)}
+.ui-ov.ui-alertov{-webkit-backdrop-filter:none;backdrop-filter:none}   /* a frosted backdrop would leave the sheet nothing to frost */
+.pickc,.c-menu,.cs{border-radius:24px 24px 0 0;border-bottom:0}
+.ui-ov .ui-alert,.ui-ov .ui-choose{border-radius:24px 24px 0 0}
+.pickrow:hover,.c-ma:active,.cs-a:active,.cx-pick:active{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+.pickrow{border-radius:var(--rad-m)}
+@media(min-width:620px){.pickc,.ui-ov .ui-alert,.ui-ov .ui-choose{border-radius:24px;border:1px solid var(--rim)}}
+
+/* bars that stick inside a screen, over what scrolls */
+.scroll .kform,.ev>.sh{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+
+/* a conversation runs under its own head and composer (one chat, and Echo) */
+.cx-th{position:absolute;top:0;left:0;right:0;z-index:3;border-bottom:0;background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.cx-th~.cx-feed{padding-top:calc(66px + env(safe-area-inset-top));padding-bottom:calc(var(--foot,70px) + 6px)}
+.cx-th~.c-foot{position:absolute;left:0;right:0;bottom:0;z-index:2;background:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.cx-th~.c-foot>*{pointer-events:auto}
+.cx-th~.c-foot>:is(.composer,.echo-box,.c-rec,.c-bar,.c-att){margin:0;border:1px solid var(--rim);background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.cx-th~.c-foot>:is(.composer,.echo-box,.c-rec){border-radius:28px;box-shadow:var(--lift)}
+.cx-th~.c-foot>:is(.composer,.c-rec){padding:7px 8px}
+.cx-th~.c-foot>:is(.c-bar,.c-att){border-radius:18px;margin-bottom:6px}
+.cx-th~.c-foot .composer .in{background:none;border-color:transparent}
+.cx-th~.c-jump{bottom:calc(var(--foot,70px) + 10px)}
+.cx-in:has(.cx-req) .cx-th~.cx-feed{padding-bottom:6px}.cx-in:has(.cx-req) .c-foot{position:static;background:var(--bg)}
+body.now-dock .cx-in .c-foot{bottom:calc(56px + env(safe-area-inset-bottom))}
+
+/* an opened post: the picture runs under its bar */
+.po-top{position:absolute;top:0;left:0;right:0;z-index:4;height:60px;padding:8px 12px;border-bottom:0;pointer-events:none}
+.po-top>*{pointer-events:auto}
+.po-body::before{content:"";display:block;height:60px}
+.po-x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--rim);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+.po-sp{width:44px}
+/* behind a bar with no edge: the page blurs away under the buttons */
+.po-top::before,.app>.top::before{content:"";position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 8%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(var(--tx) 45%,transparent);mask-image:linear-gradient(var(--tx) 45%,transparent)}
+
+/* the phone's frame: round glass buttons at the top, the tab bar a floating pill. A screen that scrolls as a whole runs
+   under both (.under-top, .under-nav below); any other screen — a chat room, a form with its own bar — ends above the pill. */
+@media(max-width:1023px){
+  .app{position:relative;--navb:calc(8px + env(safe-area-inset-bottom));--navh:calc(66px + env(safe-area-inset-bottom));--now:0px}
+  body.has-now .app{--now:64px}
+  .app>.top{position:relative;z-index:20;height:60px;flex:none;padding:8px 12px 8px 16px;border-bottom:0;pointer-events:none}
+  .app>.top>*{pointer-events:auto}
+  .app>.top .topact{gap:8px}
+  .app>.top .ib{width:42px;height:42px;background:var(--glass);border-color:var(--rim);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+  .app>.top #dmBtn.on{background:var(--tx)}
+  .app>.nav{position:absolute;left:12px;right:12px;bottom:var(--navb);z-index:30;height:58px;padding:0 6px;border:1px solid var(--rim);border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);box-shadow:var(--lift)}
+  .app>.nav .navb{justify-content:center;padding:0;color:var(--tx2)}
+  .app>.nav .navb.on{color:var(--tx)}
+  .app>.nav .navb:not([data-tab="post"]) .ic{width:52px;height:42px;border-radius:999px}
+  .app>.nav .navb.on:not([data-tab="post"]) .ic{background:color-mix(in srgb,var(--tx) 10%,transparent)}
+  .content,body.has-now .content{padding-bottom:calc(var(--navh) + var(--now,0px))}
+  /* under the pill */
+  .content:has(>:is(.scroll,.sheet.astab)):not(:has(.lbar,.pf-bar)),.content:has(.pl-scroll){padding-bottom:0!important}
+  .content:not(:has(.lbar,.pf-bar))>:is(.scroll,.sheet.astab)::after,.pl-scroll::after{content:"";display:block;flex:none;height:calc(var(--navh) + var(--now,0px) + 8px)}
+  /* under the top bar — not when a notice sits between them, or the screen has a bar of its own at the top */
+  .app>.top+.content:has(>:is(.scroll:not(.ev),.sheet.astab)):not(:has(.kform)){margin-top:-60px}
+  .app>.top+.content:not(:has(.kform))>:is(.scroll:not(.ev),.sheet.astab)::before{content:"";display:block;flex:none;height:60px}
+  .app>.top+.content>.scroll .sr-newwrap{top:60px}
+  .content>:is(.scroll,.sheet.astab),.pl-scroll{scroll-padding:68px 0 calc(var(--navh) + var(--now,0px) + 8px)}   /* what's scrolled to lands clear of both */
+  .lbar{border-width:1px 0 0;padding-bottom:10px}
+  /* the song that's playing floats over the pill */
+  .nowbar{left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));border-radius:20px}
+  .now-seek{margin:-8px 18px 0}
+  .now-art{border-radius:var(--rad-s)}
+  body.now-dock .nowbar{left:0;right:0;border-width:1px 0 0;border-radius:0}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  body.has-now .toast{bottom:calc(148px + env(safe-area-inset-bottom))}
+}
+/* a computer: drawers from the side are glass over the page */
+@media(min-width:1024px){
+  .sheet:not(.astab){background:var(--shade)}
+  .sheet:not(.astab)>.sheetc{background:var(--glass2);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-left:1px solid var(--rim);border-radius:24px 0 0 24px}
+  .lpage .lbar{border-color:var(--rim)}
+  /* a menu or a chat's sheet is a card in the middle of the page, not a phone's sheet stuck to the bottom edge */
+  .c-mbg,.cs-bg{align-items:center;padding:24px 24px 24px calc(var(--side) + 24px)}
+  .c-menu,.cs{border:1px solid var(--rim);border-radius:24px;max-width:400px;box-shadow:var(--lift)}
+  .cs{max-width:440px}
+  .po-body{border-top:0}
+  /* the song that's playing floats over the page; over a chat or a drawer it docks to the edge, as before */
+  body:not(.now-dock) .nowbar{left:calc(var(--side) + 16px);right:16px;bottom:16px;max-width:760px;margin:0 auto;border-radius:20px}
+  body:not(.now-dock) .now-seek{margin:-8px 18px 0}
+  .now-art{border-radius:var(--rad-s)}
+  body.has-now .content{padding-bottom:84px}
+  body.has-now .content:has(>:is(.scroll,.sheet.astab)):not(:has(.lbar,.pf-bar)),body.has-now .content:has(.pl-scroll){padding-bottom:0}
+  body.has-now .content:not(:has(.lbar,.pf-bar))>:is(.scroll:not(.lpage),.sheet.astab)::after,body.has-now .pl-scroll::after{content:"";display:block;flex:none;height:84px}
+  body.has-now .toast{bottom:92px}
+}

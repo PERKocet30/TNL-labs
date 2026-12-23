@@ -1,10 +1,10 @@
-/* LABS admin — FIND v1.1 — 2026-11-15 (v1.1: Analytics' tabs follow the member's path — Now · Arrive · Join · Use · Make · Stay · Trade). v1.0 — 2026-11-15 ("the search bar should let you find anything in the dashboard").
-   The bar at the top found members only. It finds, in this order:
+/* LABS admin — FIND v1.2 — 2026-12-23 (a box over the page, ⌘K — 1-shell.js opens it; empty, it lists recent conversations and the sections; Echo's conversations are found by name; ↑ ↓ move). v1.1 — 2026-11-15 (v1.1: Analytics' tabs follow the member's path — Now · Arrive · Join · Use · Make · Stay · Trade). v1.0 — 2026-11-15 ("the search bar should let you find anything in the dashboard").
+   The search bar found members only. It finds, in this order:
      · Go to — a page, a tab, a card, a switch or a number, from the dashboard's own map (FIND_MAP, below;
        nothing is asked of the server for these, so they answer as you type);
      · Members — the route it always used (/api/admin/people);
      · Listings, Orders, Work, Tournaments, Knowledge — /api/admin/find (server/admin/find.js; the owner's).
-   A result opens the page it lives on, on its tab, already narrowed to it. Enter opens the first; Esc clears.
+   A result opens the page it lives on, on its tab, already narrowed to it. Enter opens the marked one; Esc closes.
    It never searches messages, the Instagram inbox, emails or addresses.
    A new page, tab, card or switch gets a line in FIND_MAP (test/find.test.mjs checks the pages and tabs). */
 let GQ = "", FIND_ASKED = false;
@@ -86,11 +86,14 @@ const FIND_OPEN = {
 function wireSearch() {
   const q = $("#gq"), box = $("#gres"); if (!q) return;
   let t, n = 0, acts = [];
-  const show = (html) => { box.innerHTML = html; box.hidden = !html; };
-  const row = (i, main, sub, lead = "", more = "") => `<button class="li" data-gi="${i}"${more}>${lead}<span class="b"><b>${main}</b><span>${sub}</span></span></button>`;
+  const show = (html) => { box.innerHTML = html; box.hidden = !html; const f = $(".li", box); if (f) f.classList.add("at"); };
+  const row = (i, main, sub, lead = "", more = "") => `<button class="li" data-gi="${i}"${more}>${lead}<span class="b"><b>${main}</b>${sub && sub !== main ? `<span>${sub}</span>` : ""}</span></button>`;
   const draw = (term, loc, people, f) => {
+    const talks = (D.convs || []).filter((c) => !term || recTitle(c).toLowerCase().includes(term.toLowerCase())).slice(0, term ? 5 : 6);
     acts = []; const add = (fn) => acts.push(fn) - 1, sec = (name, rows) => (rows.length ? `<div class="gsec">${name}</div>${rows.join("")}` : "");
-    const html = sec("Go to", loc.map((r) => row(add(() => { r[3] && r[3](); go(r[2]); }), esc(r[0]), esc(r[1]))))
+    const places = () => sec("Go to", loc.map((r) => row(add(() => { r[3] && r[3](); go(r[2]); }), esc(r[0]), esc(r[1]))));
+    const chats = () => sec(term ? "Conversations" : "Recent conversations", talks.map((c) => row(add(() => ehOpenConv(c.id)), esc(recTitle(c)), ago(c.at) === "now" ? "just now" : ago(c.at))));
+    const html = (term ? places() + chats() : chats() + places())   // nothing typed: where you left off comes first
       + sec("Members", (people || []).slice(0, 5).map((u) => row(add(() => openPerson(u.username)), esc(u.displayName), `@${esc(u.username)} · #${u.id}${u.email ? " · " + esc(u.email) : ""}`, av(u), ` data-gp="${esc(u.username)}"`))
         .concat((people || []).length > 5 ? [`<button class="gall" data-gi="${add(() => { PQ = term; go("people"); })}">See all ${people.length} in Members ${I.chev}</button>`] : []))
       + (f ? sec("Listings", f.listings.map((r) => row(add(() => FIND_OPEN.listing(r)), esc(r.title), `${money(r.price)} · @${esc(r.seller)} · ${esc(r.status)}`)))
@@ -101,8 +104,9 @@ function wireSearch() {
     show(html || `<div class="empty">Nothing in the dashboard matches “${esc(term)}”.</div>`);
     $$("[data-gi]", box).forEach((b) => b.onmousedown = (e) => { e.preventDefault(); pick(+b.dataset.gi); });
   };
-  const pick = (i) => { const fn = acts[i]; if (!fn) return; GQ = ""; q.value = ""; show(""); q.blur(); fn(); };
-  q.oninput = () => { GQ = q.value; clearTimeout(t); const term = GQ.trim(); if (!term) return show("");
+  const pick = (i) => { const fn = acts[i]; if (!fn) return; closeSearch(); fn(); };
+  const start = () => draw("", FIND_MAP.filter((r) => TABS.some(([k, n]) => k === r[2] && n === r[0])).slice(0, 14), null, null);   // nothing typed yet: the sections, and where you left off
+  q.oninput = () => { GQ = q.value; clearTimeout(t); const term = GQ.trim(); if (!term) { n++; return start(); }
     if (!D.measures && !FIND_ASKED) { FIND_ASKED = true; req("/api/admin/measures").then((r) => { D.measures = r.measures; }).catch(() => {}); }   // the numbers, wherever you search from
     const me = ++n, loc = findLocal(term); draw(term, loc, null, null);   // the dashboard's own map answers at once
     t = setTimeout(async () => {
@@ -110,7 +114,10 @@ function wireSearch() {
         term.length > 1 && ACCESS === "owner" ? req("/api/admin/find?q=" + encodeURIComponent(term)).catch(() => null) : null]);
       if (me === n && $("#gq") === q) draw(term, loc, p && p.people, f);
     }, 180); };
-  q.onfocus = () => { if (GQ.trim() && box.hidden) q.oninput(); };
-  q.onkeydown = (e) => { if (e.key === "Enter" && acts.length) pick(0); if (e.key === "Escape") { GQ = ""; q.value = ""; show(""); q.blur(); } };
-  q.onblur = () => setTimeout(() => show(""), 120);
+  q.onkeydown = (e) => {
+    if (e.key === "Escape") return closeSearch();
+    const li = $$(".li,.gall", box), at = li.findIndex((x) => x.classList.contains("at"));
+    if (e.key === "Enter" && acts.length) { e.preventDefault(); pick(at >= 0 ? +li[at].dataset.gi : 0); }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && li.length) { e.preventDefault(); const to = (at + (e.key === "ArrowDown" ? 1 : li.length - 1)) % li.length; li.forEach((x, i) => x.classList.toggle("at", i === to)); li[to].scrollIntoView({ block: "nearest" }); } };
+  start();
 }

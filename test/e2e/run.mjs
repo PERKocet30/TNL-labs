@@ -323,11 +323,25 @@ console.log("\nMEMBER · PHONE");
     return { id: b.dataset.like, on: b.classList.contains("on"), n: b.querySelector(".igact-n").textContent }; });
   const serverPost = async (id) => (await api("/api/feed/showroom", token)).posts.find((x) => String(x.id) === id);
 
+  /* 2026-12-23 glass: "add the glass design into our design language and update the whole app" */
+  await step(d, "glass: the feed runs under the top bar and the tab bar, starts and ends clear of both; nothing above switches the frost off", async () => {
+    await p.evaluate(() => { TAB = "showroom"; PROFILE = null; render(); }); await p.waitForSelector("#sr-grid [data-like]"); await p.waitForTimeout(900);
+    const look = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), s = document.querySelector("#showroom"), kids = [...s.children].filter((e) => e.offsetHeight);
+      const off = []; for (const q of [".app > .nav", ".app > .top .ib"]) for (let e = document.querySelector(q).parentElement; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.opacity !== "1" || c.filter !== "none" || (c.backdropFilter || "none") !== "none") off.push(q + " in " + e.className); }
+      return { top: r("#showroom").top, end: r("#showroom").bottom, vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, bar: r(".app > .top").bottom, nav: r(".app > .nav").top, first: kids[0].getBoundingClientRect().top, last: kids[kids.length - 1].getBoundingClientRect().bottom,
+        frost: getComputedStyle(document.querySelector(".app > .nav")).backdropFilter, off }; });
+    let g = await look();
+    ok(g.top <= 0 && g.end >= g.vh - 1 && g.first >= g.bar - 1 && /blur/.test(g.frost) && !g.off.length && g.sw <= g.vw, "the feed isn't under glass bars, or starts behind the top one: " + JSON.stringify(g));
+    await p.evaluate(() => { const s = document.querySelector("#showroom"); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200); g = await look();
+    ok(g.last <= g.nav + 1, "the end of the feed hides behind the tab bar: " + JSON.stringify(g));
+    await p.evaluate(() => { document.querySelector("#showroom").scrollTop = 0; TAB = "labs"; LAB = null; render(); }); await p.waitForSelector("#lxlist .lx");
+    ok(await p.evaluate(() => [...document.querySelectorAll("#lxlist .lx")].every((e) => e.getBoundingClientRect().right <= innerWidth)), "a lab card runs off the side of the phone");
+  });
   await step(d, "like: counts once, matches the server, feed doesn't repaint or jump", async () => {
     await p.evaluate(() => { TAB = "showroom"; render(); });
     await p.waitForSelector("#sr-grid [data-like]"); await p.waitForTimeout(600);
     await p.evaluate(() => { document.querySelector("#sr-grid .sr-card").dataset.mark = "e2e"; });
-    await p.locator("#sr-grid [data-like]").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+    await p.locator("#sr-grid [data-like]").first().evaluate((b) => b.scrollIntoView({ block: "center" })); await p.waitForTimeout(200);   // clear of the glass tab bar: a tap under it would make the browser scroll
     const scroll0 = await p.evaluate(() => document.getElementById("showroom").scrollTop);
     const c0 = await card();
     await p.locator("#sr-grid [data-like]").first().tap();
@@ -2399,6 +2413,16 @@ console.log("\nMEMBER · COMPUTER");
   const d = await device("computer", { viewport: { width: 1440, height: 900 } });
   const p = d.page;
   await signedIn(d, "tester");
+  /* 2026-12-23 glass, on a computer: a menu stuck to the bottom edge is a phone's sheet; the song bar was a strip across the foot */
+  await step(d, "glass on a computer: the profile menu is a card in the middle of the page; the song bar floats clear of the edges", async () => {
+    await p.locator('.side [data-tab="profile"]').click(); await p.waitForSelector("#profmenu"); await p.locator("#profmenu").click(); await p.waitForSelector(".c-menu, .cs"); await p.waitForTimeout(400);
+    const m = await p.evaluate(() => { const r = document.querySelector(".c-menu, .cs").getBoundingClientRect(), s = document.querySelector(".side").getBoundingClientRect().right; return { off: Math.abs(r.left + r.width / 2 - (s + innerWidth) / 2), top: r.top, below: innerHeight - r.bottom }; });
+    ok(m.off < 3 && m.below > 20 && m.top > 20, "the menu isn't a card in the middle: " + JSON.stringify(m));
+    await p.keyboard.press("Escape"); await p.evaluate(() => { const x = document.querySelector(".c-mbg, .cs-bg"); if (x) x.click(); }); await p.waitForTimeout(300);
+    const n = await p.evaluate(() => { document.body.classList.add("has-now"); if (!PLAYERBAR) paintPlayer(); const b = document.querySelector(".nowbar"), was = b.style.display; b.style.display = "block"; document.body.classList.remove("now-dock"); const r = b.getBoundingClientRect(), s = document.querySelector(".side").getBoundingClientRect().right; b.style.display = was; document.body.classList.remove("has-now"); return { left: r.left - s, right: innerWidth - r.right, below: innerHeight - r.bottom }; });
+    ok(n.left >= 12 && n.right >= 12 && n.below >= 12, "the song bar touches the edge: " + JSON.stringify(n));
+    await p.locator('.side [data-tab="showroom"]').click(); await p.waitForTimeout(300);
+  });
   await step(d, "sidebar instead of a bottom bar", async () => {
     ok(await p.locator(".side").count() === 1 && (await p.locator(".app > .nav").count()) === 0, "wrong frame for a computer");
   });
@@ -2523,13 +2547,22 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.evaluate(() => !DMOPENPANEL && !document.querySelector("#chatlayer .cx")), "Messages stayed open over Labs");
   });
   // 2026-11-04: the admin opens on Echo (Echo Home) — the chat beside what needs you; without a key it says so and still shows the queue
-  await step(d, "admin → opens on Echo: the chat panel beside Needs you; no key, so it says how to wake it; Home is one tap away", async () => {
+  await step(d, "admin → opens on Echo: the conversation beside Needs you; no key, so it says how to wake it; Home is one tap away", async () => {
     await settledGoto(p, B + "/admin");
     await fast(p, 10000, () => p.locator(".eh-off, .eh-hello").first().waitFor(), "Echo Home");   // the shell paints first, the data lands after
-    ok((await p.locator(".pg-hd h1").first().textContent()) === "Echo", "the first page isn't Echo");
+    ok((await p.locator(".top h1").first().textContent()) === "Echo", "the first page isn't Echo");
     ok(await p.locator(".eh-off code", { hasText: "ECHO_AI_KEY" }).count() === 1, "without a key, the page doesn't say how to wake Echo");
     ok(await p.locator(".eh-side .rc h3", { hasText: "Needs you" }).count() === 1 && await p.locator(".eh-side #todocv").count() === 1, "Needs you beside the chat doesn't open on its model");
     ok((await p.locator(".side .nv").first().getAttribute("data-tab")) === "echohome" && await p.locator(".side .nv[data-tab=echo] span", { hasText: "Help desk" }).count() === 1, "Echo isn't first in the side menu, or the help desk isn't named");
+    // 2026-12-23 "look and function more like Claude": Needs you closes and stays closed; the sidebar folds to icons and back
+    await p.locator("#needsx").click(); ok(await p.locator(".eh-side").count() === 0, "Needs you didn't close");
+    await p.evaluate(() => paint()); ok(await p.locator(".eh-side").count() === 0, "Needs you came back by itself");
+    await p.locator("#needsb").click(); await p.locator(".eh-side #todocv").waitFor({ timeout: 3000 });
+    const wide = (await p.locator(".side").boundingBox()).width; await p.locator("#sidetog").click();
+    ok((await p.locator(".side").boundingBox()).width < 60 && wide > 240 && await p.locator(".side .nv[data-tab=systems]").isVisible(), "the sidebar didn't fold to a strip of icons");
+    await p.locator("#sidetog").click(); ok((await p.locator(".side").boundingBox()).width === wide, "the sidebar didn't open again");
+    await p.locator("#acct").click(); ok(await p.locator(".shm button", { hasText: "Open the app" }).count() === 1, "the account menu has no Open the app");
+    await p.keyboard.press("Escape"); ok(await p.locator(".shm").count() === 0, "Esc didn't close the account menu");
     await p.locator(".eh-side [data-go=home]").click();
     await fast(p, 6000, () => p.locator(".tour [data-ev-open]").waitFor(), "Home from Echo Home");
     ok(await p.evaluate(() => TAB === "home"), "The full Home didn't open Home");
@@ -2555,9 +2588,9 @@ console.log("\nMEMBER · COMPUTER");
     await fast(p, 6000, () => p.waitForFunction(() => !document.querySelector("#main .ask")), "Settings landing");
     const landed = await p.evaluate(() => { const m = document.getElementById("main"); return { cls: m.className, anim: [...m.children].slice(0, 2).map((e) => getComputedStyle(e).animationName) }; });
     ok(/mv-(land|in)/.test(landed.cls) && landed.anim.every((n) => n === "amvRise"), "when the shimmer gives way the parts don't rise in: " + JSON.stringify(landed));
-    const bumped = await p.evaluate(() => { const v = document.querySelector("#app .nv b, #app .bb b, #main .kpi .v"); if (!v) return "none";
+    const bumped = await p.evaluate(() => { const v = document.querySelector("#app .nv b, #main .kpi .v"); if (!v) return "none";
       const was = v.textContent; v.textContent = was + "1"; const b = admMvBefore(); v.textContent = was; admMvAfter(b);
-      const now = document.querySelector("#app .nv b, #app .bb b, #main .kpi .v"); return now && now.classList.contains("mv-bump") ? "" : "no bump"; });
+      const now = document.querySelector("#app .nv b, #main .kpi .v"); return now && now.classList.contains("mv-bump") ? "" : "no bump"; });
     ok(bumped === "" || bumped === "none", "a changed number doesn't bump");
     await settledGoto(p, B + "/"); await p.waitForFunction(() => typeof ME !== "undefined" && ME, null, { timeout: 8000 });
   });
@@ -2572,7 +2605,7 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.locator(".rc h3", { hasText: "How members take part" }).count() === 1, "no taking-part panel");
     // 2026-10-20: on a computer, a grouped side menu with every section and no bottom bar (twelve since Systems and Instagram, 2026-10-26)
     // 2026-11-04: nine sections in five groups — Orders · Listings · Sellers are Market's tabs, Systems is Health's
-    ok(await p.locator(".side .nv").count() === 12 && !(await p.locator(".bbar").isVisible()), "the side menu isn't the twelve grouped sections (Systems up front)");
+    ok(await p.locator(".side .nv").count() === 12, "the side menu isn't the twelve grouped sections (Systems up front)");
     // 2026-10-26: Systems — what's live, what's waiting for a Push; with no keys set, each card says so plainly (2026-11-04: a tab of Health; the old #systems link lands on it)
     /* 2026-11-04: "I said I wanted this at the front of the admin dashboard" — Systems is its own section again, second in the side menu */
     ok((await p.locator(".side .nv").nth(1).getAttribute("data-tab")) === "systems", "Systems isn't up front, right after Echo");
@@ -2585,7 +2618,7 @@ console.log("\nMEMBER · COMPUTER");
     ok(await p.locator(".sec", { hasText: "This week" }).count() === 1 && await p.locator("#wkmail").count() === 1, "Systems doesn't show the week with an Email-me-now button");
     await p.locator(".side .nv[data-tab=echohome]").click(); await p.waitForTimeout(400);
     ok(await p.locator(".side .grp").count() === 5, "the side menu isn't in five groups");
-    await p.locator("#gq").fill("tester");
+    await p.locator("#gopen").click(); await p.locator("#gq").fill("tester");
     await fast(p, 4000, () => p.locator("#gres [data-gp]").first().waitFor(), "member search results");
     await p.locator("#gres [data-gp]").first().dispatchEvent("mousedown");
     await fast(p, 4000, () => p.locator("#person .rec-hd").waitFor(), "the member's record");
@@ -2619,23 +2652,24 @@ console.log("\nMEMBER · COMPUTER");
   /* 2026-11-15: "the search bar should let you find anything in the dashboard" — it found members only */
   await step(d, "admin → the search bar finds a card, a tab and a member: Ways in opens Analytics on Join, Backups opens Settings on its tab", async () => {
     await settledGoto(p, B + "/admin#home");
-    await p.locator("#gq").waitFor();
-    await p.fill("#gq", "ways in");
+    const find = async (words) => { if (!(await p.locator("#gq").count())) await p.keyboard.press("Control+k"); await p.locator("#gq").waitFor({ timeout: 3000 }); await p.fill("#gq", words); };   // 2026-12-23: a box over the page
+    await p.keyboard.press("Control+k"); await p.locator("#gres .li", { hasText: "Analytics" }).waitFor({ timeout: 3000 });   // empty, it lists the sections
+    await find("ways in");
     await p.locator("#gres .gsec", { hasText: "Go to" }).waitFor({ timeout: 3000 });
     ok(await p.locator("#gres .li", { hasText: "Ways in" }).count() === 1, "Ways in isn't found");
     await p.keyboard.press("Enter");
     await fast(p, 6000, () => p.locator(".rc h3", { hasText: "Ways in" }).waitFor(), "Analytics → Join from the search bar");
-    ok(await p.evaluate(() => TAB === "analytics" && ATAB === "join") && await p.inputValue("#gq") === "", "the result didn't open its tab, or the bar kept the words");
-    await p.fill("#gq", "backups");
+    ok(await p.evaluate(() => TAB === "analytics" && ATAB === "join") && await p.locator("#pal").count() === 0, "the result didn't open its tab, or search stayed open");
+    await find("backups");
     await p.locator("#gres .li", { hasText: "Backups & email" }).first().dispatchEvent("mousedown");
     await fast(p, 6000, () => p.locator("h2.sec", { hasText: "Backups" }).first().waitFor(), "Settings → Backups from the search bar");
-    await p.fill("#gq", "tester");
+    await find("tester");
     await p.locator("#gres .gsec", { hasText: "Members" }).waitFor({ timeout: 4000 });
     ok(await p.locator("#gres .li", { hasText: "@tester" }).count() >= 1, "a member isn't found any more");
-    await p.fill("#gq", "zzzzqq");
+    await find("zzzzqq");
     await p.locator("#gres .empty").waitFor({ timeout: 4000 });
     await p.keyboard.press("Escape");
-    ok(await p.locator("#gres").isHidden(), "Esc didn't close the results");
+    ok(await p.locator("#pal").count() === 0, "Esc didn't close search");
   });
   /* 2026-11-15: "meet Google level analytics" — Analytics follows the member's path, counts visits and where they came from
      (this very walk is the visits), takes any dates, and shows the screens only Echo could read */
@@ -2734,15 +2768,17 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.waitForURL(/\/admin#settings$/, { timeout: 8000 });
     await p.locator("[data-systab=data]").waitFor({ timeout: 8000 });   // Settings, signed in
   });
-  // admin v4 (2026-10-20): on a phone, a bottom bar with four sections and More; tables are cards
-  await step(d, "admin on a phone: a bottom bar, More opens the rest, Orders are cards", async () => {
-    ok(await p.locator(".bbar").isVisible() && await p.locator(".bbar .bb").count() === 5 && await p.locator(".bbar [data-tab=systems]").count() === 1 && !(await p.locator(".side").isVisible()), "no bottom bar on a phone (Echo · Systems · Market · Members · More)");
-    await p.locator(".bbar [data-more]").tap();
-    await fast(p, 3000, () => p.locator(".msheet .mi[data-tab=analytics]").waitFor(), "the More sheet");
-    ok(await p.locator(".msheet .grp").count() === 5 && await p.locator(".msheet .mi").count() === 13, "the phone's sheet isn't the five groups (twelve sections + Open the app)");
-    await p.locator(".msheet .mi[data-tab=market]").tap();
-    await fast(p, 6000, () => p.locator("[data-os=paid]").waitFor(), "Orders from More");
-    ok(await p.locator(".msheet").count() === 0, "More stayed open");
+  // 2026-12-23 "use the same user interface as Claude": the bottom bar and More became one sidebar, from the left; tables are cards
+  await step(d, "admin on a phone: the menu slides in with every section, a tap opens one and closes it, Orders are cards", async () => {
+    ok(!(await p.locator(".side").isVisible()) && await p.locator(".bbar").count() === 0, "the sidebar is open by itself, or the bottom bar is back");
+    await p.locator(".top [data-more]").tap();
+    await fast(p, 3000, () => p.locator(".side .nv[data-tab=analytics]").waitFor(), "the sidebar");
+    ok(await p.locator(".side .nv").count() === 12 && await p.locator("#ehnew").isVisible() && await p.locator("#acct").isVisible(), "the sidebar isn't the twelve sections with New conversation and the account");
+    await p.mouse.click(380, 420); await p.waitForTimeout(100);
+    ok(!(await p.locator(".side").isVisible()), "a tap beside the sidebar didn't close it");
+    await p.locator(".top [data-more]").tap(); await p.locator(".side .nv[data-tab=market]").tap();
+    await fast(p, 6000, () => p.locator("[data-os=paid]").waitFor(), "Orders from the sidebar");
+    ok(!(await p.locator(".side").isVisible()), "the sidebar stayed open");
     ok(!(await p.locator(".toc table").first().isVisible()), "Orders on a phone is a sideways table");
     await p.screenshot({ path: join(SHOTS, "admin-phone-orders.png"), fullPage: false });
   });
@@ -2771,7 +2807,7 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.unroute("**/api/echo"); await p.unroute("**/api/echo/ask");
   });
   // 2026-11-04: "I don't like having to scroll all the way down — a module I can scroll in, with a button to the bottom, like Claude"
-  await step(d, "Echo Home on a phone: a long conversation scrolls in its own box, Needs you sits right under it, ↓ goes back to the latest", async () => {
+  await step(d, "Echo Home on a phone: a long conversation scrolls in its own box, Needs you is one tap away, ↓ goes back to the latest", async () => {
     const turns = Array.from({ length: 14 }, (_, i) => ({ id: 800 + i, asked: "Question " + (i + 1), label: "", files: [], proposals: [], kind: "brain",
       text: Array.from({ length: 6 }, () => "A long answer line that takes up room on a phone screen.").join("\n\n") + " End " + (i + 1) + ".", tools: [], model: "Opus 5.5", createdAt: Date.now() }));
     await p.route("**/api/echo", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { name: "Echo", brain: true, model: "claude-opus-5-5", models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5", short: "Opus 5.5", line: "" }],
@@ -2779,11 +2815,18 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await settledGoto(p, B + "/admin");
     await fast(p, 8000, () => p.locator(".eh-a .eh-text", { hasText: "End 14." }).waitFor({ state: "attached" }), "the long conversation");
     await p.waitForTimeout(300);
-    const m = await p.evaluate(() => { const c = document.querySelector(".eh-chat"), f = document.querySelector("#ehfeed"), n = document.querySelector(".eh-side .rc");
-      return { chatH: c.getBoundingClientRect().height, vh: innerHeight, scrolls: f.scrollHeight - f.clientHeight, atEnd: f.scrollHeight - f.scrollTop - f.clientHeight, needsTop: n.getBoundingClientRect().top + scrollY }; });
+    const m = await p.evaluate(() => { const c = document.querySelector(".eh-chat"), f = document.querySelector("#ehfeed");
+      return { chatH: c.getBoundingClientRect().height, vh: innerHeight, scrolls: f.scrollHeight - f.clientHeight, atEnd: f.scrollHeight - f.scrollTop - f.clientHeight, page: document.documentElement.scrollHeight }; });
     ok(m.scrolls > 400, "the conversation doesn't scroll in its own box (it grows the page instead)");
     ok(m.chatH <= m.vh, "the conversation box is taller than the screen");
-    ok(m.needsTop < m.vh * 1.4, "Needs you is far below the conversation, not right under it");
+    ok(m.page <= m.vh + 1, "the page scrolls as well as the conversation");
+    /* 2026-12-23 glass: the conversation runs under the composer and the top bar, but its last words end above the composer — also when the box grows */
+    const under = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), all = document.querySelectorAll(".eh-a"); return { box: r(".eh-box").top, feedTop: r("#ehfeed").top, feedEnd: r("#ehfeed").bottom, last: all[all.length - 1].getBoundingClientRect().bottom, frost: getComputedStyle(document.querySelector(".eh-box")).backdropFilter }; });
+    let g = await under();
+    ok(g.feedTop < 1 && g.feedEnd > g.box + 40 && g.last <= g.box && /blur/.test(g.frost), "the conversation doesn't run under a frosted composer, or its last words hide behind it: " + JSON.stringify(g));
+    await p.locator("#ehdraft").fill("one\ntwo\nthree\nfour\nfive"); await p.waitForTimeout(100); g = await under();
+    ok(g.last <= g.box, "a taller message box covers the last words: " + JSON.stringify(g));
+    await p.locator("#ehdraft").fill("");
     ok(m.atEnd < 8 && !(await p.locator("#ehdown.on").count()), "it didn't open on the latest message, or ↓ shows at the bottom");
     await p.evaluate(() => { const f = document.querySelector("#ehfeed"); f.scrollTop = 0; f.dispatchEvent(new Event("scroll")); });
     await fast(p, 2000, () => p.locator("#ehdown.on").waitFor(), "the ↓ after scrolling up");
@@ -2791,7 +2834,32 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     await p.waitForFunction(() => { const f = document.querySelector("#ehfeed"); return f.scrollHeight - f.scrollTop - f.clientHeight < 8; }, null, { timeout: 3000 });
     await p.waitForTimeout(250);
     ok(!(await p.locator("#ehdown.on").count()), "↓ didn't go away at the latest");
+    await p.locator("#needsb").tap(); await fast(p, 4000, () => p.locator(".eh-side #todocard").waitFor(), "Needs you from the top bar");
+    await p.locator("#needsx").tap(); ok(await p.locator(".eh-side").count() === 0 && await p.locator("#ehdraft").isVisible(), "closing Needs you didn't go back to the conversation");
     await p.unroute("**/api/echo");
+  });
+  // 2026-12-23 "function more like Claude": New conversation opens on a greeting, and Recents brings an old conversation back
+  await step(d, "Echo on a phone: New conversation opens on a greeting; Recents opens the old one again; what you type swaps Talk for Send", async () => {
+    const turn = (id, asked, text) => ({ id, asked, label: "", files: [], proposals: [], kind: "brain", text, tools: ["overview"], model: "Opus 5.5", createdAt: Date.now() });
+    let open = 1; const all = { 1: [turn(701, "Who's stuck?", "Two sellers.")], 2: [turn(702, "Plan the drop", "Friday works.")] }, resets = [];
+    await p.route("**/api/echo", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { name: "Echo", brain: true, model: "claude-opus-5-5", models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5", short: "Opus 5.5", line: "The default." }],
+      sub: "", hello: "Hi", preview: false, topics: [], starters: [{ id: -1, question: "How are we doing this week?" }], briefToday: true, turns: all[open] || [] } }) : r.continue()));
+    await p.route("**/api/echo/conversations", (r) => r.fulfill({ json: { on: true, conversations: [1, 2].map((id) => ({ id, title: all[id][0].asked, at: Date.now(), open: id === open })) } }));
+    await p.route("**/api/echo/reset", (r) => { resets.push(open); open = 0; r.fulfill({ json: { ok: true, putAway: 1 } }); });
+    await p.route("**/api/echo/open", (r) => { open = r.request().postDataJSON().id; r.fulfill({ json: { ok: true, turns: all[open] } }); });
+    await settledGoto(p, B + "/admin");
+    await fast(p, 8000, () => p.locator(".eh-text", { hasText: "Two sellers" }).waitFor(), "the open conversation");
+    ok((await p.locator(".top h1").innerText()) === "Who's stuck?" && /Looked at overview/.test(await p.locator(".eh-saw").innerText()), "the conversation isn't named, or doesn't say what Echo looked at");
+    await p.locator(".top [data-ehnew]").tap();
+    await fast(p, 4000, () => p.locator(".eh-hello h2").waitFor(), "the greeting");
+    ok(resets.join() === "1" && await p.locator("#ehstart [data-ehask]").count() === 1 && await p.locator(".eh-a").count() === 0, "New conversation didn't start clean, with ways to start");
+    ok(!(await p.locator("#ehsend").isVisible()) || !(await p.evaluate(() => evCan())), "Send shows with nothing to send");
+    await p.locator("#ehdraft").fill("hello"); ok(await p.locator("#ehsend").isVisible() && !(await p.locator("#ehtalk").isVisible()), "typing didn't bring Send");
+    await p.locator(".top [data-more]").tap(); await p.locator(".rec1", { hasText: "Plan the drop" }).tap();
+    await fast(p, 4000, () => p.locator(".eh-text", { hasText: "Friday works" }).waitFor(), "the old conversation from Recents");
+    ok((await p.locator(".top h1").innerText()) === "Plan the drop" && !(await p.locator(".side").isVisible()), "the reopened conversation isn't named, or the sidebar stayed over it");
+    await p.locator("#ehmodel").tap(); ok(await p.locator(".shm button", { hasText: "Claude Opus 5.5" }).count() === 1, "the model menu didn't open"); await p.keyboard.press("Escape");
+    for (const u of ["", "/conversations", "/reset", "/open"]) await p.unroute("**/api/echo" + u);
   });
   /* 2026-11-04: "make Echo interactive too, like speaking with a virtual AI" — Talk. A pretend microphone and voice stand in
      for the phone's own (a test browser can't hear or speak): you say something, a pause sends it, Echo says it back
@@ -2833,7 +2901,7 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
   });
   // 2026-10-14: on a phone, People starts in Cards (no sideways swiping) and has one search box, not two
   await step(d, "admin → People on a phone: cards, and one search box", async () => {
-    await p.locator("[data-tab=people]:visible").tap();
+    await p.locator(".top [data-more]").tap(); await p.locator(".side .nv[data-tab=people]").tap();
     await fast(p, 6000, () => p.locator("#pres .li").first().waitFor(), "People's member cards");
     ok(await p.locator("#pres .pdb").count() === 0, "a phone opened People as the sideways table");
     ok(await p.locator("#gq").count() === 0 && await p.locator("#pq").count() === 1, "People shows two search boxes");
@@ -2849,15 +2917,15 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     ok(await p.evaluate(() => { const th = document.querySelector('#pres th [data-pdbk="joined"]').closest("th");
       return th.getAttribute("aria-sort") === "descending" && PPREF.k === "joined" && !PPREF.up; }), "opening Admin again kept the old A→Z sort instead of newest first");
     await p.locator("[data-pview=cards]").tap();
-    await p.locator("[data-tab=echohome]:visible").tap();
-    await fast(p, 4000, () => p.locator("#gq").waitFor(), "the top-bar search on other pages");
+    await p.locator(".top [data-more]").tap(); await p.locator(".side .nv[data-tab=echohome]").tap();
+    await p.locator(".top [data-more]").tap(); await p.locator("#gopen").tap(); await fast(p, 4000, () => p.locator("#gq").waitFor(), "search from the sidebar"); await p.keyboard.press("Escape");
   });
   /* 2026-11-04: "a 3D graphic showing where everyone in the world is logging into LABS from" — the globe on People */
   await step(d, "admin → People on a phone: the globe draws, a row flies to its country, the page still scrolls past it, and it stops when you leave", async () => {
     await p.route("**/api/admin/globe**", (r) => r.fulfill({ json: { days: 30, total: 12, placed: 10, countries: [
       { c: "US", members: 6, active: 4, today: 1, cities: [["Atlanta", 3]] }, { c: "NG", members: 3, active: 2, today: 0, cities: [["Lagos", 3]] }, { c: "GB", members: 1, active: 0, today: 0, cities: [] }] } }));
     await p.evaluate(() => { D.globe = null; });
-    await p.locator("[data-tab=people]:visible").tap();
+    await p.locator(".top [data-more]").tap(); await p.locator(".side .nv[data-tab=people]").tap();
     await fast(p, 6000, () => p.locator("#glcv").waitFor(), "the globe on People");
     await p.waitForTimeout(400);
     ok(await p.evaluate(() => { const c = document.querySelector("#glcv"), x = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 16) if (x[i]) n++; return n > 1000; }), "the globe's canvas is blank");
@@ -2866,7 +2934,7 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
     ok(/Nigeria/.test(await p.locator("#glpick").innerText()) && /Lagos/.test(await p.locator("#glpick").innerText()), "tapping Nigeria didn't say what's there");
     ok(await p.evaluate(() => Math.abs(GL.rot.lon - 8) < 3), "tapping Nigeria didn't turn the globe to it");
     ok(await p.evaluate(() => getComputedStyle(document.querySelector("#glcv")).touchAction === "pan-y"), "a finger on the globe can't scroll the page past it");
-    await p.locator("[data-tab=echohome]:visible").tap(); await p.waitForTimeout(300);
+    await p.locator(".top [data-more]").tap(); await p.locator(".side .nv[data-tab=echohome]").tap(); await p.waitForTimeout(300);
     ok(await p.evaluate(() => GL.raf === 0), "the globe kept drawing after leaving People");
     await p.unroute("**/api/admin/globe**");
   });
@@ -2904,11 +2972,11 @@ console.log("\nADMIN LINK FROM AN EMAIL · PHONE");
       sections: [sec("people", "Members", 40), sec("market", "Market", 3), sec("content", "Content", 9, ["2 open reports"]), sec("events", "Events", 1), sec("health", "Health", 0)],
       outside: [sv("meta", "Instagram", "off"), sv("stripe", "Stripe", "warn"), sv("resend", "Resend", "on")], base: [sv("labs", "LABS", "on"), sv("trust", "Trust", "on")] } }));
     await settledGoto(p, B + "/admin");
+    await p.locator("#needsb").tap();   // a panel you open on a phone (2026-12-23)
     await fast(p, 8000, () => p.locator("#todocv").waitFor({ state: "attached" }), "Needs you's model on Echo Home");
     await p.locator("#todocv").scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
     const drawn = (sel) => p.evaluate((s) => { const c = document.querySelector(s), x = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 16) if (x[i]) n++; return n > 500; }, sel);
     ok(await drawn("#todocv"), "Needs you's model is blank");
-    ok(await p.evaluate(() => { const c = document.querySelector(".eh-chat").getBoundingClientRect().top, n = document.querySelector("#todocard").getBoundingClientRect().top; return c < n; }), "Echo isn't first, with Needs you after her");
     ok(/1 thing needs you/.test(await p.locator("#todopick").innerText()), "the model doesn't say how many things need you");
     ok(await p.locator("#todocard .q").count() === 1, "the full queue isn't under the model");
     /* a tap on a node: find Content on the canvas and tap it */

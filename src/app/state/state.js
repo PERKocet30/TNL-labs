@@ -64,6 +64,8 @@ let INBOX=null, INBOXTAB="chats", CHAT=null, CHATSHEET=null, CMENU=null, TYPING=
 let VNAUDIO=null, VNURL=null;
 let CXWIDE=null;   // phone ↔ computer: the shape the Messages screen was last drawn for (app/messages/kit.js listens for resize)
 let CHATHIST=false, CHATSWALLOW=false;
+// nav/glass.js
+let GLASSRO=null;   // watches the chat composer's height
 // messages/wire.js
 let CHATSTICK=true;   // reading the newest message? then late-loading media keeps you there
 /* searching your chats (2026-10-14): rows hide in place, nothing repaints */

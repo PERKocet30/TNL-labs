@@ -55,7 +55,7 @@ h1,h2,h3{letter-spacing:-.02em}
    green only marks state — new, active — and the // of a lab name. */
 .lg{color:var(--green);font-weight:700;letter-spacing:-.04em}
 .lx-sub{margin:4px 0 0;color:var(--dim);font-size:13px}
-.lx-list{display:grid;grid-template-columns:1fr;padding:0 16px 28px}
+.lx-list{display:grid;grid-template-columns:minmax(0,1fr);padding:0 16px 28px}
 .lx{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);
   border:0;border-top:1px solid var(--line);padding:14px 10px 14px 12px;color:var(--tx);cursor:pointer;font:inherit}
 .lx:last-child{border-bottom:1px solid var(--line)}

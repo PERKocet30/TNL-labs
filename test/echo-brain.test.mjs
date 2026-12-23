@@ -191,6 +191,35 @@ try {
   await ask("tok-admin", "hi again");
   t("…the next question starts clean, with fresh instructions that now carry what was written", seen.at(-1).body.messages.length === 1 && /### Echo answers in plain text/.test(seen.at(-1).body.system[1].text) && db.prepare("SELECT 1 FROM knowledge WHERE id = ?").get(row.id));
 
+  console.log("\nRECENTS — every conversation is kept, listed by its first question, and opens again");
+  const convs = async (tok = "tok-admin") => (await call(tok, "GET", "/api/echo/conversations"));
+  const c1 = (await convs()).j.conversations;
+  t("the open one is first, named by its first question; the ones put away are listed too", c1.length >= 2 && c1[0].open && c1[0].title === "hi again" && c1.slice(1).every((c) => !c.open && c.id > 0));
+  t("a member can't list or open them", (await convs("tok-ana")).s === 403 && (await call("tok-ana", "POST", "/api/echo/open", { id: c1[1].id })).s === 403);
+  const old = c1.at(-1), oldSys = db.prepare("SELECT content FROM echo_brain WHERE id = ?").get(old.id).content;
+  const op = await call("tok-admin", "POST", "/api/echo/open", { id: old.id });
+  t("opening an old one brings its words back, and puts the other away — nothing deleted", op.s === 200 && op.j.turns.length >= 1 && op.j.turns[0].asked === old.title && (await call("tok-admin", "GET", "/api/echo")).j.turns.length === op.j.turns.length && (await convs()).j.conversations.filter((c) => c.open).map((c) => c.id).join() === String(old.id));
+  script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Carrying on." }] }];
+  const nConv = (await convs()).j.conversations.length, on = await ask("tok-admin", "where were we?");
+  t("the next question carries on in it, under the instructions it was written with", on.text === "Carrying on." && JSON.stringify(seen.at(-1).body.system) === oldSys && seen.at(-1).body.messages.length > 1 && seen.at(-1).body.messages.at(-1).content[0].text === "where were we?");
+  t("…every lookup in what's sent has its result", (() => { const m = seen.at(-1).body.messages; return m.every((x, i) => !x.content.some((b) => b.type === "tool_use") || m[i + 1].content.some((b) => b.type === "tool_result")); })());
+  const c2 = (await convs()).j.conversations;
+  t("…it moves to the top of Recents; no conversation was added or lost", c2.length === nConv && c2[0].id === old.id && c2[0].open);
+  /* an answer still being written when you move on lands in the conversation it was asked in */
+  mode = "slow"; script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Late, but home." }] }];
+  const late = ask("tok-admin", "a slow one"); await new Promise((r) => setTimeout(r, 300));
+  await call("tok-admin", "POST", "/api/echo/open", { id: c1[0].id }); const lt = await late; mode = "ok";
+  t("an answer that lands after you've moved on goes where it was asked, not into the one that's open", lt.text === "Late, but home." && !(await call("tok-admin", "GET", "/api/echo")).j.turns.some((x) => x.text === "Late, but home.") && (await call("tok-admin", "POST", "/api/echo/open", { id: old.id })).j.turns.at(-1).text === "Late, but home.");
+  /* a lookup that never got its answer, put aside before v2.2, must not come back with the rest */
+  const dang = db.prepare("INSERT INTO echo_brain (user_id, role, kind, content, conv, archived, created_at) VALUES (?,?,?,?,?,1,?)").run(admin, "assistant", "reply", JSON.stringify([{ type: "tool_use", id: "tu_gone", name: "overview", input: {} }]), c1[0].id, Date.now()).lastInsertRowid;
+  await call("tok-admin", "POST", "/api/echo/open", { id: c1[0].id });
+  t("a lookup left without its answer stays out", db.prepare("SELECT archived FROM echo_brain WHERE id = ?").get(dang).archived === 1);
+  const theirs = Number(db.prepare("INSERT INTO echo_brain (user_id, role, kind, content, archived, created_at) VALUES (?,?,?,?,1,?)").run(ana, "system", "system", "[]", Date.now()).lastInsertRowid);
+  t("someone else's conversation, or one that isn't there, is a 404", (await call("tok-admin", "POST", "/api/echo/open", { id: theirs })).s === 404 && (await call("tok-admin", "POST", "/api/echo/open", { id: 999999 })).s === 404 && (await call("tok-admin", "POST", "/api/echo/open", {})).s === 404);
+  db.prepare("DELETE FROM echo_brain WHERE id IN (?, ?)").run(theirs, dang);
+  script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Back here too." }] }];
+  t("and back in the newer one, a question is answered as before", (await ask("tok-admin", "back again")).text === "Back here too." && /### Echo answers in plain text/.test(seen.at(-1).body.system[1].text));
+
   console.log("\nWHICH CLAUDE — pick a model from the composer; the next message uses it");
   const hm = (await call("tok-admin", "GET", "/api/echo")).j;
   t("the hello carries the model and the three to pick from, each with a line", hm.model === "claude-opus-5-5" && hm.models.length === 3 && hm.models.map((m) => m.id).join() === "claude-opus-5-5,claude-sonnet-5-5,claude-fable-5-1" && hm.models.every((m) => m.name && m.short && m.line));

@@ -37,6 +37,7 @@ export const APP = [
   "styles/updating.css",
   "styles/echo.css",
   "styles/wide.css",
+  "styles/glass.css",      // what floats is see-through and frosted (design language, 2026-12-23) — last, so it wins ties
 
   // shell
   "shell/body.html",
@@ -71,6 +72,7 @@ export const APP = [
   // nav
   "nav/motion.js",
   "nav/motion-live.js",    // ARRIVE · ANSWER · LAND — the app's motion rules, applied everywhere (2026-11-05)
+  "nav/glass.js",          // a conversation ends above its glass composer
   "nav/back.js",
   "nav/render-nav.js",
 

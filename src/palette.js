@@ -1,5 +1,5 @@
 /* ================================================================
-   PALETTE v1.1 — 2026-11-05 (warn: the admin's amber status dot moved in here). v1.0 — 2026-09-29. Every colour LABS uses, in one place.
+   PALETTE v1.2 — 2026-12-23 (glass: --glass, --glass2, --frost, --rim, --shade, --lift). v1.1 — 2026-11-05 (warn: the admin's amber status dot moved in here). v1.0 — 2026-09-29. Every colour LABS uses, in one place.
 
    Change a colour here and it changes everywhere:
      • the app          — assemble.mjs writes paletteCss() into index.html
@@ -138,5 +138,11 @@ export function paletteCss() {
   ].join(";");
   return `/* palette.js v1.0 — generated; edit src/palette.js, not this */
 :root,[data-theme="light"]{${block(PALETTE.light, "light")}}
-[data-theme="dark"]{${block(PALETTE.dark, "dark")}}`;
+[data-theme="dark"]{${block(PALETTE.dark, "dark")}}
+/* glass: what floats over a page (design language, 2026-12-23) — app/styles/glass.css, admin-app/shell.css */
+:root{--glass:var(--bg);--glass2:var(--bg);--frost:none;--rim:var(--line2);--shade:var(--scrim);--lift:0 6px 24px rgba(0,0,0,.12)}
+@supports (color:color-mix(in srgb,red,blue)){@media not (prefers-reduced-transparency:reduce){
+:root{--glass:color-mix(in srgb,var(--bg) 58%,transparent);--glass2:color-mix(in srgb,var(--bg) 78%,transparent);--frost:blur(22px) saturate(1.7);--rim:color-mix(in srgb,var(--tx) 13%,transparent);--shade:color-mix(in srgb,var(--scrim) 55%,transparent)}
+[data-theme="dark"]{--glass:color-mix(in srgb,color-mix(in srgb,var(--tx) 17%,var(--bg)) 58%,transparent);--glass2:color-mix(in srgb,color-mix(in srgb,var(--tx) 12%,var(--bg)) 78%,transparent);--rim:color-mix(in srgb,var(--tx) 17%,transparent)}
+}}`;
 }
