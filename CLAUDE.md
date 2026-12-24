@@ -129,7 +129,7 @@ know the question, and `not` unknown is false (every iPhone got solid bars, 2026
 **Laid out like Claude, in LABS' own look** (2026-12-23, "update the whole app to match
 Claude's user interface while still maintaining our design language"): one sidebar
 (`app/nav/side.js` + `styles/side.css`) — New post · Search ⌘K · Showroom · Labs · Market ·
-Messages · Notifications · your chats (names only) · you at the foot. A computer has it always
+Messages · Notifications · your chats (names only; not while Messages is open on a computer, 2026-12-24 — the same list never shows twice) · you at the foot. A computer has it always
 and it folds to icons (⌘.); a phone slides it in from the menu button and keeps the glass tab
 bar. One of each real button: the slide-in's rows press it (`data-side`). Heads are quiet (bold,
 not black), a screen's sections are one soft switch (`tabsHTML`), rows have no ruled lines and
