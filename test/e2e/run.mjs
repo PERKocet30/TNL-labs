@@ -2600,6 +2600,8 @@ console.log("\nMEMBER · COMPUTER");
     const g = await p.evaluate(() => { const cx = document.querySelector("#chatlayer .cx"), r = cx.getBoundingClientRect();
       return { left: r.left, side: document.querySelector(".side").getBoundingClientRect().width, bg: getComputedStyle(cx).backgroundColor, body: getComputedStyle(document.body).backgroundColor }; });
     ok(g.left >= g.side - 1, "Messages covers the side menu");
+    /* 2026-12-24: "seems repetitive" — the sidebar listed the same chats beside the list itself */
+    ok(await p.locator(".side [data-schat]").count() > 0 && !(await p.locator(".side #sdchats").isVisible()), "the sidebar lists the same chats again beside Messages");
     ok(g.bg === g.body, "the app is dimmed behind Messages (a layer, not a page): " + g.bg);
     ok(await p.locator("#chatlayer .cx-pane .cx-none").isVisible(), "no 'Your messages' column before a chat is picked");
     await fast(p, 4000, () => p.locator("#chatlayer [data-chat]").first().waitFor(), "a chat in the list");
@@ -2609,6 +2611,7 @@ console.log("\nMEMBER · COMPUTER");
     await p.locator('.side [data-tab="labs"]').click();
     await fast(p, 3000, () => p.waitForSelector(".lx-list"), "Labs from the side menu");
     ok(await p.evaluate(() => !DMOPENPANEL && !document.querySelector("#chatlayer .cx")), "Messages stayed open over Labs");
+    ok(await p.locator(".side #sdchats").isVisible(), "your chats didn't come back to the sidebar after Messages");
   });
   await step(d, "the sidebar: Search is a box over the page (Ctrl K), it folds to icons and stays folded, your chats open from it", async () => {
     await p.keyboard.press("Control+k"); await p.waitForSelector("#sbg #sq"); await p.waitForTimeout(400);
