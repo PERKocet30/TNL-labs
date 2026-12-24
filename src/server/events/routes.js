@@ -70,8 +70,8 @@ function evVoteWait(user) {
 }
 /* Who may vote on what, right now. null = yes; otherwise the reason. */
 function evVoteBlock(ev, user, stage, entryId) {
-  if (!user) return "Sign in to vote.";
-  if (ev.require_verified && !user.email_verified) return "Confirm your email to vote — the link is in your inbox.";
+  if (!user) return "Log in to vote.";
+  if (ev.require_verified && !user.email_verified) return "Confirm your email to vote. Check your inbox for the link.";
   if (ev.require_avatar && !user.avatar_url) return "Add a profile photo to vote.";   // 2026-10-28: a face (or a mark) behind every vote
   /* 2026-10-27: "New accounts can't instantly vote — 5 minute wait… while they set up account." A real person spends it on
      the joining steps (photo, colour, bio, people) and barely notices; a burst of accounts made to vote has to sit. */
@@ -82,8 +82,8 @@ function evVoteBlock(ev, user, stage, entryId) {
   if (stage === "final" && evJudges(ev.id).some((j) => j.id === user.id)) return "Judges score the final instead of voting.";
   if (entryId != null) {
     const e = db.prepare(`SELECT * FROM event_entries WHERE id = ? AND event_id = ?`).get(entryId, ev.id);
-    if (!e || e.dq_reason) return "That piece isn't in this round.";
-    if (e.user_id === user.id) return "You can't vote for your own piece.";
+    if (!e || e.dq_reason) return "This entry isn't in this round.";
+    if (e.user_id === user.id) return "You can't vote for your own entry.";
   }
   return null;
 }
@@ -188,7 +188,7 @@ function evCurrent() {
 
 const evOr404 = (req, res) => {
   const ev = evRow(req.params.slug);
-  if (!ev || (!ev.published && !req.user?.is_admin)) { res.status(404).json({ error: "No such event." }); return null; }
+  if (!ev || (!ev.published && !req.user?.is_admin)) { res.status(404).json({ error: "Event not found." }); return null; }
   return ev;
 };
 
@@ -209,15 +209,15 @@ app.get("/api/events/:slug", maybeAuth, (req, res) => {
 app.post("/api/events/:slug/enter", auth, rateLimit({ max: 10, windowMs: 600000, key: "user" }), (req, res) => {
   const ev = evOr404(req, res); if (!ev) return;
   tickEvent(ev);
-  if (phaseAt(evJSON(ev.schedule, [])).phase !== "submit") return res.status(400).json({ error: "Entries aren't open right now." });
+  if (phaseAt(evJSON(ev.schedule, [])).phase !== "submit") return res.status(400).json({ error: "Entries are closed." });
   if (evJudges(ev.id).some((j) => j.id === req.user.id)) return res.status(403).json({ error: "Judges can't enter their own event." });
   if (db.prepare(`SELECT 1 FROM event_entries WHERE event_id = ? AND user_id = ?`).get(ev.id, req.user.id))
-    return res.status(409).json({ error: "You've already entered. Withdraw it first to swap in a different piece." });
+    return res.status(409).json({ error: "You've already entered. Withdraw your entry to submit a different one." });
   const b = req.body || {};
-  if (b.agree !== true) return res.status(400).json({ error: "Please agree to the rules first." });
+  if (b.agree !== true) return res.status(400).json({ error: "Agree to the official rules to continue." });
   const up = (v) => (typeof v === "string" && /^\/uploads\/[A-Za-z0-9._-]+$/.test(v) ? v : null);
   const imageUrl = up(b.imageUrl), thumbUrl = up(b.thumbUrl) || imageUrl;
-  if (!imageUrl) return res.status(400).json({ error: "Add your piece." });
+  if (!imageUrl) return res.status(400).json({ error: "Choose an entry." });
   const caption = String(b.caption || "").trim().slice(0, 500);
   const now = Date.now();
   /* Keep the copies' widths (as POST /api/posts does) so the voting grid
@@ -255,14 +255,14 @@ app.post("/api/events/:slug/vote", auth, rateLimit({ max: 120, windowMs: 60000, 
   const ev = evOr404(req, res); if (!ev) return;
   tickEvent(ev);
   const stage = EV_STAGE(phaseAt(evJSON(ev.schedule, [])));
-  if (!stage) return res.status(400).json({ error: "Voting isn't open right now." });
+  if (!stage) return res.status(400).json({ error: "Voting is closed." });
   const entryId = Number(req.body?.entryId), on = req.body?.on !== false;
   const block = evVoteBlock(ev, req.user, stage, entryId);
   if (block) return res.status(403).json({ error: block });
   const play = evInPlay(ev, stage);
-  if (!play.ids.has(entryId)) return res.status(400).json({ error: "That piece isn't in this round." });
+  if (!play.ids.has(entryId)) return res.status(400).json({ error: "This entry isn't in this round." });
   const device = deviceOf(req);
-  if (on && evSamePhone(ev, stage, entryId, req.user.id, device)) return res.status(403).json({ error: "This phone already voted for this piece today. One vote per phone." });
+  if (on && evSamePhone(ev, stage, entryId, req.user.id, device)) return res.status(403).json({ error: "This device already voted for this entry today." });
   const del = db.prepare(`DELETE FROM event_votes WHERE event_id = ? AND stage = ? AND voter_id = ? AND entry_id = ?`);
   const weight = evVoteWeight(ev, q.userById.get(req.user.id));   // the voter's level now, kept on the vote
   const ins = db.prepare(`INSERT OR IGNORE INTO event_votes (event_id, stage, matchup, entry_id, voter_id, created_at, device, weight) VALUES (?,?,?,?,?,?,?,?)`);
@@ -276,7 +276,7 @@ app.post("/api/events/:slug/vote", auth, rateLimit({ max: 120, windowMs: 60000, 
       else {
         const today = db.prepare(`SELECT entry_id FROM event_votes WHERE event_id = ? AND stage = ? AND matchup = ? AND voter_id = ?`).all(ev.id, stage, day, req.user.id).map((r) => r.entry_id);
         if (!today.includes(entryId)) {
-          if (today.length >= ev.picks) { db.exec("ROLLBACK"); return res.status(400).json({ error: ev.picks === 1 ? "You've voted today. Come back tomorrow — it resets at midnight ET." : `You've used today's ${ev.picks} votes. They reset at midnight ET.` }); }
+          if (today.length >= ev.picks) { db.exec("ROLLBACK"); return res.status(400).json({ error: ev.picks === 1 ? "You voted today. Votes reset at midnight ET." : `You've used today's ${ev.picks} votes. They reset at midnight ET.` }); }
           add.run(ev.id, stage, day, entryId, req.user.id, Date.now(), device);
         }
       }
@@ -284,7 +284,7 @@ app.post("/api/events/:slug/vote", auth, rateLimit({ max: 120, windowMs: 60000, 
     else if (stage === "qualify") {
       const used = db.prepare(`SELECT COUNT(*) n FROM event_votes WHERE event_id = ? AND stage = ? AND voter_id = ?`).get(ev.id, stage, req.user.id).n;
       const already = db.prepare(`SELECT 1 FROM event_votes WHERE event_id = ? AND stage = ? AND voter_id = ? AND entry_id = ?`).get(ev.id, stage, req.user.id, entryId);
-      if (!already && used >= ev.picks) { db.exec("ROLLBACK"); return res.status(400).json({ error: `You've used all ${ev.picks} picks. Take one back first.` }); }
+      if (!already && used >= ev.picks) { db.exec("ROLLBACK"); return res.status(400).json({ error: `You've used all ${ev.picks} votes. Undo one first.` }); }
       add.run(ev.id, stage, 0, entryId, req.user.id, Date.now(), device);
     } else if (stage === "final") {
       db.prepare(`DELETE FROM event_votes WHERE event_id = ? AND stage = 'final' AND voter_id = ?`).run(ev.id, req.user.id);
@@ -307,7 +307,7 @@ app.post("/api/events/:slug/score", auth, (req, res) => {
   if (!evJudges(ev.id).some((j) => j.id === req.user.id)) return res.status(403).json({ error: "Only this event's judges can score." });
   const entryId = Number(req.body?.entryId), score = Math.round(Number(req.body?.score));
   if (!(score >= 1 && score <= 10)) return res.status(400).json({ error: "Scores run from 1 to 10." });
-  if (!evInPlay(ev, "final").ids.has(entryId)) return res.status(400).json({ error: "That piece isn't a finalist." });
+  if (!evInPlay(ev, "final").ids.has(entryId)) return res.status(400).json({ error: "This entry isn't a finalist." });
   db.prepare(`INSERT INTO event_scores (event_id, entry_id, judge_id, score, created_at) VALUES (?,?,?,?,?)
     ON CONFLICT(event_id, entry_id, judge_id) DO UPDATE SET score = excluded.score, created_at = excluded.created_at`).run(ev.id, entryId, req.user.id, score, Date.now());
   res.json({ ok: true, entryId, score });

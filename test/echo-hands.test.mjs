@@ -104,7 +104,7 @@ try {
   const no = await call("tok-admin", "POST", `/api/echo/proposals/${pBen.id}/decline`);
   t("Not now declines: ben untouched, the card says so", no.j.proposal.status === "declined" && !db.prepare("SELECT suspended FROM users WHERE id = ?").get(ben).suspended);
   const bad = await call("tok-admin", "POST", `/api/echo/proposals/${pJorge.id}/confirm`);
-  t("confirming 'suspend the admin' fails the way the route refuses it, in plain words, and nothing changed", bad.s === 200 && bad.j.ok === false && bad.j.proposal.status === "failed" && /can't suspend an admin/.test(bad.j.proposal.result) && !db.prepare("SELECT suspended FROM users WHERE id = ?").get(admin).suspended);
+  t("confirming 'suspend the admin' fails the way the route refuses it, in plain words, and nothing changed", bad.s === 200 && bad.j.ok === false && bad.j.proposal.status === "failed" && /Admins can't be suspended/.test(bad.j.proposal.result) && !db.prepare("SELECT suspended FROM users WHERE id = ?").get(admin).suspended);
   t("…and the failed try is in the log too, marked not confirmed", /"confirmed":false/.test(db.prepare("SELECT detail FROM admin_log WHERE action = 'echo suspend_member' ORDER BY id DESC").get().detail));
   const okRep = await call("tok-admin", "POST", `/api/echo/proposals/${pRep.id}/confirm`);
   t("the report is handled", okRep.j.ok && db.prepare("SELECT handled_at FROM reports WHERE id = ?").get(reportId).handled_at);
@@ -114,7 +114,7 @@ try {
   await ask("ok what now");
   const askContent = seen.at(-1).body.messages.at(-1).content;
   const newsBlock = askContent.find((b) => b.type === "text" && /Since your last message/.test(b.text));
-  t("the next question carries what happened to every card since", !!newsBlock && !/Feature @ana/.test(newsBlock.text) && /"Suspend @ben" — Jorge said not now/.test(newsBlock.text) && /"Suspend @jorge" — it failed: can't suspend an admin/.test(newsBlock.text) && /handled/.test(newsBlock.text));
+  t("the next question carries what happened to every card since", !!newsBlock && !/Feature @ana/.test(newsBlock.text) && /"Suspend @ben" — Jorge said not now/.test(newsBlock.text) && /"Suspend @jorge" — it failed: Admins can't be suspended/.test(newsBlock.text) && /handled/.test(newsBlock.text));
   script = [{ stop_reason: "end_turn", content: [{ type: "text", text: "Yes." }] }];
   await ask("anything else?");
   t("…and only once", !seen.at(-1).body.messages.at(-1).content.some((b) => b.type === "text" && /Since your last message/.test(b.text)));

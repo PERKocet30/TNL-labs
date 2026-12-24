@@ -1,6 +1,6 @@
 // THE SYSTEMS MAP v1.0 — 2026-11-04: "Can we do the same type of interactive model for the system networks… all the
 // networks that run the app." GET /api/admin/systems/map — every service with a state (on · warn · wait · off), a line,
-// facts and the page to open, from what LABS knows on its own. Admins only; never a key; no outside calls.
+// facts and the page to open, from what LABS knows on its own. Admin access required; never a key; no outside calls.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -58,9 +58,9 @@ srv = await boot(8932, KEYS);
 try {
   console.log("\nKEYS SET, TROUBLE IN THE LOGS");
   const r = await get(8932, "tok-boss"), N = nodes(r.text);
-  t("a payment error today: Stripe needs a look", N.stripe.state === "warn" && /1 payment error today/.test(N.stripe.line));
-  t("an email failed today: Resend needs a look (yesterday's doesn't count)", N.resend.state === "warn" && /1 email failed today/.test(N.resend.line));
-  t("three server errors in the hour: LABS needs a look", N.labs.state === "warn" && /3 server errors/.test(N.labs.line));
+  t("a payment error today: Stripe needs attention", N.stripe.state === "warn" && /1 payment error today/.test(N.stripe.line));
+  t("an email failed today: Resend needs attention (yesterday's doesn't count)", N.resend.state === "warn" && /1 email failed today/.test(N.resend.line));
+  t("three server errors in the hour: LABS needs attention", N.labs.state === "warn" && /3 server errors/.test(N.labs.line));
   t("Claude's key set: on", N.claude.state === "on");
   t("never a key in the answer", !/SECRETSTRIPE|SECRETRESEND|SECRETCLAUDE|sk_test|re_SECRET|sk-ant/.test(r.text));
   t("each service names the page to open", ["stripe", "resend", "claude", "meta"].every((id) => typeof N[id].go === "string" && N[id].go));

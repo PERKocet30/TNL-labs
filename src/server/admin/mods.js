@@ -45,7 +45,7 @@ const isStaff = (u) => !!(u && (u.is_admin || u.is_mod));
 /* null = allowed; otherwise the reason to refuse */
 function modMay(req) {
   const route = req.route && req.route.path;
-  if (!route || !MOD_MAY.has(`${req.method} ${route}`)) return "That's for the owner only.";
+  if (!route || !MOD_MAY.has(`${req.method} ${route}`)) return "Only the owner can do this.";
   const body = req.body && typeof req.body === "object" ? req.body : {};
   if (req.params.username && route.startsWith("/api/admin/members/")) {
     const t = q.userByName.get(req.params.username);
@@ -59,10 +59,10 @@ function modMay(req) {
     const l = db.prepare(`SELECT u.is_admin, u.is_mod FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.id = ?`).get(Number(req.params.id));
     if (isStaff(l)) return "Mods can't take down the owner's or another Mod's listings.";
   }
-  if (route === "/api/admin/events" && body.published) return "Only the owner can publish an event — it emails every member.";
+  if (route === "/api/admin/events" && body.published) return "Only the owner can publish an event because it emails every member.";
   if (route === "/api/admin/events/:id" && body.published !== undefined) {
     const ev = db.prepare(`SELECT published FROM events WHERE id = ?`).get(Number(req.params.id));
-    if (ev && !!body.published !== !!ev.published) return "Only the owner can publish or unpublish an event — publishing emails every member.";
+    if (ev && !!body.published !== !!ev.published) return "Only the owner can publish or unpublish an event because publishing emails every member.";
   }
   return null;
 }
@@ -95,7 +95,7 @@ async function mailRole(req, t, role, lab) {
 /* the owner makes or removes a Mod. Never listed in MOD_MAY. */
 app.post("/api/admin/members/:username/mod", auth, admin, (req, res) => {
   const t = q.userByName.get(req.params.username);
-  if (!t) return res.status(404).json({ error: "no such user" });
+  if (!t) return res.status(404).json({ error: "Member not found." });
   if (t.is_admin) return res.status(400).json({ error: "The owner already has every permission." });
   const on = !!(req.body && req.body.on);
   if (on && t.suspended) return res.status(400).json({ error: "Restore their account before making them a Mod." });

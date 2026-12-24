@@ -10,7 +10,7 @@ const MK_TYPES=[["brand","Brands"],["vintage","Vintage"],["custom","One of one"]
 const MK_RANGE=[["0-25","Under $25"],["25-50","$25–50"],["50-100","$50–100"],["100-","$100+"]];
 const mkSort=()=>(MK_SORT.find(([k])=>k===(MKTFILT.sort||"new"))||MK_SORT[0])[1];
 /* what the grid under it is */
-const mkTitle=()=>MKTFILT.q?`Results for “${MKTFILT.q}”`:MKTFILT.category?catLabel(MKTFILT.category):MKTFILT.type?(MK_TYPES.find(([k])=>k===MKTFILT.type)||["",""])[1]:"All pieces";
+const mkTitle=()=>MKTFILT.q?`Results for “${MKTFILT.q}”`:MKTFILT.category?catLabel(MKTFILT.category):MKTFILT.type?(MK_TYPES.find(([k])=>k===MKTFILT.type)||["",""])[1]:"All items";
 const mkOn=()=>[MKTFILT.size&&["size",MKTFILT.size],MKTFILT.type&&["type",(MK_TYPES.find(([k])=>k===MKTFILT.type)||["",MKTFILT.type])[1]],MKTFILT.condition&&["condition",MKTFILT.condition],
   MKTFILT.range&&["range",(MK_RANGE.find(([k])=>k===MKTFILT.range)||["",MKTFILT.range])[1]]].filter(Boolean);
 function mktHead(on){
@@ -29,7 +29,7 @@ function marketHTML(){
   return `<div class="scroll" id="mktscroll">
     <div class="shop-head">
       ${mktHead("browse")}
-      <div class="shop-search"><label class="shop-qwrap">${UI_IC.search}<input class="shop-q" id="mktq" type="search" aria-label="Search the market" placeholder="Search pieces and brands" value="${esc(MKTFILT.q||"")}" autocomplete="off" enterkeyhint="search"></label>
+      <div class="shop-search"><label class="shop-qwrap">${UI_IC.search}<input class="shop-q" id="mktq" type="search" aria-label="Search the market" placeholder="Search items and brands" value="${esc(MKTFILT.q||"")}" autocomplete="off" enterkeyhint="search"></label>
         <button class="shop-filt ${MKTFILTOPEN||on.length?"on":""}" id="mktfiltbtn" aria-label="Filters" aria-expanded="${!!MKTFILTOPEN}">${MK_FILT}${on.length?`<span>${on.length}</span>`:""}</button></div>
       <div class="shop-cats fchips">
         <button class="chip ${!MKTFILT.category?"on":""}" data-cat="">All</button>
@@ -49,7 +49,7 @@ function marketHTML(){
     <div class="mktfoot dim"><a href="/policies" target="_blank" rel="noopener">Shipping &amp; returns</a><a href="/terms" target="_blank" rel="noopener">Terms</a><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/contact" target="_blank" rel="noopener">Contact</a>${MKTMETA.legalName?`<span>© ${new Date().getFullYear()} ${esc(MKTMETA.legalName)}</span>`:""}</div>
   </div>`}
 const MK_DOWN=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
-const mktGridHTML=()=>!MKT?skel("tiles"):MKT.length?MKT.map(mktCardHTML).join(""):`<div class="empty">${mkOn().length||MKTFILT.q||MKTFILT.category?"Nothing matches yet.":"Nothing listed yet."}</div>`;
+const mktGridHTML=()=>!MKT?skel("tiles"):MKT.length?MKT.map(mktCardHTML).join(""):`<div class="empty">${mkOn().length||MKTFILT.q||MKTFILT.category?"No results":"No listings yet"}</div>`;
 function wireMktBrowse(){
   const so=$("#mktsort");if(so)so.onclick=()=>openMenu({react:false,actions:MK_SORT.map(([k,t])=>({icon:(MKTFILT.sort||"new")===k?DI.check:`<span class="mk-noic"></span>`,label:t,run:()=>{MKTFILT.sort=k;loadMarket().then(render)}}))});
   document.querySelectorAll("[data-mkoff]").forEach(b=>b.onclick=()=>{const k=b.dataset.mkoff;MKTFILT[k]=undefined;if(k==="range")MKTFILT.min=MKTFILT.max=undefined;loadMarket().then(render)});

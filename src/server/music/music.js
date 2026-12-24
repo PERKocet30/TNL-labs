@@ -16,7 +16,7 @@ app.post("/api/me/pinned-track", auth, (req, res) => {
   const id = raw == null || raw === "" ? null : Number(raw);
   if (id !== null) {
     if (!Number.isInteger(id) || !db.prepare(`SELECT 1 FROM tracks WHERE id = ? AND user_id = ?`).get(id, req.user.id))
-      return res.status(404).json({ error: "That's not one of your songs." });
+      return res.status(404).json({ error: "You can only change your own songs." });
   }
   db.prepare(`UPDATE users SET pinned_track = ? WHERE id = ?`).run(id, req.user.id);
   res.json({ pinnedTrack: id });
@@ -25,7 +25,7 @@ app.post("/api/me/pinned-track", auth, (req, res) => {
 app.get("/s/:id", (req, res) => {
   const row = db.prepare(`SELECT t.*, u.username, u.display_name, u.avatar_url, u.rep, u.accent, u.role AS user_role, u.suspended
     FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?`).get(Number(req.params.id) || 0);
-  if (!row || row.suspended) return res.status(404).send(lookNotFound("This song isn't here any more."));
+  if (!row || row.suspended) return res.status(404).send(lookNotFound("This song is no longer available."));
   const t = shapeTrack(row), e = lookEsc, base = baseUrl(req);
   const abs = (p) => (p ? (/^https?:/.test(p) ? p : base + p) : null);
   const len = t.durationMs ? `${Math.floor(t.durationMs / 60000)}:${String(Math.round(t.durationMs / 1000) % 60).padStart(2, "0")}` : "";
@@ -63,7 +63,7 @@ ${t.artworkUrl ? `<img class="media" src="${e(t.artworkUrl)}" alt="${e(t.title)}
 <audio controls preload="none" src="${e(t.url)}" style="width:100%;margin:0 0 10px"></audio>
 <div class="cap meta">${[len, lookCount(t.plays, "play")].filter(Boolean).join(" · ")}</div>
 <a class="btn block acc" href="/?u=${encodeURIComponent(row.username)}&amp;s=${t.id}">Open in the app</a>
-<p class="cap" style="margin-top:14px;text-align:center"><a href="/">See what else is being made</a></p>`,
+<p class="cap" style="margin-top:14px;text-align:center"><a href="/">Explore more work</a></p>`,
   }));
 });
 

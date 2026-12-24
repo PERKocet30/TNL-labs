@@ -9,21 +9,21 @@
    (app/gate/getstarted.js). ≡ on your profile → How LABS works opens
    the same cards any time (GATE="tour"). Swipe, tap Next, or ← →. */
 const TOUR=[   // short, like Instagram's: what each place is, never how the ranking works (2026-10-18)
-  {ic:()=>UI_IC.tabGrid,h:"The Showroom",p:()=>"New work from every lab. Like it, comment, share it."},
-  {ic:()=>UI_IC.hash,h:"The labs",p:()=>`${LABS.map(l=>labMark(l.name)).join(" · ")}. Find your people and post where your work belongs.`},
-  {ic:()=>UI_IC.plusSq,h:"Post your work",p:()=>"Tap + to share pictures, videos and songs. Tag who you made it with."},
-  {ic:()=>UI_IC.tabShop,h:"The Market",p:()=>"Buy and sell what creatives make: clothing, art and prints."},
-  {ic:()=>UI_IC.home,h:"Your profile",p:()=>`Your work, in your colour, at ${location.host}/u/${esc(ME?ME.username:"you")}. Share it to your Story.`},
-  {ic:()=>UI_IC.dm,h:"Messages",p:()=>"Message anyone, start a group chat, send a post."},
-  {ic:()=>UI_IC.bell,h:"Notifications",p:()=>"See who liked, commented, followed and collabed."},
+  {ic:()=>UI_IC.tabGrid,h:"The Showroom",p:()=>"See new work from every lab. Like, comment, and share."},
+  {ic:()=>UI_IC.hash,h:"The labs",p:()=>`${LABS.map(l=>labMark(l.name)).join(" · ")}. Find your community and share your work.`},
+  {ic:()=>UI_IC.plusSq,h:"Post your work",p:()=>"Tap + to share photos, videos, and songs, and tag your collaborators."},
+  {ic:()=>UI_IC.tabShop,h:"The Market",p:()=>"Buy and sell work by creatives, including clothing, art, and prints."},
+  {ic:()=>UI_IC.home,h:"Your profile",p:()=>`Your work and profile at ${location.host}/u/${esc(ME?ME.username:"you")}. Share it anywhere.`},
+  {ic:()=>UI_IC.dm,h:"Messages",p:()=>"Message people, start group chats, and share posts."},
+  {ic:()=>UI_IC.bell,h:"Notifications",p:()=>"See likes, comments, follows, and collabs."},
 ];
 function tourHTML(G){
   const n=TOUR.length,i=Math.max(0,Math.min(n,G.ti||0)),last=i===n;
   const first=(ME&&ME.displayName||"").split(" ")[0];
   const card=last
     ?`<div class="tour-ic tour-me">${ME&&ME.avatarUrl?`<img src="${esc(ME.avatarUrl)}" alt="">`:GX_PERSON}</div>
-      <h1 class="gx-h">${G.made?`Welcome to LABS${first?", "+esc(first):""}.`:"That's LABS."}</h1>
-      <p class="gx-p">${G.made&&G.made.mailSent&&!(ME&&ME.emailVerified)?`We sent a link to <b>${esc(G.f.email)}</b> to confirm your email. `:""}${G.made?"Your Get started list is waiting in the Showroom.":"Open this again any time from ≡ on your profile."}</p>`
+      <h1 class="gx-h">${G.made?`Welcome to LABS${first?", "+esc(first):""}.`:"You're all set"}</h1>
+      <p class="gx-p">${G.made&&G.made.mailSent&&!(ME&&ME.emailVerified)?`We sent a link to <b>${esc(G.f.email)}</b> to confirm your email. `:""}${G.made?"Find your Get started checklist in the Showroom.":"You can reopen this tour anytime from the menu on your profile."}</p>`
     :`<div class="tour-ic">${TOUR[i].ic()}</div><h1 class="gx-h">${esc(TOUR[i].h)}</h1><p class="gx-p">${TOUR[i].p()}</p>`;
   return `<div class="gate"><div class="gx gx-tour">
     <header class="gx-top">${i>0?`<button class="gx-ic" id="tourback" aria-label="Back">${GX_BACK}</button>`:"<span></span>"}

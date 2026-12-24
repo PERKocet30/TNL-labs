@@ -92,7 +92,7 @@ ${lookFoot()}
 /* The one 404 shape for public pages. */
 const lookNotFound = (what) => lookPage({
   title: "Not found — LABS", center: true,
-  body: `${lookEyebrow("Not found")}<h1>Nothing here</h1><p class="p">${lookEsc(what)}</p><a class="btn" href="/">Enter the lab</a>`,
+  body: `${lookEyebrow("Not found")}<h1>Page not found</h1><p class="p">${lookEsc(what)}</p><a class="btn" href="/">Enter the lab</a>`,
 });
 
 /* The palette as a stylesheet, for pages that aren't built here (/admin). */

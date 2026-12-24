@@ -59,7 +59,7 @@ function ensureStudio(){
     document.head.appendChild(s)});
   return STUDIOLOAD;
 }
-function withStudio(fn){ensureStudio().then(fn,()=>toast("Couldn't load the Studio — check your connection"))}
+function withStudio(fn){ensureStudio().then(fn,()=>toast("Couldn't load the Studio. Check your connection and try again."))}
 
 function mountStudio(){
   const el=$("#studiomount");

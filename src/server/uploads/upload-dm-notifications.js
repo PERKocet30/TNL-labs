@@ -69,10 +69,10 @@ app.post("/api/upload/stream", auth, verified, rateLimit({ max: 120, windowMs: 3
   res.once("close", () => { UPLOADS_IN_FLIGHT--; });
   const declared = Number(req.get("content-length") || 0);
   if (declared > LIMITS.video) {
-    return res.status(413).json({ error: `That file's too big — ${LIMITS.video / 1073741824}GB max` });
+    return res.status(413).json({ error: `This file is too large. The limit is ${LIMITS.video / 1073741824} GB.` });
   }
   if (declared && !videoRoom(declared)) {
-    return res.status(507).json({ error: declared > VIDEO_KEEP ? "LABS is short on space for a video this big right now — try a shorter one" : "LABS is short on space right now — try again later" });
+    return res.status(507).json({ error: declared > VIDEO_KEEP ? "This video is too large to upload right now. Try a shorter one." : "Uploads are temporarily unavailable. Try again later." });
   }
 
   const tmp = join(UPLOAD_DIR, `.part-${randomBytes(10).toString("hex")}`);
@@ -91,30 +91,30 @@ app.post("/api/upload/stream", auth, verified, rateLimit({ max: 120, windowMs: 3
   req.on("data", (chunk) => {
     if (done) return;
     written += chunk.length;
-    if (written > LIMITS.video) return fail(413, "file too big");
+    if (written > LIMITS.video) return fail(413, "This file is too large.");
 
     // decide what this is from the first 16 bytes, then hold it to that limit
     if (!type) {
       head = Buffer.concat([head, chunk]);
       if (head.length < 16) return;
       type = sniff(head);
-      if (!type) return fail(400, "unsupported file type");
+      if (!type) return fail(400, "This file type isn't supported.");
       if (written > LIMITS[type.kind]) {
-        return fail(413, `That ${type.kind} is too big — ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"} max`);
+        return fail(413, `That ${type.kind} is too large. The limit is ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"}.`);
       }
     } else if (written > LIMITS[type.kind]) {
-      return fail(413, `That ${type.kind} is too big — ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"} max`);
+      return fail(413, `That ${type.kind} is too large. The limit is ${type.kind === "video" ? "2GB" : LIMITS[type.kind] / 1048576 + "MB"}.`);
     }
   });
 
   req.pipe(out);
 
-  req.on("aborted", () => fail(499, "upload cancelled"));
-  out.on("error", () => fail(500, "write failed"));
+  req.on("aborted", () => fail(499, "Upload canceled"));
+  out.on("error", () => fail(500, "Couldn't save the upload. Try again."));
 
   out.on("finish", () => {
     if (done) return;
-    if (!type) { done = true; rm(tmp, { force: true }, () => {}); return res.status(400).json({ error: "empty file" }); }
+    if (!type) { done = true; rm(tmp, { force: true }, () => {}); return res.status(400).json({ error: "This file is empty." }); }
     done = true;
     uploadLand(tmp, type, written, res);
   });
@@ -126,7 +126,7 @@ function uploadLand(tmp, type, written, res) {
     const stem = `${Date.now()}-${randomBytes(8).toString("hex")}`;
     let name = `${stem}.${type.ext}`, bytes = written, shrunk = false;
     const land = () => rename(tmp, join(UPLOAD_DIR, name), (err) => {
-      if (err) return res.status(500).json({ error: "couldn't save" });
+      if (err) return res.status(500).json({ error: "Couldn't save. Try again." });
       if (type.kind !== "video") return res.json({ url: `/uploads/${name}`, kind: type.kind, bytes });
       videoPoster(name, (poster) => res.json({ url: `/uploads/${name}`, kind: type.kind, bytes, poster, ...(shrunk ? { shrunk } : {}) }));
     });
@@ -136,7 +136,7 @@ function uploadLand(tmp, type, written, res) {
       return videoShrink(tmp, small).then((ok) => {
         if (!ok) return videoFaststart(tmp, type.ext, land);   // never worse than before
         rm(tmp, { force: true }, () => rename(small, tmp, (e) => {
-          if (e) { rm(small, { force: true }, () => {}); return res.status(500).json({ error: "couldn't save" }); }
+          if (e) { rm(small, { force: true }, () => {}); return res.status(500).json({ error: "Couldn't save. Try again." }); }
           try { bytes = statSync(tmp).size; } catch {}
           name = `${stem}.mp4`; shrunk = true; land();
         }));
@@ -175,18 +175,18 @@ function videoPoster(name, done) {
 
 app.post("/api/upload", auth, verified, rateLimit({ max: 30, windowMs: 300000, key: "user" }), (req, res) => {
   const { data } = req.body || {};
-  if (typeof data !== "string") return res.status(400).json({ error: "no file data" });
+  if (typeof data !== "string") return res.status(400).json({ error: "Choose a file." });
   const m = /^data:(image|video|audio)\/[a-z0-9+.-]+;base64,(.+)$/i.exec(data);
-  if (!m) return res.status(400).json({ error: "not a base64 image, video or audio file" });
+  if (!m) return res.status(400).json({ error: "Choose an image, video, or audio file." });
 
   let buf;
   try { buf = Buffer.from(m[2], "base64"); }
-  catch { return res.status(400).json({ error: "bad encoding" }); }
+  catch { return res.status(400).json({ error: "Couldn't read this file. Try again." }); }
 
   const type = sniff(buf);
-  if (!type) return res.status(400).json({ error: "unsupported file type" });
+  if (!type) return res.status(400).json({ error: "This file type isn't supported." });
   if (buf.length > B64_LIMIT) {
-    return res.status(413).json({ error: "too big for this route — use the streaming upload" });
+    return res.status(413).json({ error: "This file is too large." });
   }
 
   const name = `${Date.now()}-${randomBytes(8).toString("hex")}.${type.ext}`;
@@ -197,14 +197,14 @@ app.post("/api/upload", auth, verified, rateLimit({ max: 30, windowMs: 300000, k
 /* Profile picture — same validation, images only, kept square-ish by the client. */
 app.post("/api/me/avatar", auth, (req, res) => {
   const { data } = req.body || {};
-  if (typeof data !== "string") return res.status(400).json({ error: "no image" });
+  if (typeof data !== "string") return res.status(400).json({ error: "Choose an image." });
   const m = /^data:image\/[a-z0-9+.-]+;base64,(.+)$/i.exec(data);
-  if (!m) return res.status(400).json({ error: "not an image" });
+  if (!m) return res.status(400).json({ error: "This file isn't an image." });
   let buf;
-  try { buf = Buffer.from(m[1], "base64"); } catch { return res.status(400).json({ error: "bad encoding" }); }
+  try { buf = Buffer.from(m[1], "base64"); } catch { return res.status(400).json({ error: "Couldn't read this file. Try again." }); }
   const type = sniff(buf);
-  if (!type || type.kind !== "image") return res.status(400).json({ error: "unsupported image type" });
-  if (buf.length > 4 * 1024 * 1024) return res.status(413).json({ error: "avatar too large (4MB max)" });
+  if (!type || type.kind !== "image") return res.status(400).json({ error: "This image type isn't supported." });
+  if (buf.length > 4 * 1024 * 1024) return res.status(413).json({ error: "Profile photos must be 4 MB or smaller." });
   const name = `av-${req.user.id}-${randomBytes(6).toString("hex")}.${type.ext}`;
   writeFileSync(join(UPLOAD_DIR, name), buf);
   db.prepare(`UPDATE users SET avatar_url = ? WHERE id = ?`).run(`/uploads/${name}`, req.user.id);
@@ -215,11 +215,11 @@ app.post("/api/me/avatar", auth, (req, res) => {
    under people who already validated it. Marked as edited. */
 app.patch("/api/posts/:id", auth, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (post.author_id !== req.user.id) return res.status(403).json({ error: "not your post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (post.author_id !== req.user.id) return res.status(403).json({ error: "You can only change your own posts." });
   const body = (req.body?.body ?? "").toString().trim();
   if (!body && !post.image_url && !post.video_url && !post.beat_json) {
-    return res.status(400).json({ error: "post can't be empty" });
+    return res.status(400).json({ error: "Add some text first." });
   }
   db.prepare(`UPDATE posts SET body = ?, edited_at = ?, link_json = NULL WHERE id = ?`).run(body, Date.now(), post.id);
   if (req.body?.full === true) editPostFull(post, req.body, req.user.id);   // the post maker's Edit info (server/posts/extras, 2026-10-29)
@@ -232,8 +232,8 @@ app.patch("/api/posts/:id", auth, (req, res) => {
 
 app.delete("/api/posts/:id", auth, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (post.author_id !== req.user.id) return res.status(403).json({ error: "not your post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (post.author_id !== req.user.id) return res.status(403).json({ error: "You can only change your own posts." });
   db.prepare(`DELETE FROM posts WHERE id = ?`).run(post.id);
   db.prepare(`DELETE FROM reactions WHERE kind = 'post' AND target_id = ?`).run(post.id);
   broadcast("post-delete", { id: post.id });
@@ -263,11 +263,11 @@ app.get("/api/posts/:id/comments", maybeAuth, (req, res) => {
 
 app.post("/api/posts/:id/comments", auth, verified, rateLimit({ max: 20, windowMs: 60000, key: "user" }), (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (commentsOff(post)) return res.status(403).json({ error: "Comments are off on this post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (commentsOff(post)) return res.status(403).json({ error: "Comments are turned off for this post." });
   const body = (req.body?.body || "").toString().trim();
-  if (!body) return res.status(400).json({ error: "empty comment" });
-  if (body.length > 1000) return res.status(400).json({ error: "comment too long" });
+  if (!body) return res.status(400).json({ error: "Enter a comment." });
+  if (body.length > 1000) return res.status(400).json({ error: "This comment is too long." });
   const info = db.prepare(`INSERT INTO comments (post_id, author_id, body, created_at) VALUES (?,?,?,?)`)
     .run(post.id, req.user.id, body, Date.now());
   notify(post.author_id, req.user.id, "comment", post.id, body.slice(0, 80));
@@ -278,10 +278,10 @@ app.post("/api/posts/:id/comments", auth, verified, rateLimit({ max: 20, windowM
 
 app.patch("/api/comments/:id", auth, (req, res) => {
   const c = db.prepare(`SELECT * FROM comments WHERE id = ?`).get(Number(req.params.id));
-  if (!c) return res.status(404).json({ error: "no comment" });
-  if (c.author_id !== req.user.id) return res.status(403).json({ error: "not yours" });
+  if (!c) return res.status(404).json({ error: "Comment not found." });
+  if (c.author_id !== req.user.id) return res.status(403).json({ error: "You don't have permission to change this." });
   const body = (req.body?.body || "").toString().trim();
-  if (!body) return res.status(400).json({ error: "empty" });
+  if (!body) return res.status(400).json({ error: "Enter a comment." });
   db.prepare(`UPDATE comments SET body = ?, edited_at = ? WHERE id = ?`).run(body, Date.now(), c.id);
   broadcast("comment", { postId: c.post_id });
   res.json({ ok: true });
@@ -289,10 +289,10 @@ app.patch("/api/comments/:id", auth, (req, res) => {
 
 app.delete("/api/comments/:id", auth, (req, res) => {
   const c = db.prepare(`SELECT * FROM comments WHERE id = ?`).get(Number(req.params.id));
-  if (!c) return res.status(404).json({ error: "no comment" });
+  if (!c) return res.status(404).json({ error: "Comment not found." });
   const post = q.postById.get(c.post_id);
   const allowed = c.author_id === req.user.id || post?.author_id === req.user.id || req.user.is_admin || mayTakeDown(req.user, post, c.author_id);
-  if (!allowed) return res.status(403).json({ error: "not yours" });
+  if (!allowed) return res.status(403).json({ error: "You don't have permission to change this." });
   db.prepare(`DELETE FROM comments WHERE id = ?`).run(c.id);
   broadcast("comment", { postId: c.post_id });
   res.json({ ok: true });
@@ -390,8 +390,8 @@ document.getElementById("go").onclick=async()=>{
   const r=await fetch("/api/auth/reset",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({token:${JSON.stringify(token).replace(/</g, "\\u003c")},password:p})});
   const d=await r.json();
-  if(!r.ok){m.textContent=d.error||"That didn't work.";return}
-  m.className="msg ok";m.textContent="Password updated. Taking you in…";
+  if(!r.ok){m.textContent=d.error||"Couldn't update your password. Try again.";return}
+  m.className="msg ok";m.textContent="Password updated. Logging you in…";
   setTimeout(()=>location.href="/",1200);
 };
 </script>`,
@@ -401,8 +401,8 @@ document.getElementById("go").onclick=async()=>{
 app.post("/api/auth/reset", rateLimit({ max: 10, windowMs: 900000 }), async (req, res) => {
   const { token, password } = req.body || {};
   const row = db.prepare(`SELECT * FROM reset_tokens WHERE token = ?`).get(String(token || ""));
-  if (!row) return res.status(400).json({ error: "invalid or used link" });
-  if (row.expires_at < Date.now()) return res.status(400).json({ error: "link expired — request a new one" });
+  if (!row) return res.status(400).json({ error: "This link isn't valid or has already been used." });
+  if (row.expires_at < Date.now()) return res.status(400).json({ error: "This link has expired. Request a new one." });
   { const u = q.userById.get(row.user_id) || {}, pwBad = pwProblem(password, { username: u.username, email: u.email });
     if (pwBad) return res.status(400).json({ error: pwBad }); }   // server/auth/passwords
   const hash = await bcrypt.hash(password, 10);

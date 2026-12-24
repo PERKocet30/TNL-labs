@@ -53,7 +53,7 @@ function musTabsHTML(){
 }
 function playlistsHTML(){
   return `<div class="pl-list">
-    <button class="pl-row" id="plnew"><span class="pl-cov new">${DI.plus}</span><span class="pl-meta"><b>New playlist</b><span>Build one while you listen</span></span></button>
+    <button class="pl-row" id="plnew"><span class="pl-cov new">${DI.plus}</span><span class="pl-meta"><b>New playlist</b><span>Add songs as you listen</span></span></button>
     ${!PLISTS?skel():PLISTS.map(p=>`<button class="pl-row" data-plopen="${p.id}">${plCoverHTML(p)}
       <span class="pl-meta"><b>${esc(p.name)}</b><span>Playlist · ${plCount(p.count)}</span></span></button>`).join("")}
   </div>`;
@@ -75,7 +75,7 @@ function playlistHTML(){
     </div>
     ${PLADD?plAddHTML():""}
     <div class="trk-list">${songs.length?songs.map(t=>trackRowHTML(t,"pl")).join("")
-      :PLADD?"":`<div class="empty">Nothing in it yet.<br>Tap <b>Add songs</b>, or ⊕ on any song while it plays.</div>`}</div>
+      :PLADD?"":`<div class="empty">No songs yet<br>Tap <b>Add songs</b>, or tap ⊕ on any song while it plays.</div>`}</div>
   </div>`;
 }
 /* Add songs: the library, searchable, ⊕ on each — it stays open while you add. */
@@ -83,7 +83,7 @@ function plAddHTML(){
   const A=PLADD;
   return `<div class="pl-addbox">
     <input class="in trk-q" id="pladdq" placeholder="Search songs or artists…" value="${esc(A.q)}" aria-label="Search songs to add">
-    <div class="pl-addlist">${!A.res?skel():!A.res.length?`<div class="dim pl-none">No songs match.</div>`
+    <div class="pl-addlist">${!A.res?skel():!A.res.length?`<div class="dim pl-none">No results</div>`
       :A.res.slice(0,40).map(t=>trackRowHTML(t,"add")).join("")}</div></div>`;
 }
 async function plAddSearch(q){
@@ -108,11 +108,11 @@ async function addToPlaylist(t){
   openPicker({eyebrow:"ADD TO PLAYLIST",title:t.title,items:[
     {label:"New playlist",sub:"Starts with this song",icon:DI.plus,act:"new"},
     ...(PLISTS||[]).map(p=>{const inIt=p.trackIds.includes(t.id);
-      return {label:p.name,sub:inIt?"In it — tap to take it out":plCount(p.count),icon:inIt?DI.check:DI.music,p,inIt}})],
+      return {label:p.name,sub:inIt?"Added. Tap to remove.":plCount(p.count),icon:inIt?DI.check:DI.music,p,inIt}})],
     onPick:async it=>{
       try{
         if(it.act==="new"){const p=await newPlaylist(t.id);if(p)toast("Added to "+p.name)}
-        else if(it.inIt){plKeep((await plapi.rm(it.p.id,t.id)).playlist);toast("Taken out of "+it.p.name)}
+        else if(it.inIt){plKeep((await plapi.rm(it.p.id,t.id)).playlist);toast("Removed from "+it.p.name)}
         else{const r=await plapi.add(it.p.id,t.id);plKeep(r.playlist);toast("Added to "+it.p.name)}
         if(PLIST&&it.p&&PLIST.id===it.p.id)await plRefresh(PLIST.id);
       }catch(e){toast(e.message)}
@@ -151,7 +151,7 @@ function wirePlaylists(){
       {icon:DI.edit,label:"Rename",run:async()=>{const n=await uiPrompt("Rename playlist",{value:d.name,okLabel:"Save"});if(n==null||!n.trim())return;
         try{const p=(await plapi.rename(d.id,n.trim())).playlist;PLIST.d=p;plKeep(p);render()}catch(e){toast(e.message)}}},
       {icon:DI.trash,label:"Delete playlist",danger:true,run:async()=>{
-        if(!(await uiConfirm("Delete "+d.name+"?","The songs stay in the library.",{okLabel:"Delete",danger:true})))return;
+        if(!(await uiConfirm("Delete "+d.name+"?","Songs will stay in your library.",{okLabel:"Delete",danger:true})))return;
         try{await plapi.del(d.id);PLISTS=(PLISTS||[]).filter(p=>p.id!==d.id);if(PLQID===d.id)PLQID=null;PLIST=null;PLADD=null;render();toast("Deleted")}catch(e){toast(e.message)}}}]})});
   document.querySelectorAll("[data-trkadd]").forEach(b=>b.onclick=async ev=>{
     ev.stopPropagation();const t=trkFind(b.dataset.trkadd);if(!t)return;

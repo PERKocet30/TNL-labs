@@ -64,6 +64,6 @@ function evWinnerCard(ev, size, base) {
 app.get("/e/:slug/winner.png", rateLimit({ max: 60, windowMs: 60000 }), (req, res) => {
   const ev = evPublished(req.params.slug); if (!ev) return res.status(404).end();
   const card = evWinnerCard(ev, req.query.size === "story" ? "story" : "post", baseUrl(req));
-  if (!card) return res.status(404).send(lookNotFound("The winner's picture is ready once the results are in."));
+  if (!card) return res.status(404).send(lookNotFound("The winner's image is available after results are final."));
   evSendCard(res, card, null);
 });

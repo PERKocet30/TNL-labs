@@ -56,7 +56,7 @@ function knowFileClear(f) {
 }
 app.delete("/api/admin/knowledge/files/:fid/now", auth, admin, (req, res) => {
   if (req.mcp) return res.status(403).json({ error: "Not through a connector" });
-  const f = knowFileGet(req.params.fid); if (!f || f.cleared) return res.status(404).json({ error: "No such file" });
+  const f = knowFileGet(req.params.fid); if (!f || f.cleared) return res.status(404).json({ error: "File not found." });
   if (!f.removed) return res.status(400).json({ error: "Take it off first" });
   knowFileClear(f);
   db.prepare(`INSERT INTO admin_log (admin_id, action, target, detail, created_at) VALUES (?,?,?,?,?)`).run(req.user.id, "knowledge file delete", String(f.entry_id), JSON.stringify({ file: f.id, name: f.name }), Date.now());

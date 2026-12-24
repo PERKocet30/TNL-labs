@@ -30,10 +30,10 @@ async function pcwSuggest(c){
 }
 function pcwToggleTag(c,raw){
   const t=String(raw||"").toLowerCase().replace(/^#+/,"").replace(/[^a-z0-9_]/g,"").slice(0,30);
-  if(t.length<2)return toast("A #tag is 2–30 letters or numbers");
+  if(t.length<2)return toast("Tags must be 2 to 30 letters or numbers.");
   const b=c.body||"";
   if(pcwTags(b).includes(t)){c.body=b.replace(new RegExp("(^|[^\\w&#/])#"+t+"(?![\\w])","gi"),"$1").replace(/[ \t]{2,}/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();return}
-  if(pcwTags(b).length>=10)return toast("Up to 10 #tags");
+  if(pcwTags(b).length>=10)return toast("You can add up to 10 tags.");
   const s=b.replace(/\s+$/,"");
   c.body=(s+(s?(/(^|\s)#[a-z0-9_]{2,30}$/i.test(s)?" ":"\n\n"):"")+"#"+t).slice(0,PC_CAP_MAX);
 }
@@ -46,14 +46,14 @@ function pcwHTML(c){
   const all=[...mine,...(sug||[]).filter(t=>!mine.includes(t))];
   return `<div class="pcmp-ov" id="pcov"><div class="pc pcw pcw-place" role="dialog" aria-label="Lab and #tags">
     ${pcwHead(c)}
-    <div class="pc-body"><div class="pcw-step"><div class="pcw-in"><h1 class="sw-q">Where does it belong?</h1>
-      <p class="sw-p">It's on your profile either way. Pick the lab it fits and a #tag or two, so the right people find it.</p>
+    <div class="pc-body"><div class="pcw-step"><div class="pcw-in"><h1 class="sw-q">Choose a lab</h1>
+      <p class="sw-p">Your post always appears on your profile. Adding a lab and #tags helps people find it.</p>
       <h2 class="pcw-h">Lab</h2>
       <div class="sw-opts sw-grid pcw-labs">${labsOrdered().map(l=>`<button type="button" class="st-opt sw-opt${on===l.id?" on":""}" data-pcwlab="${esc(l.id)}" aria-pressed="${on===l.id}"><b><i class="lg">//</i> ${esc(l.name)}</b><span>${esc((LAB_ID[l.id]||{}).for||"")}</span></button>`).join("")}</div>
       <h2 class="pcw-h">#Tags</h2>
       <div class="pcw-tags">${sug===null&&!mine.length?`<span class="pcw-sk"></span><span class="pcw-sk"></span><span class="pcw-sk"></span>`
         :all.map(t=>`<button type="button" class="chip pcw-tag${mine.includes(t)?" on":""}" data-pcwtag="${esc(t)}" aria-pressed="${mine.includes(t)}">#${esc(t)}</button>`).join("")}</div>
-      <form class="pcw-add" id="pcwtagf"><span class="pc-hash">#</span><input id="pcwtagq" value="${esc(c.pcwQ||"")}" placeholder="Add your own" autocomplete="off" autocapitalize="off" maxlength="31" enterkeyhint="done"><button class="btn sm ghost" type="submit">Add</button></form>
+      <form class="pcw-add" id="pcwtagf"><span class="pc-hash">#</span><input id="pcwtagq" value="${esc(c.pcwQ||"")}" placeholder="Add a tag" autocomplete="off" autocapitalize="off" maxlength="31" enterkeyhint="done"><button class="btn sm ghost" type="submit">Add</button></form>
     </div></div></div>
     <div class="pf-bar pcw-bar"><button class="gx-btn" id="pcwnext">Done</button></div>
   </div></div>`;

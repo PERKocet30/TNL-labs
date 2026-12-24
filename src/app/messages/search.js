@@ -47,8 +47,8 @@ function searchPanelHTML(){return `<div class="sheet" id="sbg"><div class="sheet
         ${u.roles.length?`<div class="nsnip">${u.roles.map(esc).join(" · ")}</div>`:""}</div></div>`).join("")}`:""}
     ${SEARCHRES.posts.length?`<div class="mono dim" style="margin:16px 0 8px">POSTS</div>
       <div class="worklist">${SEARCHRES.posts.map(p=>workCardHTML(p,false)).join("")}</div>`:""}
-    ${!SEARCHRES.people.length&&!SEARCHRES.posts.length?`<div class="empty">Nothing found.</div>`:""}
-  `:`<div class="empty">Search for people to make things with.</div>`}
+    ${!SEARCHRES.people.length&&!SEARCHRES.posts.length?`<div class="empty">No results</div>`:""}
+  `:`<div class="empty">Search for people and posts</div>`}
 </div></div>`}
 /* Missing video, blocked playback, a stalled network — every one of those
    ends in done(), never in a locked screen. The 20s timer is the last resort. */

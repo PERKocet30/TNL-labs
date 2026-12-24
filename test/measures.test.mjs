@@ -64,7 +64,7 @@ try {
   console.log("\nSALES: the pieces, never shipping");
   t("$20 — on the pulse, its chart, the overview, the Market and the member's path", pulse.now.gmv === 2000 && series.series.gmv.reduce((a, b) => a + b, 0) === 2000 && overview.gmv === 2000 && market.gmv === 2000 && market.aov === 2000 && stage("trade").value === 2000
     && market.topSellers[0].gross === 2000);
-  t("feedback is likes, comments and reactions on both pages", pulse.now.feedback === 2 && stage("respond").value === 2);
+  t("feedback is likes, comments, and reactions on both pages", pulse.now.feedback === 2 && stage("respond").value === 2);
 
   console.log("\nONE PERIOD");
   t("the member's path starts where the pulse does", JSON.stringify(Object.keys(network)).length > 0 && network.days === 7 && pulse.days === 7);
@@ -83,7 +83,7 @@ try {
   const an = ["9-analytics.js", "9-analytics2-arrive.js", "9-analytics3-use.js"].map((f) => src("public/admin-app/" + f)).join("\n"), home = src("public/admin-app/2-home.js");
   t("Analytics says Took part, Opened the app, Joined, Came back", ["Took part", "Opened the app", "Joined", "Came back"].every((w) => an.includes(`kpiHTML("${w}"`)));
   t("…and no longer Active, New, Signed up, Commerce, Content or Reach", !/kpiHTML\("(Active|New|Signed up|Active in 30 days)"/.test(an) && !/"(Commerce|Content|Reach)"\]/.test(an) && !/sign-up to sale/.test(an));
-  t("the tabs follow a member's path, one question each", /\["now", "Now"\], \["arrive", "Arrive"\], \["join", "Join"\], \["use", "Use"\], \["make", "Make"\], \["stay", "Stay"\], \["trade", "Trade"\]/.test(an) && ["now", "arrive", "join", "use", "make", "stay", "trade"].every((k) => an.includes(`ATABV.${k} = `) && new RegExp(`${k}: "[A-Z][^"]+\\?"`).test(an)));
+  t("the tabs follow a member's path, one name each", /\["now", "Now"\], \["arrive", "Arrive"\], \["join", "Join"\], \["use", "Use"\], \["make", "Make"\], \["stay", "Stay"\], \["trade", "Trade"\]/.test(an) && ["now", "arrive", "join", "use", "make", "stay", "trade"].every((k) => an.includes(`ATABV.${k} = `) && new RegExp(`${k}: "[A-Z][^"]+"`).test(an)));
   t("an old link to a tab lands on the one that holds it now", /AOLD = \{ members: "use", reach: "join", commerce: "trade", content: "make" \}/.test(an));
   t("Home uses the same words", home.includes('kpiHTML("Took part"') && home.includes('kpiHTML("Joined"') && !/Active members|New members/.test(home));
   t("the page prints the dictionary", an.includes("meansHTML()") && an.includes("/api/admin/measures"));

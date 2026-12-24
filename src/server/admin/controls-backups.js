@@ -2,9 +2,9 @@
 /* ---- controls. A dashboard you can't act from is a wall poster. ---- */
 app.post("/api/admin/members/:username/rep", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const delta = Math.round(Number(req.body?.delta));
-  if (!Number.isFinite(delta) || Math.abs(delta) > 500) return res.status(400).json({ error: "±500 max" });
+  if (!Number.isFinite(delta) || Math.abs(delta) > 500) return res.status(400).json({ error: "Enter a number between -500 and 500." });
   const next = Math.max(0, u.rep + delta);
   /* The event is written FIRST, with the real change (a deduction stops at
      0). This used to name columns rep_events doesn't have, so the insert
@@ -23,8 +23,8 @@ app.post("/api/admin/members/:username/rep", auth, admin, (req, res) => {
 
 app.post("/api/admin/members/:username/suspend", auth, admin, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such user" });
-  if (u.is_admin) return res.status(400).json({ error: "can't suspend an admin" });
+  if (!u) return res.status(404).json({ error: "Member not found." });
+  if (u.is_admin) return res.status(400).json({ error: "Admins can't be suspended." });
   const on = !!req.body?.suspended;
   db.prepare(`UPDATE users SET suspended = ? WHERE id = ?`).run(on ? 1 : 0, u.id);
   if (on) db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(u.id); // kick them now
@@ -34,9 +34,9 @@ app.post("/api/admin/members/:username/suspend", auth, admin, (req, res) => {
 
 app.delete("/api/admin/listings/:id", auth, admin, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
   db.prepare(`UPDATE listings SET status='removed', taken_down=1, updated_at=? WHERE id=?`).run(Date.now(), l.id);   // taken_down: the seller can't put it back (2026-11-15)
-  notify(l.seller_id, req.user.id, "removed", null, `"${l.title}" was removed by a mod`);
+  notify(l.seller_id, req.user.id, "removed", null, `"${l.title}" was removed by a moderator`);
   res.json({ ok: true });
 });
 
@@ -44,7 +44,7 @@ app.delete("/api/admin/listings/:id", auth, admin, (req, res) => {
    worth more than a push notification. */
 app.post("/api/admin/broadcast", auth, admin, rateLimit({ max: 3, windowMs: 3600000, key: "user" }), (req, res) => {
   const body = (req.body?.body || "").toString().trim();
-  if (!body) return res.status(400).json({ error: "say something" });
+  if (!body) return res.status(400).json({ error: "Enter a message." });
   const target = req.body?.target || "all";
   let users = [];
   if (target === "all") users = db.prepare(`SELECT id FROM users WHERE id != ?`).all(req.user.id);
@@ -123,7 +123,7 @@ function referencedUploads() {
   return keep;
 }
 
-/* Delete uploads nothing points at. Explicit, never automatic — I'm not
+/* Delete uploads that aren't used. Explicit, never automatic — I'm not
    letting a cron job decide which of your artists' files are garbage. */
 app.post("/api/admin/cleanup", auth, admin, (req, res) => {
   const referenced = referencedUploads();
@@ -149,9 +149,9 @@ app.post("/api/admin/cleanup", auth, admin, (req, res) => {
    one. This makes it answerable in one tap instead of a guess. */
 app.post("/api/admin/test-email", auth, admin, rateLimit({ max: 10, windowMs: 600000, key: "user" }), async (req, res) => {
   const to = (req.body?.to || req.user.email).toString().trim();
-  if (!/^\S+@\S+\.\S+$/.test(to)) return res.status(400).json({ error: "bad address" });
+  if (!/^\S+@\S+\.\S+$/.test(to)) return res.status(400).json({ error: "Enter a valid email address." });
   if (!MAIL_ENABLED) {
-    return res.json({ ok: false, reason: "no_key", detail: "RESEND_API_KEY isn't set — the app shows links on screen instead." });
+    return res.json({ ok: false, reason: "no_key", detail: "RESEND_API_KEY isn't set. Links are shown on screen instead." });
   }
   const started = Date.now();
   const out = await sendVerifyEmail(to, req.user.display_name, `${baseUrl(req)}/?test=1`);
@@ -164,7 +164,7 @@ app.post("/api/admin/test-email", auth, admin, rateLimit({ max: 10, windowMs: 60
     testSender: MAIL_TEST_SENDER,
     error: out.error || null,
     detail: out.sent
-      ? "Resend accepted it. If it doesn't arrive, check spam — new sending domains land there until they build reputation."
+      ? "Email accepted for delivery. If it doesn't arrive, check your spam folder."
       : "Resend rejected it. The error above is exactly why.",
   });
 });
@@ -233,15 +233,15 @@ app.post("/api/admin/backups", auth, admin, (req, res) => {
    volume. Get a copy off the box. */
 app.get("/api/admin/backups/:name", auth, admin, (req, res) => {
   const name = String(req.params.name);
-  if (!/^tnl-[\w-]+\.db$/.test(name)) return res.status(400).json({ error: "bad name" });
+  if (!/^tnl-[\w-]+\.db$/.test(name)) return res.status(400).json({ error: "Enter a valid name." });
   const path = join(BACKUP_DIR, name);
-  if (!existsSync(path)) return res.status(404).json({ error: "gone" });
+  if (!existsSync(path)) return res.status(404).json({ error: "This is no longer available." });
   res.download(path, name);
 });
 
 app.delete("/api/admin/backups/:name", auth, admin, (req, res) => {
   const name = String(req.params.name);
-  if (!/^tnl-[\w-]+\.db$/.test(name)) return res.status(400).json({ error: "bad name" });
+  if (!/^tnl-[\w-]+\.db$/.test(name)) return res.status(400).json({ error: "Enter a valid name." });
   try { rmSync(join(BACKUP_DIR, name)); res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -312,7 +312,7 @@ app.get("/api/admin/source", auth, admin, (req, res) => {
     res.setHeader("Content-Length", buf.length);
     res.end(buf);
   } catch (e) {
-    res.status(500).json({ error: "couldn't build the zip: " + e.message });
+    res.status(500).json({ error: "Couldn't create the download: " + e.message });
   }
 });
 

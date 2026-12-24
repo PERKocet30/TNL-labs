@@ -5,18 +5,18 @@ const pcIsVid=f=>f.type.startsWith("video/")||(!f.type&&/\.(mp4|m4v|mov|webm)$/i
 const PC_BLANK="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
 function pcPick(c,files){
   if(!files.length)return;
-  if(c.vidbusy){toast("Wait for the video to finish uploading");return}
+  if(c.vidbusy){toast("Your video is still uploading.");return}
   const vids=files.filter(pcIsVid);
   if(!c.imgs.length&&!c.upN&&!c.vid&&vids.length===1&&files.length===1)return pcPickVideo(c,vids[0]);
   if(c.vid){
-    if(!c.cover){toast("That video has no cover yet — remove it and add it again");return}
+    if(!c.cover){toast("This video doesn't have a cover. Remove it and add it again.");return}
     c.imgs.unshift({video:c.vid.url,url:c.cover,thumb:c.cover,w:c.vw,h:c.vh});c.vid=null;c.vedit=null;c.cover=null;c.idx=0;
-    if(c.imgs.length>=10){toast("10 photos and videos max");render();return}
+    if(c.imgs.length>=10){toast("You can add up to 10 photos and videos.");render();return}
   }
   pcAddMixed(c,files);
 }
 /* what the bar says: how far, of how much — and after 100%, that a big one is being made 1080p */
-const pcVidText=(pr,size)=>pr>=1&&size>VID_KEEP?"Making it 1080p for LABS… a big video takes a minute or two"
+const pcVidText=(pr,size)=>pr>=1&&size>VID_KEEP?"Optimizing your video. This can take a minute or two."
   :"Uploading video · "+Math.round((pr||0)*100)+"%"+(size?" of "+vidMB({size}):"");
 async function pcPickVideo(c,f){
   if(f.size>VID_MAX){toast(vidTooBig(f));return}
@@ -28,7 +28,7 @@ async function pcPickVideo(c,f){
       const t=$("#pcvidprog"),b=$("#pcvidbar");if(t)t.textContent=pcVidText(pr,f.size);if(b)b.style.width=Math.round(pr*100)+"%";
       if(c.queued)pqPaint()});
     if(c.dead)return;   // discarded mid-upload
-    if(up.kind!=="video")throw new Error("That file isn't a video");
+    if(up.kind!=="video")throw new Error("This file isn't a video.");
     c.vid={url:up.url};if(!c.cover&&up.poster)c.cover=up.poster;
   }catch(e){if(c.dead)return;toast(e.message)}
   c.vidbusy=false;pcRepaint(c);
@@ -50,7 +50,7 @@ function pcFrame(file){
 }
 function pcAddMixed(c,files){
   const room=10-c.imgs.length;
-  if(files.length>room)toast("10 photos and videos max");
+  if(files.length>room)toast("You can add up to 10 photos and videos.");
   const take=files.slice(0,Math.max(0,room));if(!take.length)return;
   const slots=take.map(file=>{const vid=pcIsVid(file);let local="";if(!vid)try{local=URL.createObjectURL(file)}catch(e){}
     const im=vid?{busy:true,isv:true,thumb:PC_BLANK,url:PC_BLANK}:{busy:true,thumb:local,url:local,local};c.imgs.push(im);return {im,file,vid}});
@@ -66,10 +66,10 @@ function pcAddMixed(c,files){
           const fr=pcFrame(file);
           fr.then(f=>{if(f&&im.busy&&!c.dead){try{im.local=URL.createObjectURL(f.blob);im.thumb=im.url=im.local}catch(e){}pcRepaint(c)}});
           const up=await uploadStream(file,()=>{});if(c.dead)return;
-          if(up.kind!=="video")throw new Error("That file isn't a video");
+          if(up.kind!=="video")throw new Error("This file isn't a video.");
           const f=await fr;let still=up.poster?{url:up.poster,thumb:up.poster}:null;
           if(!still&&f)still=await uploadWork(new File([f.blob],"frame.jpg",{type:"image/jpeg"}));
-          if(!still)throw new Error("Couldn't take a picture from "+file.name);
+          if(!still)throw new Error("Couldn't create a cover from "+file.name);
           if(c.dead)return;
           delete im.busy;Object.assign(im,{video:up.url,url:still.url,thumb:still.thumb||still.url,w:f?f.w:still.w,h:f?f.h:still.h});
         }

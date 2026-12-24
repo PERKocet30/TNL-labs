@@ -35,7 +35,7 @@ t("a size of your own works too", f.variants.length === 1 && f.variants[0].size 
 f = { optSizes: ["10", "8.5", "12"], optColours: [], sizes: ["5", "6", "7", "8", "8.5", "9", "9.5", "10", "10.5", "11", "12", "13"] }; V.pvSync(f);
 t("shoe sizes sort as shoe sizes", f.variants.map((v) => v.size).join() === "8.5,10,12");
 f = { optSizes: [], optColours: [] }; V.pvSync(f);
-t("no options, no rows (and it says what to do)", f.variants.length === 0 && V.pvTotal(f.variants) === "Pick a size or add a colour");
+t("no options, no rows (and it says what to do)", f.variants.length === 0 && V.pvTotal(f.variants) === "Choose a size or add a color.");
 
 console.log("\nWHAT GETS SAVED");
 const out = V.pvOut([{ id: "", size: "S", colour: "", qty: 0 }, { id: "x", size: "M", colour: "", qty: 0 }, { id: "", size: "L", colour: "", qty: 2 }, { id: "", size: "", colour: "", qty: 3 }]);
@@ -43,7 +43,7 @@ t("a never-sold row left at 0 isn't saved; a sold-out one stays (crossed out)", 
 
 console.log("\nCOMPARE-AT PRICE");
 t("above the price: shows the sale", /<s>\$80\.00<\/s> <b>\$65\.00<\/b> — 19% off/.test(V.sellCompareHint({ price: "65", compareAt: "80" })));
-t("not above the price: says why it won't show", /has to be above the price/.test(V.sellCompareHint({ price: "65", compareAt: "60" })));
+t("not above the price: says why it won't show", /must be higher than the price/.test(V.sellCompareHint({ price: "65", compareAt: "60" })));
 t("empty: nothing", V.sellCompareHint({ price: "65" }) === "");
 
 const { db } = await import(join(ROOT, "src/db.js"));

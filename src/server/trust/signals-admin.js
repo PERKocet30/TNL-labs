@@ -32,7 +32,7 @@ const SIG_FRESH_MS = 7 * 86400000;
 
 app.get("/api/admin/people/:username/signals", auth, admin, (req, res) => {
   const u = q.userByName.get(String(req.params.username || "").toLowerCase());
-  if (!u) return res.status(404).json({ error: "No such member." });
+  if (!u) return res.status(404).json({ error: "Member not found." });
   const j = db.prepare(`SELECT * FROM join_signals WHERE user_id = ?`).get(u.id) || null;
   const seen = db.prepare(`SELECT s.kind, s.net, s.country, s.city, s.region, s.tz, s.device, s.at, s.entry_id, e.title event FROM member_signals s LEFT JOIN events e ON e.id = s.event_id
     WHERE s.user_id = ? ORDER BY s.at DESC LIMIT 40`).all(u.id);
@@ -41,12 +41,12 @@ app.get("/api/admin/people/:username/signals", auth, admin, (req, res) => {
     WHERE s.net IN (${nets.map(() => "?").join(",")}) AND s.user_id != ? GROUP BY s.user_id ORDER BY n DESC LIMIT 30`).all(...nets, u.id) : [];
   const domain = String(u.email || "").split("@")[1]?.toLowerCase() || "";
   const flags = [];
-  if (j && j.join_secs != null && j.join_secs < 25) flags.push(`Joined in ${j.join_secs} seconds — faster than a person usually types.`);
+  if (j && j.join_secs != null && j.join_secs < 25) flags.push(`Joined in ${j.join_secs} seconds, which is unusually fast.`);
   if (SIG_THROWAWAY.has(domain) || emailThrowaway(u.email)) flags.push(`Email from a throwaway inbox service (${domain}).`);
   if (/automated/.test(j?.device || "") || seen.some((s) => /automated/.test(s.device))) flags.push("Used an automated browser or a script, not a phone or a normal browser.");
   if (sharing.length) flags.push(`Shares a network with ${sharing.length} other account${sharing.length === 1 ? "" : "s"}.`);
   const off = [j, ...seen].find((r) => r && sigTzOff(r.country, r.tz));
-  if (off) flags.push(`Their phone's clock is set to ${off.tz}, but the network is in ${off.country} — a VPN or proxy, or travelling.`);
+  if (off) flags.push(`Their phone's clock is set to ${off.tz}, but the network is in ${off.country}. This could be a VPN, proxy, or travel.`);
   const places = new Set([j, ...seen].filter((r) => r && r.country).map((r) => r.country));
   if (places.size > 2) flags.push(`Seen from ${places.size} countries: ${[...places].join(", ")}.`);
   const fresh = Date.now() - u.created_at < SIG_FRESH_MS;
@@ -62,7 +62,7 @@ app.get("/api/admin/people/:username/signals", auth, admin, (req, res) => {
 
 app.get("/api/admin/events/:id/vote-check", auth, admin, (req, res) => {
   const ev = db.prepare(`SELECT id, title FROM events WHERE id = ?`).get(Number(req.params.id) || 0);
-  if (!ev) return res.status(404).json({ error: "No such event." });
+  if (!ev) return res.status(404).json({ error: "Event not found." });
   const rows = db.prepare(`SELECT s.user_id, s.entry_id, s.net, s.country, s.city, s.region, s.tz, s.device, s.at, u.username, u.created_at FROM member_signals s JOIN users u ON u.id = s.user_id
     WHERE s.kind = 'vote' AND s.event_id = ?`).all(ev.id);
   const now = Date.now();
@@ -102,7 +102,7 @@ app.get("/api/admin/events/:id/vote-check", auth, admin, (req, res) => {
    since their first vote — the regulars. */
 app.get("/api/admin/events/:id/voters", auth, admin, (req, res) => {
   const ev = db.prepare(`SELECT id, format FROM events WHERE id = ?`).get(Number(req.params.id) || 0);
-  if (!ev) return res.status(404).json({ error: "No such event." });
+  if (!ev) return res.status(404).json({ error: "Event not found." });
   const rounds = db.prepare(`SELECT stage || ':' || matchup k, MIN(created_at) at FROM event_votes WHERE event_id = ? GROUP BY k ORDER BY at`).all(ev.id).map((r) => r.k);
   const rows = db.prepare(`SELECT v.entry_id, u.username, u.avatar_url, u.created_at joined, COUNT(*) votes, GROUP_CONCAT(DISTINCT v.stage || ':' || v.matchup) ks, MIN(v.created_at) first, MAX(v.created_at) last
     FROM event_votes v JOIN users u ON u.id = v.voter_id WHERE v.event_id = ? GROUP BY v.entry_id, v.voter_id`).all(ev.id);

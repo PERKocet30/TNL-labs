@@ -7,9 +7,9 @@
 const postIdWasUsed = (id) => Number.isInteger(id) && id > 0 && id <= (db.prepare(`SELECT seq FROM sqlite_sequence WHERE name='posts'`).get() || {}).seq;
 app.post("/api/market/:id/buy", auth, verified, rateLimit({ max: 20, windowMs: 3600000, key: "user" }), async (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.status !== "active") return res.status(400).json({ error: "already sold" });
-  if (l.seller_id === req.user.id) return res.status(400).json({ error: "can't buy your own listing" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.status !== "active") return res.status(400).json({ error: "This item has sold." });
+  if (l.seller_id === req.user.id) return res.status(400).json({ error: "You can't buy your own listing." });
   const isLoop = l.kind === "loop";
   const { name, address } = req.body || {};
   const v = pickVariant(l, req.body?.variant);
@@ -36,9 +36,9 @@ app.post("/api/market/:id/buy", auth, verified, rateLimit({ max: 20, windowMs: 3
        it doesn't happen — that's the only way the commission exists, and
        the only way the buyer has any protection. Tell the seller instead. */
     notify(l.seller_id, req.user.id, "sale", null,
-      `Someone tried to buy "${l.title}" — finish your payout setup so you can actually sell it`);
+      `Someone tried to buy "${l.title}". Finish setting up payouts to sell it.`);
     return res.status(409).json({
-      error: "This seller hasn't finished setting up payments yet. We've let them know — check back shortly.",
+      error: "This seller hasn't finished setting up payments yet. We've notified them. Check back soon.",
       sellerNotConnected: true,
     });
   }
@@ -80,7 +80,7 @@ app.post("/api/market/:id/buy", auth, verified, rateLimit({ max: 20, windowMs: 3
   // evidence, and in arrange mode there is none. Once Stripe is on, a sale
   // costs real money to fake, so it earns rep.
   takeStock(l.id, v?.id);
-  notify(l.seller_id, req.user.id, "sale", null, `bought "${l.title}"${vLabel ? ` (${vLabel})` : ""} — arrange payment & shipping`, l.id);
+  notify(l.seller_id, req.user.id, "sale", null, `bought "${l.title}"${vLabel ? ` (${vLabel})` : ""}. Arrange payment and shipping.`, l.id);
   res.json({ orderId, arrange: true });
 });
 
@@ -134,7 +134,7 @@ function markRefunded(order) {
     db.prepare(`UPDATE orders SET status='refunded', updated_at=? WHERE id=?`).run(Date.now(), g.id);
     const l = db.prepare(`SELECT title FROM listings WHERE id=?`).get(g.listing_id);
     notify(g.buyer_id, g.seller_id, "refunded", null, `refunded "${l?.title || "your order"}"`);
-    notify(g.seller_id, null, "refunded", null, `Your refund for "${l?.title || "an order"}" is recorded — the sale no longer counts`);
+    notify(g.seller_id, null, "refunded", null, `Your refund for "${l?.title || "an order"}" has been recorded.`);
   }
 }
 async function refundSweep(now = Date.now()) {
@@ -172,10 +172,10 @@ function settlePaidOrder(order, out) {
      settles below — but the seller is told plainly so they refund one from
      their Stripe dashboard instead of shipping air. */
   if (l && !takeStock(l.id, order.variant_id)) notify(order.seller_id, order.buyer_id, "sale", null,
-    `OVERSOLD: "${l.title}"${vl} was already sold out when this payment landed — refund it from Market → Orders → Sold → Your payouts`);
+    `OVERSOLD: "${l.title}"${vl} was already sold out when this payment completed. Refund it from Market → Orders → Sold → Your payouts`);
   // A sale is validation with money behind it — the hardest signal to fake.
   if (!repPairRecent(order.seller_id, order.buyer_id, "sale_made")) awardRep(order.seller_id, "sale_made", order.id);
-  notify(order.seller_id, order.buyer_id, "sale", null, `paid for "${l?.title || "your listing"}"${vl} — ship it`, l?.id);
+  notify(order.seller_id, order.buyer_id, "sale", null, `paid for "${l?.title || "your listing"}"${vl}. It's ready to ship.`, l?.id);
 }
 
 /* The redirect was the ONLY confirmation path. A buyer who pays and
@@ -248,9 +248,9 @@ app.get("/api/orders", auth, async (req, res) => {
 
 app.post("/api/orders/:id/ship", auth, (req, res) => {
   const o = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(Number(req.params.id));
-  if (!o) return res.status(404).json({ error: "no order" });
-  if (o.seller_id !== req.user.id) return res.status(403).json({ error: "not your sale" });
-  if (o.status === "void") return res.status(400).json({ error: "that order was a test" });
+  if (!o) return res.status(404).json({ error: "Order not found." });
+  if (o.seller_id !== req.user.id) return res.status(403).json({ error: "This isn't your sale." });
+  if (o.status === "void") return res.status(400).json({ error: "This was a test order." });
   if (!canShip(o)) return res.status(400).json({ error: o.status === "pending" ? "that order isn't paid yet" : "that order can't be marked shipped" });
   const tracking = (req.body?.tracking || "").toString().slice(0, 80);
   db.prepare(`UPDATE orders SET status='shipped', tracking=?, updated_at=? WHERE id=?`).run(tracking, Date.now(), o.id);
@@ -260,12 +260,12 @@ app.post("/api/orders/:id/ship", auth, (req, res) => {
 
 app.post("/api/orders/:id/received", auth, (req, res) => {
   const o = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(Number(req.params.id));
-  if (!o) return res.status(404).json({ error: "no order" });
-  if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "not your order" });
-  if (o.status === "void") return res.status(400).json({ error: "that order was a test" });
-  if (o.status === "refunded") return res.status(400).json({ error: "that order was refunded" });
+  if (!o) return res.status(404).json({ error: "Order not found." });
+  if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "This isn't your order." });
+  if (o.status === "void") return res.status(400).json({ error: "This was a test order." });
+  if (o.status === "refunded") return res.status(400).json({ error: "This order was refunded." });
   if (o.status === "complete") return res.json({ ok: true });
-  if (!canReceive(o)) return res.status(400).json({ error: "that order hasn't shipped yet" });
+  if (!canReceive(o)) return res.status(400).json({ error: "This order hasn't shipped yet." });
   // Only pay rep for deliveries on orders that were actually PAID. An
   // arrange-mode order is two people clicking buttons — no evidence, no rep.
   /* 2026-11-15: and only for an order that was marked shipped, once per buyer in 30 days (repPairRecent, above) */
@@ -346,12 +346,12 @@ app.get("/api/mentionable", auth, (req, res) => {
 ================================================================ */
 app.post("/api/posts/:id/send", auth, verified, rateLimit({ max: 20, windowMs: 60000, key: "user" }), (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   // `to` is what the app used to send; the route only read `username`, so in-app sends 404'd.
   const to = q.userByName.get(req.body?.username || req.body?.to || "");
-  if (!to) return res.status(404).json({ error: "no such user" });
-  if (to.id === req.user.id) return res.status(400).json({ error: "that's you" });
-  if (isBlocked(req.user.id, to.id)) return res.status(403).json({ error: "unavailable" });
+  if (!to) return res.status(404).json({ error: "Member not found." });
+  if (to.id === req.user.id) return res.status(400).json({ error: "You can't do this to your own account." });
+  if (isBlocked(req.user.id, to.id)) return res.status(403).json({ error: "This isn't available." });
 
   const note = (req.body?.note || "").toString().trim().slice(0, 500);
 
@@ -382,7 +382,7 @@ app.get("/api/posts/:id", maybeAuth, (req, res) => {
 
 app.get("/p/:id", (req, res) => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const notFound = lookNotFound("This work isn't public, or it's been removed.");
+  const notFound = lookNotFound("This post is private or has been removed.");
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(404).send(notFound);   // /p/abc used to show the newest post (2026-11-09)
   const rows = feedRows({ viewerId: 0, limit: 1, postId: id });
@@ -444,7 +444,7 @@ ${p.videoUrl ? `<video class="media" src="${esc(p.videoPlayUrl || p.videoUrl)}#t
 ${accepted.length ? `<div class="cap meta"><span class="mk">//</span> Built with ${accepted.map((c) => esc(c.display_name || c.username)).join(" + ")}</div>` : ""}
 <div class="cap meta">${lookCount(p.likeCount, "like")} · ${lookCount(p.shareCount, "share")} · #${esc(p.channel)}</div>
 <a class="btn block acc" href="/?p=${p.id}">Open in the app</a>
-<p class="cap" style="margin-top:14px;text-align:center"><a href="/">See what else is being made</a></p>`,
+<p class="cap" style="margin-top:14px;text-align:center"><a href="/">Explore more work</a></p>`,
   }));
 });
 

@@ -1,6 +1,6 @@
 // VISITS v1.0 — 2026-11-15: "improve the admin dashboard to meet Google level analytics — from the data collection…"
 // One sitting is one visit: how many screens, how long, where it came from (the site, or the tag on the link), new or
-// returning, and whether it ended in a Join. GET /api/admin/visits (any dates, filters) and /api/admin/now. Counts only.
+// returning, and whether it signed up. GET /api/admin/visits (any dates, filters) and /api/admin/now. Counts only.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -54,7 +54,7 @@ try {
   t("screens add up across a sitting's batches: 3 + 1 + 3 + 3", Math.round(v.now.screens * 4) === 10);
   t("one screen and gone is left straight away: 1 of 4", v.now.bounce === 25);
   t("the one before is there to compare, and a day-by-day series", v.before.visits === 0 && v.series.visits.length === 7 && v.series.visits.at(-1) === 4 && v.series.visitors.at(-1) === 4 && v.prev.visits.length === 7);
-  t("a visit that ended in a Join is counted — the guest who signed in as the new member", v.now.joined === 1 && S.Instagram.joined === 1);
+  t("a visit that signed up is counted — the guest who signed in as the new member", v.now.joined === 1 && S.Instagram.joined === 1);
 
   console.log("\nWHERE FROM");
   t("Instagram's own browser is Instagram, without a referrer", S.Instagram && S.Instagram.visits === 2);

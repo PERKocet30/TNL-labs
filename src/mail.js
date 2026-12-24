@@ -111,7 +111,7 @@ export function renderEmail({ eyebrow, title, lines, cta, url, note, preheader, 
           <a class="btn" href="${href}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:${C.ink};color:${C.paper};font-family:${FONT};font-size:15px;line-height:18px;font-weight:700;text-decoration:none">${escapeHtml(cta)}</a>
         </td></tr></table>
       <div class="rule" style="border-top:1px solid ${C.line};padding-top:16px">
-        <p class="t2" style="margin:0 0 6px;color:${C.ink2};font-size:12px;line-height:16px">Button not working? Paste this into your browser:</p>
+        <p class="t2" style="margin:0 0 6px;color:${C.ink2};font-size:12px;line-height:16px">If the button doesn't work, paste this link into your browser:</p>
         <p style="margin:0 0 14px;font-size:12px;line-height:16px;word-break:break-all"><a class="t1" href="${href}" style="color:${C.ink};text-decoration:underline">${href}</a></p>
         <p class="t2" style="margin:0;color:${C.ink2};font-size:12px;line-height:16px">${escapeHtml(note)}</p>
       </div>
@@ -129,18 +129,18 @@ export function renderEmail({ eyebrow, title, lines, cta, url, note, preheader, 
 export function verifyEmail(name, url) {
   return renderEmail({
     eyebrow: "Welcome", title: "Confirm your email",
-    lines: [`${name ? name + ", one" : "One"} tap and you're in.`, "This link works for 24 hours."],
-    cta: "Verify email", url, note: "Didn't sign up? Ignore this email.",
-    preheader: "One tap and you're in.",
+    lines: [`${name ? name + ", one" : "One"} tap and you're in.`, "This link expires in 24 hours."],
+    cta: "Verify email", url, note: "If you didn't sign up, you can ignore this email.",
+    preheader: "Confirm your email to finish signing up.",
   });
 }
 
 export function resetEmail(name, url) {
   return renderEmail({
     eyebrow: "Account", title: "Reset your password",
-    lines: [`${name ? name + ", tap" : "Tap"} below to set a new one.`, "This link works for 1 hour and only once."],
-    cta: "Set new password", url, note: "Didn't ask for this? Ignore this email. Nothing changes.",
-    preheader: "Set a new password. The link works for 1 hour.",
+    lines: [`${name ? name + ", tap" : "Tap"} below to set a new one.`, "This link expires in 1 hour and can be used once."],
+    cta: "Set new password", url, note: "If you didn't request this, you can ignore this email.",
+    preheader: "Set a new password. This link expires in 1 hour.",
   });
 }
 
@@ -149,9 +149,9 @@ export function resetEmail(name, url) {
 export function eventOpenEmail({ name, title, brief, prize, closes, url, unsub }) {
   return renderEmail({
     eyebrow: "Tournament", title,
-    lines: [`${name ? name + ", entries" : "Entries"} are open.`, brief, prize ? `Prize: ${prize}` : "", `One piece each. Entries close ${closes}.`].filter(Boolean),
+    lines: [`${name ? name + ", entries" : "Entries"} are open.`, brief, prize ? `Prize: ${prize}` : "", `One entry each. Entries close ${closes}.`].filter(Boolean),
     cta: "Enter now", url, unsub,
-    note: "You're getting this because you're a member of LABS.",
+    note: "You're receiving this email because you're a member of LABS.",
     preheader: `Entries are open. One piece each, until ${closes}.`,
   });
 }
@@ -163,10 +163,10 @@ export function voteOpenEmail({ name, title, at, entries, picks, rules, url, uns
   return renderEmail({
     eyebrow: "Tournament", title,
     lines: [`${name ? name + ", voting" : "Voting"} opens today at ${at}.`,
-      `${entries} piece${entries === 1 ? " is" : "s are"} in. Pick your favourites — ${picks === 1 ? "one vote" : picks + " votes"} a day, resetting at midnight ET.`,
+      `${entries} piece${entries === 1 ? " is" : "s are"} in. Choose your favorites, ${picks === 1 ? "one vote" : picks + " votes"} a day, resetting at midnight ET.`,
       "Votes only count in the LABS app, not on Instagram.", rules].filter(Boolean),
     cta: "See the entries", url, unsub,
-    note: "You're getting this because you're a member of LABS.",
+    note: "You're receiving this email because you're a member of LABS.",
     preheader: `Voting opens today at ${at}. ${entries} pieces are in.`,
   });
 }
@@ -183,9 +183,9 @@ export function resultsEmail({ name, title, winner, second, third, prize, next, 
       `${who(winner)} won${prize ? ` the ${prize} prize` : ""}.`,
       second ? `${third ? `Second, ${who(second)}. Third, ${who(third)}.` : `Second, ${who(second)}.`}` : "",
       "Thank you to everyone who entered, voted and shared.",
-      next ? `The next tournament is for ${next}. Get your work ready — we'll email you when entries open.` : ""].filter(Boolean),
+      next ? `The next tournament is for ${next}. We'll email you when entries open.` : ""].filter(Boolean),
     cta: "See the results", url, unsub,
-    note: "You're getting this because you voted in the tournament.",
+    note: "You're receiving this email because you voted in the tournament.",
     preheader: `${winner.name} won. Thank you for voting.`,
   });
 }
@@ -195,13 +195,13 @@ export const resultsSubject = (title, winner) => `${title}: the winner is ${winn
     goes to; `done`/`total` are the Get started numbers. The words for
     each gap live here so the email and the admin preview agree. */
 export const NUDGE_ITEMS = {
-  photo:  { title: "Add a profile photo", line: "People follow faces. A photo makes the page yours.", cta: "Add a photo" },
-  music:  { title: "Upload your music", line: "Your page says {role}, but there's no music on it yet. One track is enough to start.", cta: "Upload a track" },
-  piece:  { title: "Post your first piece", line: "Your page is empty until you post. One piece is enough.", cta: "Post a piece" },
-  bio:    { title: "Say what you make", line: "One line under your name tells people why to follow you.", cta: "Write your line" },
-  colour: { title: "Pick your colour", line: "Every member has one. It wraps your avatar and colours your page.", cta: "Pick a colour" },
-  follow: { title: "Follow 3 people", line: "Your feed is built from who you follow. Three is a start.", cta: "Find people" },
-  market: { title: "List a piece in the Market", line: "Your page says {role}. List one piece and it's on your page and in the Market.", cta: "List a piece" },
+  photo:  { title: "Add a profile photo", line: "A photo helps people recognize you.", cta: "Add a photo" },
+  music:  { title: "Upload your music", line: "Your profile says {role}, but there's no music on it yet. One track is enough to start.", cta: "Upload a track" },
+  piece:  { title: "Create your first post", line: "Share your work to complete your profile.", cta: "Create a post" },
+  bio:    { title: "Add what you make", line: "A short description helps people find you.", cta: "Add description" },
+  colour: { title: "Choose your color", line: "Your color appears around your photo and on your profile.", cta: "Choose a color" },
+  follow: { title: "Follow 3 people", line: "Follow people to personalize your feed.", cta: "Find people" },
+  market: { title: "Create a listing in the Market", line: "Your profile says {role}. Listings appear on your profile and in the Market.", cta: "Create a listing" },
 };
 export function nudgeEmail({ name, items, role, done, total, url, unsub }) {
   const [top, ...rest] = items.map((k) => ({ k, ...NUDGE_ITEMS[k] })).filter((i) => i.title);
@@ -211,11 +211,11 @@ export function nudgeEmail({ name, items, role, done, total, url, unsub }) {
     lines: [`${name ? name + ", your" : "Your"} page is ${done} of ${total} done.`, said(top.line),
       rest.length ? `Also still open: ${rest.map((i) => i.title.toLowerCase()).join(", ")}.` : ""].filter(Boolean),
     cta: top.cta, url, unsub,
-    note: "One of these a week at most, and none once your page is done. You're getting this because you're a member of LABS.",
+    note: "We send this at most once a week until your profile is complete. You're receiving this email because you're a member of LABS.",
     preheader: `${done} of ${total} done. ${said(top.line)}`,
   });
 }
-export const nudgeSubject = (k) => `${NUDGE_ITEMS[k]?.title || "Finish your page"} — LABS`;
+export const nudgeSubject = (k) => `${NUDGE_ITEMS[k]?.title || "Complete your profile"} — LABS`;
 export async function sendNudgeEmail(to, subject, mail, unsub) {
   return send(to, subject, mail, `${subject} — ${to}`, {
     "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -234,7 +234,7 @@ function escapeHtml(s) {
 
 /** Returns { sent: boolean, error?: string }. Never throws. */
 export async function sendVerifyEmail(to, name, url) {
-  return send(to, "Confirm your email — LABS", verifyEmail(name, url), `verify link: ${url}`);
+  return send(to, "Confirm your LABS email", verifyEmail(name, url), `verify link: ${url}`);
 }
 
 /** Alerts and the morning digest, to the admin. Same layout as every other
@@ -254,7 +254,7 @@ export async function sendAlertEmail(to, subject, heading, lines, url) {
 export function weeklyEmail(subject, lines, url) {
   return renderEmail({
     eyebrow: "This week", title: subject.replace(/^LABS this week:\s*/, "")   /* the eyebrow says "This week"; the title is the three numbers */, lines, cta: "Open Admin", url,
-    note: "Every Monday morning. Counts and patterns only — never a member's name.", preheader: lines.find((l) => !l.startsWith("—")) || subject,
+    note: "Sent every Monday. Includes totals only, never member names.", preheader: lines.find((l) => !l.startsWith("—")) || subject,
   });
 }
 export async function sendWeeklyEmail(to, subject, lines, url) {
@@ -269,29 +269,29 @@ export function roleEmail({ name, role, lab, by, url }) {
     eyebrow: "Mod", title: "You're a Mod on LABS",
     lines: [`${hi}${by ? "@" + by : "The owner"} made you a Mod.`,
       "You can see the admin dashboard and member records, handle reports, take down posts and listings, run events and adjust members' rep and standing.",
-      "Everything you change is logged with your name. Member details are private — use them only to look after LABS."],
-    cta: "Open Admin", url, note: "Not expecting this? Reply to this email.", preheader: "You can now help run LABS.",
+      "Everything you change is logged with your name. Member details are private. Use them only for your work on LABS."],
+    cta: "Open Admin", url, note: "If you weren't expecting this, reply to this email.", preheader: "You can now help run LABS.",
   });
   return renderEmail({
     eyebrow: "Lab Lead", title: `You lead // ${lab}`,
     lines: [`${hi}${by ? "@" + by : "The LABS team"} made you Lead of // ${lab}.`,
-      "You're quality control for the scene: pin the best work and take down posts and comments that don't meet the bar.",
+      "As lead, you can pin standout work and remove posts and comments that don't meet the lab's standards.",
       `In // ${lab}, hold a message or tap ••• on a post to find Pin and Take down. Your profile now says you lead it.`],
-    cta: `Open // ${lab}`, url, note: "Not expecting this? Reply to this email.", preheader: `You're now Lead of // ${lab}.`,
+    cta: `Open // ${lab}`, url, note: "If you weren't expecting this, reply to this email.", preheader: `You're now Lead of // ${lab}.`,
   });
 }
 /** A collab invite still waiting after two days (2026-11-15, server/posts/collab-answer): the piece and a way to it. */
 export function collabNudgeEmail({ name, by, byUsername, caption, url, unsub }) {
   return renderEmail({
-    eyebrow: "Collab", title: `${by} is waiting on you`,
-    lines: [`${name ? name + ", " : ""}@${byUsername} asked you to collab on a piece — your name goes on it once you accept.`,
-      caption ? `“${caption}”` : "", "Open it to see the piece, then Accept or Not this time. Either is fine."].filter(Boolean),
-    cta: "See the piece", url, unsub,
-    note: "One reminder per invite, never more. You're getting this because you're a member of LABS.",
-    preheader: `@${byUsername} asked you to collab on a piece.`,
+    eyebrow: "Collab", title: `${by} invited you to collaborate`,
+    lines: [`${name ? name + ", " : ""}@${byUsername} asked you to collaborate on a post. Your name is added when you accept.`,
+      caption ? `“${caption}”` : "", "Open the post to accept or decline."].filter(Boolean),
+    cta: "View post", url, unsub,
+    note: "We send one reminder per invitation. You're receiving this email because you're a member of LABS.",
+    preheader: `@${byUsername} invited you to collaborate on a post.`,
   });
 }
-export const collabNudgeSubject = (by) => `${by} is waiting on your collab — LABS`;
+export const collabNudgeSubject = (by) => `${by} invited you to collaborate on LABS`;
 export const roleSubject = (role, lab) => role === "mod" ? "You're a Mod on LABS" : `You lead // ${lab} — LABS`;
 export async function sendRoleEmail(to, subject, mail) {
   return send(to, subject, mail, `${subject} — role email to ${to}`);
@@ -302,7 +302,7 @@ export async function sendEmailChangedEmail(to, name, url) {
   const mail = renderEmail({
     eyebrow: "Your account", title: "Your LABS email was changed",
     lines: [`${name ? name + ", the" : "The"} email on your LABS account was just changed to a different address, and other devices were signed out.`,
-      "If that was you, there's nothing to do.", `If it wasn't, reply to this email straight away and we'll put it right.`],
+      "If this was you, no action is needed.", `If it wasn't, reply to this email straight away and we'll put it right.`],
     cta: "Open LABS", url, note: "Sent to the address the account used until now.", preheader: "If this wasn't you, reply to this email.",
   });
   return send(to, "Your LABS email was changed", mail, `email changed — notice to ${to}`);
@@ -310,7 +310,7 @@ export async function sendEmailChangedEmail(to, name, url) {
 
 /** Password reset. Same honest fallback as verification. */
 export async function sendResetEmail(to, name, url) {
-  return send(to, "Reset your password — LABS", resetEmail(name, url), `reset link: ${url}`);
+  return send(to, "Reset your LABS password", resetEmail(name, url), `reset link: ${url}`);
 }
 
 /** @param {Record<string, string> | null} [headers] extra mail headers (List-Unsubscribe for the event mails) */

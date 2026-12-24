@@ -72,15 +72,15 @@ try {
   t("three go out (the day's share) — to the ones with gaps, in joining order", SENT.map(to).join() === "ana,cy,eve");
   const a = SENT[0];
   t("ana (a producer with nothing done): the photo first", a.subject === "Add a profile photo — LABS" && a.html.includes(">Add a profile photo</h1>") && a.text.includes("Ana, your page is 2 of 7 done."));
-  t("…and every other gap named, music included", a.text.includes("Also still open: upload your music, post your first piece, say what you make, pick your colour, follow 3 people."));
+  t("…and every other gap named, music included", a.text.includes("Also still open: upload your music, create your first post, add what you make, choose your color, follow 3 people."));
   t("the button opens that step in the app, through log in", a.html.includes('href="https://labs.tnllabs.com/?login=1&amp;next=%2F%3Fstart%3Dphoto"'));
   t("from the real sender, replies to support", a.from === "LABS <noreply@tnllabs.com>" && a.reply_to === "support@tnllabs.com" && a.auth === "Bearer re_test");
   const unsub = /https:\/\/labs\.tnllabs\.com\/mail\/off\?k=([a-f0-9]{36})/.exec(a.html);
   t("an unsubscribe link and the one-click headers", !!unsub && a.headers?.["List-Unsubscribe"] === `<${unsub[0]}>` && a.headers?.["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click");
   const c = SENT[1];
-  t("cy (only the colour missing): that one thing, 6 of 7, nothing else listed", c.subject === "Pick your colour — LABS" && c.text.includes("Cy, your page is 6 of 7 done.") && !c.text.includes("Also still open"));
+  t("cy (only the colour missing): that one thing, 6 of 7, nothing else listed", c.subject === "Choose your color — LABS" && c.text.includes("Cy, your page is 6 of 7 done.") && !c.text.includes("Also still open"));
   const e = SENT[2];
-  t("eve (a fashion designer, page done, nothing listed): list a piece", e.subject === "List a piece in the Market — LABS" && e.text.includes("Your page says Fashion Designer.") && e.text.includes("7 of 7 done"));
+  t("eve (a fashion designer, page done, nothing listed): list a piece", e.subject === "Create a listing in the Market — LABS" && e.text.includes("Your profile says Fashion Designer.") && e.text.includes("7 of 7 done"));
   t("never the finished (boss, ben), the new (dee), the unconfirmed, suspended or unsubscribed", !SENT.some((m) => /boss|ben|dee|unv|sus|quiet/.test(to(m))));
   const st = (await call("boss", "/api/admin/nudge")).j;
   t("admin sees it: on, 3 today, 1 still due (fay, tomorrow)", st.on && st.ready && st.sentToday === 3 && st.due === 1 && st.max === 2 && st.perDay === 3);
@@ -96,7 +96,7 @@ try {
   ago(2);   // a new day, and the week has passed
   await until(() => SENT.length >= 6); await wait(700);
   t("fay (who waited) first, then ana and cy again; eve waits for tomorrow", SENT.slice(3).map(to).join() === "fay,ana,cy");
-  t("fay: say what you make", SENT[3].subject === "Say what you make — LABS");
+  t("fay: add what you make", SENT[3].subject === "Add what you make — LABS");
   ago(2);
   await until(() => SENT.length >= 7); await wait(900);
   t("ana and cy have had their 2 (NUDGE_MAX): only eve and fay again", SENT.length === 8 && SENT.slice(6).map(to).join() === "eve,fay");

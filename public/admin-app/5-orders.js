@@ -8,7 +8,7 @@ LOADERS.orders = async () => {
   const [m, o, s] = await Promise.all([req("/api/admin/market"), req("/api/admin/orders"), req(pulseURL().replace("/pulse", "/series"))]);
   D.market = m; D.orders = o.orders; D.series = s;
 };
-const STATUS = { pending: "Awaiting payment", paid: "Paid — ship it", shipped: "Shipped", complete: "Delivered", cancelled: "Cancelled", void: "Test (voided)" };
+const STATUS = { pending: "Awaiting payment", paid: "Ready to ship", shipped: "Shipped", complete: "Delivered", cancelled: "Cancelled", void: "Test (voided)" };
 const stDot = (o) => o.status === "paid" ? (Date.now() - o.createdAt > 3 * 86400000 ? "bad" : "warn") : ["shipped", "complete"].includes(o.status) ? "ok" : "off";
 VIEWS.orders = () => {
   const m = D.market, O = D.orders, S = D.series;
@@ -24,7 +24,7 @@ VIEWS.orders = () => {
   const cardRow = (o) => `<div class="c2"><div class="c2b"><b>#${o.id} · ${esc(o.title)}</b><span>@${esc(o.buyer)} → @${esc(o.seller)} · ${money(o.amount + o.shipping)} · ${ago(o.createdAt)}</span>
     <span class="st ${stDot(o)}"><i></i>${esc(STATUS[o.status] || o.status)}</span></div>${o.status === "void" ? "" : `<button class="btn ghost sm c2a" data-voidorder="${o.id}" data-paid="${o.paid ? 1 : 0}">Test…</button>`}</div>`;
   return `
-  ${pageHead("Orders", "Every order · is money moving, is anything stuck", rangeHTML())}
+  ${pageHead("Orders", "Track orders, sales, and fees.", rangeHTML())}
   <div class="grid g2 g4">
     ${kpiHTML("Orders", num(now), { now, before, share: `${num(m.orders)} all time`, series: S.series.orders })}
     ${kpiHTML("Sales", money(gmv), { now: gmv, before: gmvB, fmt: money, share: `${money(m.aov)} average order`, series: S.series.gmv })}
@@ -33,7 +33,7 @@ VIEWS.orders = () => {
   </div>
   ${card("Orders", `${subTabs([["all", `All <em>${count("all")}</em>`], ["paid", `Paid, ship it <em>${count("paid")}</em>`], ["shipped", `Shipped <em>${count("shipped")}</em>`], ["complete", `Delivered <em>${count("complete")}</em>`],
       ["pending", `Awaiting payment <em>${count("pending")}</em>`], ["cancelled", `Cancelled <em>${count("cancelled")}</em>`], ["void", `Test <em>${count("void")}</em>`]], OSTAT, "data-os")}
-    <div class="body toc">${!rows.length ? `<div class="empty">No orders here.</div>` : `<div class="scroll"><table class="tbl"><thead><tr><th class="cb"></th><th>Order</th><th>Item</th><th>Buyer</th><th>Seller</th><th class="num">Total</th><th class="num">Fee</th><th>Status</th><th class="num">When</th><th></th></tr></thead>
+    <div class="body toc">${!rows.length ? `<div class="empty">No orders</div>` : `<div class="scroll"><table class="tbl"><thead><tr><th class="cb"></th><th>Order</th><th>Item</th><th>Buyer</th><th>Seller</th><th class="num">Total</th><th class="num">Fee</th><th>Status</th><th class="num">When</th><th></th></tr></thead>
       <tbody>${rows.map(row).join("")}</tbody></table></div><div class="cards2">${rows.map(cardRow).join("")}</div>`}</div>`, `${O.length} most recent`)}
   ${card("Sales per day", `<div class="body">${lineHTML(S.series.gmv, S.prev.gmv, { labels, fmt: money, h: 180 })}<div class="leg"><span><i></i>Last ${S.days} days</span><span><i class="pv"></i>The ${S.days} before</span></div></div>`)}`;
 };
@@ -41,8 +41,8 @@ WIRES.orders = () => {
   $$("[data-os]").forEach((b) => b.onclick = () => { OSTAT = b.dataset.os; paint(); });
   $$("[data-voidorder]").forEach((b) => b.onclick = async () => {
     const paid = b.dataset.paid === "1";
-    if (!(await confirmIt("Mark this as a test order?", "It comes off both people's orders and every sales number, and the rep it gave is taken back. A bag goes together."
-      + (paid ? " Money isn't refunded here — if a real payment went through, refund it in Stripe." : ""), { ok: "It was a test", danger: true }))) return;
-    await act(() => req("/api/admin/orders/" + b.dataset.voidorder + "/void", { method: "POST" }), "Marked as a test"); load();
+    if (!(await confirmIt("Mark as test order?", "This removes it from both accounts and all sales totals, and reverses the rep. Items bought together are included."
+      + (paid ? " This doesn't issue a refund. If a payment was made, refund it in Stripe." : ""), { ok: "Mark as test", danger: true }))) return;
+    await act(() => req("/api/admin/orders/" + b.dataset.voidorder + "/void", { method: "POST" }), "Marked as test"); load();
   });
 };

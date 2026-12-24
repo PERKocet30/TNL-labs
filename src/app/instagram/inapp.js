@@ -26,7 +26,7 @@ function openOutside(url){
 }
 function outHelp(url){
   /* A modal, not the picker: it has to show over Log in / Join and the Story sheet too. */
-  uiConfirm("Open in "+outBrowser(),`${INAPP||"This app"} kept LABS in its own browser. Tap ${onIOS()?"•••":"⋮"} at the top right, then Open in ${onIOS()?"external browser":"Chrome"} — or copy the link and paste it in ${outBrowser()}.`,
+  uiConfirm("Open in "+outBrowser(),`${INAPP||"This app"} kept LABS in its own browser. Tap ${onIOS()?"•••":"⋮"} at the top right, then Open in ${onIOS()?"external browser":"Chrome"}, or copy the link and paste it in ${outBrowser()}.`,
     {okLabel:"Copy link",cancelLabel:"Close"}).then(y=>{if(y)copyText(url)});
 }
 /* The card that offers Add to Home Screen, inside Instagram. */
@@ -35,13 +35,13 @@ function inappCardHTML(){
     <button class="installc-x" data-installx aria-label="Close">${DI.x}</button>
     <div class="installc-h"><img src="/icon-white-512.png?v=2" alt=""><div>
       <b>You're in ${esc(INAPP)}'s browser</b>
-      <span>Open LABS in ${outBrowser()} to stay signed in, share to your Story and keep it on your home screen.</span>
+      <span>Open LABS in ${outBrowser()} to stay logged in, share to your Story, and add LABS to your home screen.</span>
     </div></div>
     <button class="btn green wide" data-outgo>Open in ${outBrowser()}</button>
   </div></div>`}
 /* One line on Log in / Join. */
 function inappGateHTML(){
-  return INAPP?`<div class="gx-out"><span>You're in ${esc(INAPP)}'s browser — your saved passwords and sign-in live in ${outBrowser()}.</span><button type="button" class="gx-link" data-outgo>Open in ${outBrowser()}</button></div>`:""}
+  return INAPP?`<div class="gx-out"><span>You're in ${esc(INAPP)}'s browser. Your saved passwords are in ${outBrowser()}.</span><button type="button" class="gx-link" data-outgo>Open in ${outBrowser()}</button></div>`:""}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-outgo]");if(!b)return;
   e.preventDefault();e.stopPropagation();openOutside(location.href);

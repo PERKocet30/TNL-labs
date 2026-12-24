@@ -18,9 +18,9 @@ function gxRolesHTML(f){
   const groups=[...LABS.filter(l=>l.id!=="hq"),...LABS.filter(l=>l.id==="hq")]   // General, the catch-all, last
     .map(l=>[l,ROLES.filter(r=>(ROLE_LABS[r]||[])[0]===l.id)]).filter(([,rs])=>rs.length);
   const other=ROLES.filter(r=>!(ROLE_LABS[r]||[]).length);
-  return `<input class="gx-rq" id="gxrq" type="search" placeholder="Search — painter, poet, DJ…" autocapitalize="none" autocomplete="off" aria-label="Search what you make">
+  return `<input class="gx-rq" id="gxrq" type="search" placeholder="Search, for example painter or DJ" autocapitalize="none" autocomplete="off" aria-label="Search what you make">
     <div class="gx-roles" id="gxroles">${groups.map(([l,rs],gi)=>`<div class="gx-rgrp" data-rgrp style="--g:${gi}"><div class="gx-rlab">// ${esc(l.name)}</div><div class="gx-rchips">${rs.map(chip).join("")}</div></div>`).join("")}${other.length?`<div class="gx-rgrp" data-rgrp><div class="gx-rchips">${other.map(chip).join("")}</div></div>`:""}
-    <div class="gx-rnone" id="gxrnone" hidden>Nothing by that name — pick the closest, or "Artist".</div></div>`;
+    <div class="gx-rnone" id="gxrnone" hidden>No results. Choose the closest match or "Artist".</div></div>`;
 }
 function gxNew(){const tour=GATE==="tour";   // ≡ → How LABS works: the walkthrough on its own (app/gate/tour)
   return {src:GATE,t0:Date.now(),mode:tour?"tour":GATE==="login"?"login":"register",step:tour?"tour":"email",ti:0,
@@ -48,7 +48,7 @@ const PW_EASY=["password","password1","password12","password123","passw0rd","123
   "sunshine1","princess1","trustno1","11111111","00000000","asdf1234","zaq12wsx","tnllabs1","tnllabs123","labs1234"];
 function pwRules(p,f){const low=p.toLowerCase(),nm=String(f.email||"").split("@")[0].toLowerCase(),un=String(f.username||"").toLowerCase();
   return [{t:"8 or more characters",ok:p.length>=8},{t:"A letter and a number",ok:/[a-z]/i.test(p)&&/[0-9]/.test(p)},
-    {t:"Not easy to guess",ok:p.length>=8&&!PW_EASY.includes(low)&&!(nm.length>=4&&low.includes(nm))&&!(un&&low.includes(un))}]}
+    {t:"Hard to guess",ok:p.length>=8&&!PW_EASY.includes(low)&&!(nm.length>=4&&low.includes(nm))&&!(un&&low.includes(un))}]}
 const pwOk=f=>pwRules(f.password,f).every(r=>r.ok);
 const pwRulesHTML=f=>pwRules(f.password,f).map(r=>`<li class="${r.ok?"ok":""}">${r.ok?GX_OK:"<i></i>"}${esc(r.t)}</li>`).join("");
 function gxField(id,label,o={}){
@@ -79,9 +79,9 @@ function gateHTML(){
     foot=`<button class="gx-btn ghost" id="sw">Create new account</button>`;
   }else if(G.mode==="forgot"){
     top=`<button class="gx-ic" id="gxback" aria-label="Back">${GX_BACK}</button><span></span>`;
-    body=G.sent?`<h1 class="gx-h">Check your email</h1><p class="gx-p">If <b>${esc(f.email)}</b> has an account, a link to reset your password is on the way. It works for one hour.</p>`
-      :G.resetUrl?`<h1 class="gx-h">Email isn't set up yet</h1><p class="gx-p">Here's your reset link instead.</p><a class="gx-btn" href="${esc(G.resetUrl)}">Set a new password</a>`
-      :`<h1 class="gx-h">Trouble logging in?</h1><p class="gx-p">Enter your email and we'll send you a link to get back into your account.</p>
+    body=G.sent?`<h1 class="gx-h">Check your email</h1><p class="gx-p">If <b>${esc(f.email)}</b> has an account, we've sent a link to reset your password. It expires in one hour.</p>`
+      :G.resetUrl?`<h1 class="gx-h">Email isn't available</h1><p class="gx-p">Use this link to reset your password.</p><a class="gx-btn" href="${esc(G.resetUrl)}">Set a new password</a>`
+      :`<h1 class="gx-h">Reset your password</h1><p class="gx-p">Enter your email and we'll send you a link to reset your password.</p>
         ${gxField("fe","Email",{type:"email",value:f.email,attrs:'autocomplete="email" autocapitalize="none" inputmode="email"'})}
         ${err}<button class="gx-btn" id="fgo"${G.busy?" disabled":""}>${G.busy?"Sending…":"Send link"}</button>`;
     foot=`<button class="gx-link" id="gxlogin">Back to log in</button>`;
@@ -90,30 +90,30 @@ function gateHTML(){
     top=`<button class="gx-ic" id="${i>0?"gxback":"gatex"}" aria-label="${i>0?"Back":"Close"}">${i>0?GX_BACK:GX_X}</button>
       <div class="gx-prog" aria-label="Step ${i+1} of ${S.length}">${S.map((_,k)=>`<i class="${k<=i?"on":""}${k===i?" now":""}"></i>`).join("")}</div>
       <span class="gx-sp"></span>`;
-    const next=(label,ok)=>`<button class="gx-btn" id="gxnext"${ok&&!G.busy?"":" disabled"}>${G.busy?"One moment…":label}</button>`;
+    const next=(label,ok)=>`<button class="gx-btn" id="gxnext"${ok&&!G.busy?"":" disabled"}>${G.busy?"Please wait…":label}</button>`;
     const mk=`<img class="mark gx-mk" src="/labs-wordmark.png" alt="LABS">`;   // the // LABS logo atop every Join step
     center=G.step!=="roles";
     if(G.step==="email"){
       const oa=oauthHTML("join");   // with Google / Apple / Facebook on, the first screen reads like theirs: who you're joining, then the choices
-      body=`${mk}<h1 class="gx-h">${oa?"Create your account":"What's your email?"}</h1><p class="gx-p">${oa?"Join the people making things on LABS.":"You'll use it to log in and to reset your password."}</p>${why}${inappGateHTML()}${oa}
+      body=`${mk}<h1 class="gx-h">${oa?"Create your account":"What's your email?"}</h1><p class="gx-p">${oa?"Join a community of creatives.":"You'll use this to log in and reset your password."}</p>${why}${inappGateHTML()}${oa}
         ${gxField("em","Email",{type:"email",value:f.email,attrs:'autocomplete="email" autocapitalize="none" inputmode="email"'})}
         ${err}${next("Next",/^\S+@\S+\.\S+$/.test(f.email.trim()))}`;
-      foot=`<button class="gx-link" id="gxlogin">I already have an account</button>`;
+      foot=`<button class="gx-link" id="gxlogin">Already have an account? Log in</button>`;
     }else if(G.step==="password"){
-      body=`${mk}<h1 class="gx-h">Create a password</h1><p class="gx-p">Pick one you don't use anywhere else.</p>
+      body=`${mk}<h1 class="gx-h">Create a password</h1><p class="gx-p">Use a password you don't use elsewhere.</p>
         ${pw("pw","new-password")}<ul class="gx-pwr" id="pwr">${pwRulesHTML(f)}</ul>${err}${next("Next",pwOk(f))}`;
     }else if(G.step==="name"){
-      body=`${mk}<h1 class="gx-h">What's your name?</h1><p class="gx-p">This is how you'll show up. You can change it any time.</p>
+      body=`${mk}<h1 class="gx-h">What's your name?</h1><p class="gx-p">This is the name people will see. You can change it anytime.</p>
         ${gxField("dn","Name",{value:f.displayName,attrs:'autocomplete="name" maxlength="28"'})}${err}${next("Next",!!f.displayName.trim())}`;
     }else if(G.step==="username"){
-      body=`${mk}<h1 class="gx-h">Create a username</h1><p class="gx-p">Your page will be ${location.host}/u/<b id="unurl">${esc(f.username||"username")}</b></p>
+      body=`${mk}<h1 class="gx-h">Create a username</h1><p class="gx-p">Your profile will be at ${location.host}/u/<b id="unurl">${esc(f.username||"username")}</b></p>
         ${gxField("un","Username",{value:f.username,attrs:'autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"',
           after:`<span class="gxf-st ${G.un.state}" id="unst">${gxUnStatus(G)}</span>`})}
         <div class="gx-hint ${G.un.state==="ok"?"":"bad"}" id="unmsg">${esc(G.un.msg||"")}</div>
         <div class="gx-sugg" id="unsugg">${(G.un.sugg||[]).map(s=>`<button class="chip" data-sugg="${esc(s)}">${esc(s)}</button>`).join("")}</div>
         ${err}${next("Next",G.un.state==="ok")}`;
     }else{
-      body=`<h1 class="gx-h">What do you make?</h1><p class="gx-p">Pick up to 5. It's how people find you.</p>
+      body=`<h1 class="gx-h">What do you make?</h1><p class="gx-p">Choose up to 5. This helps people find you.</p>
         ${gxRolesHTML(f)}
         <div class="gx-count" id="rcount">${f.roles.length} of 5 selected</div>
         ${err}<div class="gx-stick"><p class="gx-legal">By creating an account you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.</p>${next("Create account",f.roles.length>0)}</div>`;
@@ -125,19 +125,19 @@ function gateHTML(){
     const av=(cls)=>`<div class="gx-av ${cls||""}">${ME&&ME.avatarUrl?`<img src="${esc(ME.avatarUrl)}" alt="">`:GX_PERSON}</div>`;
     if(G.step==="verify"){   // 2026-10-19: "accounts should be prompted to verify their email"
       body=`<div class="gx-mid"><div class="gx-av gx-mail">${DI.mail}</div><h1 class="gx-h">Confirm your email</h1>
-        <p class="gx-p">We sent a link to <b>${esc(f.email)}</b>. Tap it, then come back here.</p></div>
+        <p class="gx-p">We sent a link to <b>${esc(f.email)}</b>. Open it, then return here.</p></div>
         ${err}${G.note?`<div class="gx-hint">${esc(G.note)}</div>`:""}
-        <div class="gx-stick"><button class="gx-btn" id="gxnext">I've confirmed it</button><button class="gx-link" id="gxresend">Resend the email</button></div>`;
+        <div class="gx-stick"><button class="gx-btn" id="gxnext">I've confirmed my email</button><button class="gx-link" id="gxresend">Resend email</button></div>`;
     }else if(G.step==="photo"){
       const has=!!(ME&&ME.avatarUrl);
       body=`<div class="gx-mid">${av()}<h1 class="gx-h">Add a profile photo</h1>
-        <p class="gx-p">So people know whose work they're looking at.</p></div>
+        <p class="gx-p">Help people recognize you.</p></div>
         <input type="file" id="gxfile" accept="image/*" hidden>
         ${err}<button class="gx-btn" id="gxnext"${G.busy?" disabled":""}>${G.busy?"Uploading…":has?"Next":"Add a photo"}</button>
         ${has?`<button class="gx-link" id="gxchange">Change photo</button>`:""}`;
     }else if(G.step==="colour"){   // 2026-10-18 onboarding: your colour, then a line about you
       const cur=(ME&&ME.accent)||"lab",hex=(ACCENTS[cur]||{}).hex||"";
-      body=`<div class="gx-mid"><div class="gx-tint" style="--ring:${esc(accFill(hex))}">${av()}</div><h1 class="gx-h">Pick your colour</h1>
+      body=`<div class="gx-mid"><div class="gx-tint" style="--ring:${esc(accFill(hex))}">${av()}</div><h1 class="gx-h">Choose your color</h1>
         <p class="gx-p">Your profile, your page and your share card wear it. You can change it any time.</p></div>
         <div class="gx-sw">${Object.entries(ACCENTS).filter(([k,a])=>!a.legacy||cur===k).map(([k,a],di)=>`<button style="--i:${di}" class="pe-dot ${cur===k?"on":""}" data-gxacc="${esc(k)}" title="${esc(a.name)}" aria-label="${esc(a.name)}"><span style="background:${esc(a.hex)}"></span></button>`).join("")}</div>
         ${err}<div class="gx-stick"><button class="gx-btn" id="gxnext">Next</button></div>`;
@@ -150,7 +150,7 @@ function gateHTML(){
     }else if(G.step==="follow"){
       const ppl=G.people||[];
       body=`<h1 class="gx-h">People to follow</h1><p class="gx-p">Some of the people making things here right now.</p>
-        <div class="gx-people">${G.people===null?`<div class="gx-hint">Loading…</div>`:ppl.map((p,pi)=>`<div class="gx-person" style="--i:${pi}">
+        <div class="gx-people">${G.people===null?`<div class="gx-hint">Please wait…</div>`:ppl.map((p,pi)=>`<div class="gx-person" style="--i:${pi}">
           ${avHTML({displayName:p.display_name,avatarUrl:p.avatar_url},"")}
           <div class="gx-person-b"><b>${esc(p.display_name)}</b><span>@${esc(p.username)}${p.role?" · "+esc(p.role):""}</span></div>
           <button class="gx-fbtn ${G.following[p.username]?"on":""}" data-fol="${esc(p.username)}">${G.following[p.username]?"Following":"Follow"}</button>

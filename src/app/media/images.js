@@ -115,8 +115,8 @@ function drawFit(img,maxW,maxH){
   const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(img,0,0,w,h);
   return c;
 }
-const canvasBlob=(c,type,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Couldn't prepare that image")),type,q));
-async function upImg(blob){const r=await uploadStream(blob);if(r.kind&&r.kind!=="image")throw new Error("That isn't an image");return r.url}
+const canvasBlob=(c,type,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Couldn't process this image. Try another one.")),type,q));
+async function upImg(blob){const r=await uploadStream(blob);if(r.kind&&r.kind!=="image")throw new Error("This file isn't an image.");return r.url}
 
 /* A piece of work: the original when it's a sensible size, else a 3000px
    copy — still twice what Instagram keeps (1440) — plus a 1440px feed copy

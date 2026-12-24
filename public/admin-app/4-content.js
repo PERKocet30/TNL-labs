@@ -13,18 +13,18 @@ LOADERS.content = async () => {
 VIEWS.content = () => {
   const P = D.posts, R = D.reports;
   return `
-  ${pageHead("Content", "Every post, by lab and #tag. Reports come first.")}
+  ${pageHead("Content", "Review reports and manage posts.")}
   ${R && R.length ? `<h2 class="sec">Reports <span class="mono">${R.length} open</span></h2><div class="panel reps">${R.map(reportHTML).join("")}</div>` : ""}
   <h2 class="sec">Posts <span class="mono">${P ? P.posts.length + " shown" : ""}</span></h2>
   <div class="panel">
-  <div class="row wrapx" style="gap:8px;margin-bottom:8px"><input class="in" id="cq" placeholder="Search text or @username" value="${esc(CQ)}" autocomplete="off" style="flex:2;min-width:180px">
+  <div class="row wrapx" style="gap:8px;margin-bottom:8px"><input class="in" id="cq" placeholder="Search by text or @username" value="${esc(CQ)}" autocomplete="off" style="flex:2;min-width:180px">
     <input class="in" id="ctag" placeholder="#tag" value="${CTAG ? "#" + esc(CTAG) : ""}" autocomplete="off" autocapitalize="off" style="flex:1;min-width:110px"></div>
   <div class="row wrapx" style="gap:8px;margin-bottom:12px">
     <div class="filters">${[["", "All"], ["work", "Work"], ["talk", "Talk"], ["reported", "Reported"]].map(([k, l]) => `<button class="pill sm ${CKIND === k ? "on" : ""}" data-ck="${k}">${l}</button>`).join("")}</div>
     <select class="sel" id="clab" aria-label="Lab"><option value="">Every lab and profile</option>${(P ? P.labs : []).map((l) => `<option value="${l.id}" ${CLAB === l.id ? "selected" : ""}>${l.id === "profile" ? "Profiles" : "// " + esc(l.name)} (${l.n})</option>`).join("")}</select>
     ${CTAG ? `<button class="chip tg on" data-ctagx>#${esc(CTAG)} ${I.x}</button>` : ""}
   </div>
-  ${!P ? askel() : !P.posts.length ? `<div class="empty">No posts match.</div>` : `<div class="posts">${P.posts.map(postCardHTML).join("")}</div>`}</div>`;
+  ${!P ? askel() : !P.posts.length ? `<div class="empty">No results</div>` : `<div class="posts">${P.posts.map(postCardHTML).join("")}</div>`}</div>`;
 };
 
 const whereLine = (x) => (x.labName && x.labName !== "Profile" ? "// " + x.labName : "Profile") + " · " + (x.isWork ? "work" : "talk");
@@ -64,7 +64,7 @@ WIRES.content = () => {
   $$("[data-tagf]").forEach((b) => b.onclick = () => { CTAG = b.dataset.tagf; D.posts = null; paint(); load(); scrollTo(0, 0); });
   const tx = $("[data-ctagx]"); if (tx) tx.onclick = () => { CTAG = ""; D.posts = null; paint(); load(); };
   $$("[data-del]").forEach((b) => b.onclick = async () => {
-    if (!(await confirmIt("Delete this post?", "It's removed for everyone. The author isn't told automatically.", { ok: "Delete", danger: true }))) return;
+    if (!(await confirmIt("Delete post?", "This removes it for everyone. The author isn't notified.", { ok: "Delete", danger: true }))) return;
     const ok = await act(() => req("/api/admin/posts/" + b.dataset.del, { method: "DELETE" }), "Deleted");
     if (ok && b.dataset.rep) await act(() => req("/api/admin/reports/" + b.dataset.rep + "/handle", { method: "POST" }));
     load();

@@ -3,7 +3,7 @@
    Echo for the founder: a model that reasons (Claude, through a key kept in
    Railway — ECHO_AI_KEY), with the connector's tools as its eyes (live
    numbers, never saved copies) and Knowledge as its memory (the creed, the
-   voice, every decision and why, every feature). Admins only: a member still
+   voice, every decision and why, every feature). Admin access required: a member still
    gets the matcher in echo/echo.js, and until the key is set so does everyone —
    nothing here runs without it. This part sits BEFORE echo/echo.js in
    server/order.mjs so its routes answer first and hand on (next()) when the
@@ -29,9 +29,9 @@ const BRAIN_MODEL = (process.env.ECHO_MODEL || "claude-opus-5-5").trim();   // t
    Anthropic's per million tokens, so a question is cents either way. A switch takes effect on
    the next message: the API drops the old model's sealed reasoning rather than refusing it. */
 const BRAIN_MODELS = [
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", short: "Opus 5.5", line: "The default. Strong and steady — holds all of Knowledge and the numbers without losing the thread." },
-  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", short: "Sonnet 5.5", line: "Faster and half the price. Quick questions, captions, lookups." },
-  { id: "claude-fable-5-1", name: "Claude Fable 5.1", short: "Fable 5.1", line: "The most capable there is. Slower and about 2½× the price — for the hard questions, not the quick ones." },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", short: "Opus 5.5", line: "Best for everyday work. The default." },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", short: "Sonnet 5.5", line: "Fastest for quick questions. Half the price." },
+  { id: "claude-fable-5-1", name: "Claude Fable 5.1", short: "Fable 5.1", line: "Most capable for complex questions. Slower and about 2½× the price." },
 ];
 /* Gemini beside them (2026-11-22, "Gemini in the model picker"): there only while GEMINI_API_KEY is set. Picked, Google's
    model answers as Echo — same instructions, memory, tools and Confirm cards — through echo/gemini.js. */
@@ -223,7 +223,7 @@ async function brainCall(body, onText, onBlock, halt) {
 /* What the admin's screen is told while Echo works (the app's live stream, server/core/live.js). */
 const BRAIN_SAYS = { web_search: "Searching the web", ask_gemini: "Asking Gemini", knowledge_add: "Writing to Knowledge", knowledge_edit: "Editing Knowledge", knowledge: "Reading Knowledge", knowledge_file: "Opening a file", knowledge_file_add: "Keeping a file", knowledge_file_replace: "Replacing a file", ai_notes: "Reading the other AIs' notes", ai_note_send: "Leaving a note", overview: "Looking at the big picture", members: "Looking at members", member: "Looking at a member", orders: "Looking at orders", sellers: "Looking at sellers", listings: "Looking at listings", market: "Looking at the Market", events: "Looking at the tournament", event: "Looking at the tournament", posts: "Looking at posts", errors: "Looking at errors", health: "Checking the server", systems: "Checking Railway and GitHub" };
 const brainTell = (userId, data) => { try { sendTo([userId], "echo", data); } catch {} };
-const BRAIN_SORRY = { 401: "The key in Railway isn't working — Claude turned it away. Check ECHO_AI_KEY in Railway → Variables.", 402: "Claude's account is out of credit. Top it up at console.anthropic.com → Billing.", 429: "Claude is busy right now. Give it a minute and ask again.", 529: "Claude is overloaded right now. Give it a minute and ask again." };
+const BRAIN_SORRY = { 401: "Claude rejected the API key. Check ECHO_AI_KEY in Railway → Variables.", 402: "Claude's account is out of credit. Top it up at console.anthropic.com → Billing.", 429: "Claude is busy. Try again in a minute.", 529: "Claude is overloaded. Try again in a minute." };
 /* Stop, as in Claude: each answer being written holds a switch here, by member. Flipping it lets go of the model at once. */
 const brainHalts = new Map();
 async function brainAsk(user, token, q, files = [], label = "") {
@@ -271,8 +271,8 @@ async function brainAsk(user, token, q, files = [], label = "") {
       messages.push({ role: "assistant", content: res.content });
       if (res.stop_reason === "pause_turn") continue;   // a long web search: Claude asks to carry on from where it stopped
       if (res.stop_reason !== "tool_use") {
-        if (res.stop_reason === "refusal") brainKeep(user.id, "assistant", "error", [{ type: "text", text: `${who} wouldn't answer that one.` }], "", "", conv);
-        else if (res.stop_reason === "max_tokens" && !brainText(res.content)) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "That answer ran too long — ask for a shorter one." }], "", "", conv);
+        if (res.stop_reason === "refusal") brainKeep(user.id, "assistant", "error", [{ type: "text", text: `${who} declined to answer.` }], "", "", conv);
+        else if (res.stop_reason === "max_tokens" && !brainText(res.content)) brainKeep(user.id, "assistant", "error", [{ type: "text", text: "This response was too long. Ask for a shorter one." }], "", "", conv);
         break;
       }
       const calls = res.content.filter((b) => b.type === "tool_use");
@@ -302,7 +302,7 @@ async function brainAsk(user, token, q, files = [], label = "") {
 }
 
 /* ---- the routes: first in line, and they step aside unless the brain is for you ---- */
-const brainHello = (user) => `${user.display_name ? user.display_name.split(" ")[0] : "Hey"} — I'm Echo. I know LABS, I can see the numbers as they are right now, and I remember what we've decided. What are we working on?`;
+const brainHello = (user) => `${user.display_name ? user.display_name.split(" ")[0] : "Hey"} — I'm Echo. I know LABS, I can see the numbers as they are right now, and I remember what we've decided. How can I help you today?`;
 app.get("/api/echo", auth, (req, res, next) => {
   if (!brainFor(req.user)) return next();
   res.json({ name: "Echo", brain: true, model: brainModel(), models: brainModels(), sub: "LABS's own", hello: brainHello(req.user), preview: false, topics: [], turns: brainTurns(req.user.id), briefToday: brainBriefToday(req.user.id),
@@ -323,11 +323,11 @@ function brainHold(res) {
 app.post("/api/echo/ask", auth, (req, res, next) => {
   if (!brainFor(req.user)) return next();
   const b = req.body || {};
-  if (!String(b.q || "").trim() && !(Array.isArray(b.files) && b.files.length)) return res.status(400).json({ error: "Ask something" });
+  if (!String(b.q || "").trim() && !(Array.isArray(b.files) && b.files.length)) return res.status(400).json({ error: "Enter a question." });
   brainLimit(req, res, async () => {
     const done = brainHold(res);
-    const turn = await brainAsk(req.user, req.token, b.q, b.files).catch((e) => { console.error("[echo] brain:", e); return { id: 0, asked: "", kind: "brain", text: "Something broke on my side. Ask again.", tools: [], failed: true, createdAt: Date.now() }; });
-    done(turn ? { turn } : { error: "Ask something" });
+    const turn = await brainAsk(req.user, req.token, b.q, b.files).catch((e) => { console.error("[echo] brain:", e); return { id: 0, asked: "", kind: "brain", text: "Something went wrong. Try again.", tools: [], failed: true, createdAt: Date.now() }; });
+    done(turn ? { turn } : { error: "Enter a question." });
   });
 });
 /* The brief (Echo Home, 2026-11-04): the day in five lines, asked once a day by the page and any time by the button. */
@@ -335,7 +335,7 @@ const BRAIN_BRIEF = "Give me the brief for today, in five short lines at most: w
 const brainDayNY = (t = Date.now()) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const brainBriefToday = (userId) => { const r = db.prepare(`SELECT created_at FROM echo_brain WHERE user_id = ? AND kind = 'ask' AND label = 'brief' ORDER BY id DESC LIMIT 1`).get(userId); return !!(r && brainDayNY(r.created_at) === brainDayNY()); };
 app.post("/api/echo/brief", auth, admin, (req, res) => {
-  if (!brainOn()) return res.status(400).json({ error: "Echo isn't awake here yet — ECHO_AI_KEY in Railway → Variables." });
+  if (!brainOn()) return res.status(400).json({ error: "Echo isn't set up yet. Add ECHO_AI_KEY in Railway → Variables." });
   brainLimit(req, res, async () => {
     const done = brainHold(res);
     const turn = await brainAsk(req.user, req.token, BRAIN_BRIEF, [], "brief").catch((e) => { console.error("[echo] brief:", e); return null; });
@@ -348,7 +348,7 @@ app.post("/api/echo/attach", auth, admin, rateLimit({ max: 40, windowMs: 300000,
   const m = /^data:[a-z0-9.+\/-]+;base64,(.+)$/i.exec(String(data || ""));
   if (!m) return res.status(400).json({ error: "Send the file as base64" });
   let buf; try { buf = Buffer.from(m[1], "base64"); } catch { return res.status(400).json({ error: "Bad encoding" }); }
-  if (buf.length > BRAIN_FILE_MAX) return res.status(413).json({ error: "That's over 8MB — a smaller photo or PDF, please" });
+  if (buf.length > BRAIN_FILE_MAX) return res.status(413).json({ error: "Photos and PDFs must be 8 MB or smaller." });
   const kind = brainSniff(buf);
   if (!kind) return res.status(400).json({ error: "A photo (JPG, PNG, GIF, WebP) or a PDF" });
   const file = `echo-${Date.now()}-${randomBytes(8).toString("hex")}.${kind.ext}`;
@@ -384,7 +384,7 @@ app.get("/api/echo/conversations", auth, admin, (req, res) => {
 app.post("/api/echo/open", auth, admin, (req, res) => {
   const uid = req.user.id, id = Math.max(0, Math.floor(Number((req.body || {}).id)) || 0);
   const sys = brainOn() && db.prepare(`SELECT id, archived FROM echo_brain WHERE id = ? AND user_id = ? AND kind = 'system'`).get(id, uid);
-  if (!sys) return res.status(404).json({ error: "That conversation isn't there" });
+  if (!sys) return res.status(404).json({ error: "Conversation not found." });
   if (sys.archived) {
     /* a lookup left without its answer (put aside before v2.2) stays out: Claude refuses a tool_use with no result */
     const rows = brainConvRows(uid, id), back = rows.filter((r, i) => !(r.kind === "reply" && JSON.parse(r.content).some((b) => b.type === "tool_use") && (rows[i + 1] || {}).kind !== "result"));

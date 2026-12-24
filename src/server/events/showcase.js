@@ -81,6 +81,6 @@ function evShowcaseCard(ev, size, base) {
 app.get("/e/:slug/showcase.png", rateLimit({ max: 60, windowMs: 60000 }), (req, res) => {
   const ev = evPublished(req.params.slug); if (!ev) return res.status(404).end();
   const card = evShowcaseCard(ev, req.query.size === "story" ? "story" : "post", baseUrl(req));
-  if (!card) return res.status(404).send(lookNotFound("The showcase is made from the entries — it's ready once the first piece is in."));
+  if (!card) return res.status(404).send(lookNotFound("The showcase is available after the first entry."));
   evSendCard(res, card, null);
 });

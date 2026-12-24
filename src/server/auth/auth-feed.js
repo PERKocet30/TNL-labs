@@ -6,14 +6,14 @@
 function auth(req, res, next) {
   const header = req.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-  if (!token) return res.status(401).json({ error: "no token" });
+  if (!token) return res.status(401).json({ error: "Log in to continue." });
   /* A connector key (server/connector/oauth.js) stands in for its admin on GET +
      the allowed admin routes only; mcpSession() answers null for anything else. */
   const s = q.sessionByToken.get(token) || mcpSession(token, req);
-  if (!s) return res.status(401).json({ error: "invalid token" });
+  if (!s) return res.status(401).json({ error: "Your session has expired. Log in again." });
   req.user = q.userById.get(s.user_id);
   req.token = token;
-  if (!req.user) return res.status(401).json({ error: "user gone" });
+  if (!req.user) return res.status(401).json({ error: "This account is no longer available." });
   /* Checked on EVERY request, not just at login. A suspension that only
      kills existing sessions is undone the moment they sign back in. */
   if (req.user.suspended) {
@@ -23,7 +23,7 @@ function auth(req, res, next) {
   /* 2026-10-27: an account on a throwaway email (server/trust/honest) can look, but not post, vote, like or
      message until it has a real one — "any accounts not meeting standards have to update". */
   if (req.method !== "GET" && emailThrowaway(req.user.email) && !/^\/api\/auth\/(email|logout|resend)$/.test(req.path))
-    return res.status(403).json({ error: "Add a real email address first — temporary inboxes can't post, vote or like.", fixEmail: true });
+    return res.status(403).json({ error: "Temporary email addresses can't post, vote, or like. Add a permanent email first.", fixEmail: true });
   if (!req.mcp) memberDay(req.user.id);   // "came back today" (server/trust/visits)
   next();
 }
@@ -83,22 +83,22 @@ app.get("/api/auth/username", rateLimit({ max: 120, windowMs: 600000 }), (req, r
 app.post("/api/auth/register", rateLimit({ max: 5, windowMs: 3600000 }), async (req, res) => {
   // The door can be closed from the dashboard.
   if (!settingBool("signupsOpen")) {
-    return res.status(403).json({ error: "LABS is invite-only right now." });
+    return res.status(403).json({ error: "LABS is invite only right now." });
   }
   const { username, displayName, role, roles, password } = req.body || {};
   /* Continue with Google / Apple / Facebook (server/auth/oauth): a ticket stands in for the email and password. */
   const tk = req.body?.oauth ? oauthTicket(req.body.oauth) : null;
-  if (req.body?.oauth && !tk) return res.status(410).json({ error: "That sign-in expired. Tap Continue with Google, Apple or Facebook again." });
+  if (req.body?.oauth && !tk) return res.status(410).json({ error: "This login expired. Tap Continue with Google, Apple, or Facebook again." });
   const email = tk ? tk.email : req.body?.email;
   const roleList = Array.isArray(roles) ? roles.filter(r=>typeof r==="string"&&r.trim()).slice(0,5) : (role ? [role] : []);
-  if (!/^[a-z0-9._]{2,20}$/.test(username || "") || username.endsWith(".")) return res.status(400).json({ error: "bad username" });
-  if (!displayName?.trim()) return res.status(400).json({ error: "display name required" });
-  if (!/^\S+@\S+\.\S+$/.test(email || "")) return res.status(400).json({ error: "bad email" });
-  if (emailThrowaway(email)) return res.status(400).json({ error: "Use a real email address — temporary inboxes can't join." });   // server/trust/honest
+  if (!/^[a-z0-9._]{2,20}$/.test(username || "") || username.endsWith(".")) return res.status(400).json({ error: "Enter a valid username." });
+  if (!displayName?.trim()) return res.status(400).json({ error: "Enter your name." });
+  if (!/^\S+@\S+\.\S+$/.test(email || "")) return res.status(400).json({ error: "Enter a valid email address." });
+  if (emailThrowaway(email)) return res.status(400).json({ error: "Temporary email addresses aren't allowed. Use a permanent email." });   // server/trust/honest
   if (!tk) { const pwBad = pwProblem(password, { username, email }); if (pwBad) return res.status(400).json({ error: pwBad }); }   // server/auth/passwords
-  if (q.userByName.get(username)) return res.status(409).json({ error: "username taken" });
+  if (q.userByName.get(username)) return res.status(409).json({ error: "That username isn't available." });
   if (db.prepare(`SELECT 1 FROM users WHERE email = ? COLLATE NOCASE`).get(email.trim()))   // capitals don't make a new address (2026-11-15)
-    return res.status(409).json({ error: "email already registered" });
+    return res.status(409).json({ error: "An account with this email already exists." });
 
   const hash = await bcrypt.hash(tk ? randomBytes(24).toString("hex") : password, 10);   // with a ticket: no password to log in with
   const info = q.createUser.run(username, displayName.trim().slice(0, 40), email.trim(), roleList[0] || "Member", hash, Date.now());   // 40, as Edit profile allows: the name goes into the confirm email (2026-11-15)
@@ -132,24 +132,24 @@ ${lookIcon(state === "ok" ? "check" : "alert")}
 <h1>${title}</h1>
 <p class="p">${msg}</p>
 <a class="btn" href="/">${state === "ok" ? "Enter the lab" : "Back to LABS"}</a>
-${state === "expired" ? `<p class="cap" style="margin-top:18px">Sign in and tap <b>Resend</b> on the banner at the top. A new link takes a second.</p>` : ""}
+${state === "expired" ? `<p class="cap" style="margin-top:18px">Log in and tap <b>Resend</b> in the banner at the top to get a new link.</p>` : ""}
 ${state === "ok" ? `<script>setTimeout(()=>location.href="/",2500)</script>` : ""}`,
   });
 
   if (!row) {
     // Either a bad link, or one that already worked — those look identical
     // once the token is consumed, so don't accuse anyone of anything.
-    return res.status(400).send(page("Link already used",
-      "This link's been used or it isn't valid any more. If you already verified, you're good — just sign in.", "used"));
+    return res.status(400).send(page("Link no longer valid",
+      "This link has been used or has expired. If you already confirmed your email, log in.", "used"));
   }
   if (row.expires_at < Date.now()) {
-    return res.status(400).send(page("Link expired", "Verification links last 24 hours.", "expired"));
+    return res.status(400).send(page("Link expired", "Verification links expire after 24 hours.", "expired"));
   }
   q.markVerified.run(row.user_id);
   q.clearVerifyTokens.run(row.user_id);
   const u = q.userById.get(row.user_id);
   console.log(`[auth] @${u?.username} verified`);
-  res.send(page("You're in", "Email confirmed. Your account's live.", "ok"));
+  res.send(page("Entry submitted", "Your account is ready.", "ok"));
 });
 
 /* Resend, with a real cooldown. Without one, an impatient person taps five
@@ -161,7 +161,7 @@ app.post("/api/auth/resend", auth, rateLimit({ max: 4, windowMs: 900000, key: "u
     .get(req.user.id);
   if (last && Date.now() - last.created_at < 60000) {
     const wait = Math.ceil((60000 - (Date.now() - last.created_at)) / 1000);
-    return res.status(429).json({ error: `Just sent one — check your inbox, or try again in ${wait}s` });
+    return res.status(429).json({ error: `Email sent. Check your inbox, or try again in ${wait}s` });
   }
   const mail = await issueVerification(req.user, req);
   res.json({ ok: true, mailSent: mail.sent, verifyUrl: mail.url, email: req.user.email });
@@ -183,7 +183,7 @@ function usersByEmail(email) {
 }
 
 const NOBODY_HASH = bcrypt.hashSync(randomBytes(24).toString("hex"), 10);
-/* Sign in with a username or an email. Usernames can't contain "@"
+/* Log in with a username or an email. Usernames can't contain "@"
    (see register), so anything shaped like an address is an email;
    a leading "@" on a handle is just how people type it. */
 app.post("/api/auth/login", rateLimit({ max: 8, windowMs: 900000 }),
@@ -206,7 +206,7 @@ app.post("/api/auth/login", rateLimit({ max: 8, windowMs: 900000 }),
   /* Nobody by that name: check the password against a made-up one anyway, so
      how long the answer takes doesn't say which names and emails have accounts. */
   if (!candidates.length) await bcrypt.compare(password, NOBODY_HASH);
-  if (!user) return res.status(401).json({ error: "Username or email and password don't match." });
+  if (!user) return res.status(401).json({ error: "Incorrect username, email, or password." });
   const token = randomBytes(24).toString("hex");
   q.createSession.run(token, user.id, Date.now());
   res.json({ token, user: publicUser(user) });
@@ -222,9 +222,9 @@ app.get("/api/me", auth, (req, res) => res.json({ user: { ...publicUser(req.user
 app.post("/api/auth/email", auth, rateLimit({ max: 4, windowMs: 900000, key: "user" }), async (req, res) => {
   const email = String(req.body?.email || "").trim();
   if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter a valid email address." });
-  if (emailThrowaway(email)) return res.status(400).json({ error: "Use a real email address — temporary inboxes can't join." });
-  if (email.toLowerCase() === String(req.user.email).toLowerCase()) return res.status(400).json({ error: "That's already your email." });
-  if (db.prepare(`SELECT 1 FROM users WHERE email = ? COLLATE NOCASE AND id != ?`).get(email, req.user.id)) return res.status(409).json({ error: "There's already an account with this email." });
+  if (emailThrowaway(email)) return res.status(400).json({ error: "Temporary email addresses aren't allowed. Use a permanent email." });
+  if (email.toLowerCase() === String(req.user.email).toLowerCase()) return res.status(400).json({ error: "This is already your email." });
+  if (db.prepare(`SELECT 1 FROM users WHERE email = ? COLLATE NOCASE AND id != ?`).get(email, req.user.id)) return res.status(409).json({ error: "An account with this email already exists." });
   /* 2026-11-15 (the audit): moving an account off a real address takes its password — a signed-in phone alone could
      move the account to someone else's email and then reset the password. Replacing a throwaway address (the only
      place the app offers this) stays as it was. Every other device is signed out, open reset links go, and the old
@@ -320,7 +320,7 @@ app.post("/api/posts", auth, verified, rateLimit({ max: 20, windowMs: 60000, key
   if (gallery.length === 1 && gallery[0].video && !videoUrl) { const v = gallery.pop(); videoUrl = v.video; thumbUrl = v.url; mw = v.w; mh = v.h; }
   const first = gallery[0];
 
-  if (!body?.trim() && !beat && !imageUrl && !videoUrl && !first) return res.status(400).json({ error: "empty post" });
+  if (!body?.trim() && !beat && !imageUrl && !videoUrl && !first) return res.status(400).json({ error: "Add a photo, video, or text to post." });
   // Beats are always work. Chat media is only work if the author says so.
   const work = beat ? 1 : (isWork ? 1 : 0);
   const info = q.createPost.run(
@@ -359,7 +359,7 @@ app.post("/api/posts", auth, verified, rateLimit({ max: 20, windowMs: 60000, key
     const op = db.prepare(`SELECT author_id FROM posts WHERE id = ?`).get(Number(beat.remixOf.postId));
     if (op && op.author_id !== req.user.id) {
       awardRep(op.author_id, "share_received", post.id);
-      notify(op.author_id, req.user.id, "share", post.id, `remixed "${(beat.remixOf.name || "your loop").slice(0, 60)}" — the loop travels`);
+      notify(op.author_id, req.user.id, "share", post.id, `remixed "${(beat.remixOf.name || "your loop").slice(0, 60)}".`);
     }
   }
   broadcast("post", post);
@@ -373,7 +373,7 @@ app.post("/api/posts", auth, verified, rateLimit({ max: 20, windowMs: 60000, key
 const likeCountQ = db.prepare(`SELECT COUNT(*) AS n FROM likes WHERE post_id = ?`);
 app.post("/api/posts/:id/like", auth, verified, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   const already = !!q.likeExists.get(post.id, req.user.id);
   const liked = typeof req.body?.liked === "boolean" ? req.body.liked : !already;
   if (liked !== already) {
@@ -394,7 +394,7 @@ app.post("/api/posts/:id/like", auth, verified, (req, res) => {
 /* Share — reposts an existing post into a channel. Awards the ORIGINAL author rep. */
 app.post("/api/posts/:id/share", auth, verified, (req, res) => {
   const original = q.postById.get(Number(req.params.id));
-  if (!original) return res.status(404).json({ error: "no post" });
+  if (!original) return res.status(404).json({ error: "Post not found." });
   const target = (req.body?.channel || original.channel).trim();
   const info = q.createPost.run(
     req.user.id, target, req.body?.comment?.trim() || "",

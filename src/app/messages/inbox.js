@@ -17,23 +17,23 @@ function dmScreenHTML(){
     <section class="cx-pane">${CHAT?threadHTML():ECHOOPEN?echoThreadHTML():dmEmptyHTML()}</section></div></div>`;
   return `<div class="cx" id="cx"><div class="cx-in">${CHAT?threadHTML():ECHOOPEN?echoThreadHTML():inboxHTML()}</div></div>`}
 function dmEmptyHTML(){return `<div class="cx-none"><span class="cx-none-ic">${UI_IC.dm}</span><b>Your messages</b>
-  <span>Send a message to someone you want to make something with.</span><button class="btn" id="cxnew3">Send message</button></div>`}
+  <span>Send a message to start a conversation.</span><button class="btn" id="cxnew3">Send message</button></div>`}
 
 function inboxHTML(){
   const I=INBOX, list=!I?null:INBOXTAB==="requests"?I.requests:I.threads;
   return `${screenHead({back:{id:"cxclose",label:"Back"},title:"Messages",actions:[`<button class="ib" id="cxnew" aria-label="New message">${CI.compose}</button>`]})}
-    ${I&&(I.threads.length+I.requests.length)>3?searchHTML("cxq","Search your chats"):""}
+    ${I&&(I.threads.length+I.requests.length)>3?searchHTML("cxq","Search chats"):""}
     ${tabsHTML([["chats","Chats"],["requests","Requests",I&&I.requestCount?`<b>${I.requestCount}</b>`:""]],INBOXTAB,"data-itab")}
     <div class="cx-list">${INBOXTAB==="chats"&&echoOn()?echoRowHTML():""}${!I?`${skel()}`:!list.length
-      ?(INBOXTAB==="requests"?`<div class="cx-empty"><b>No requests</b><span>Messages from people you don't follow land here first.</span></div>`
-        :`<div class="cx-empty"><b>No messages yet</b><span>Start a chat with someone you want to make something with.</span><button class="btn" id="cxnew2">New message</button></div>`)
+      ?(INBOXTAB==="requests"?`<div class="cx-empty"><b>No requests</b><span>Messages from people you don't follow appear here.</span></div>`
+        :`<div class="cx-empty"><b>No messages yet</b><span>Send a message to start a conversation.</span><button class="btn" id="cxnew2">New message</button></div>`)
       :list.map(inboxRowHTML).join("")}
       ${I&&INBOXTAB==="chats"?`<button class="cx-set" id="cxactive"><span>Show activity status</span><i class="c-sw ${I.showActive?"on":""}"></i></button>`:""}
     </div>`}
 
 function inboxRowHTML(c){
   const L=c.last;
-  const line=!L?(c.isGroup?"Group made":""):L.kind==="system"?L.body
+  const line=!L?(c.isGroup?"Group created":""):L.kind==="system"?L.body
     :(L.mine?"You: ":c.isGroup&&L.from?L.from.split(" ")[0]+": ":"")+L.body;
   return `<button class="cx-row ${c.unread?"unread":""} ${CHAT&&CHAT.id===c.id?"sel":""}" data-chat="${c.id}" data-q="${esc((chatTitle(c)+" "+(c.isGroup?c.people.map(p=>p.username).join(" "):c.other?c.other.username:"")).toLowerCase())}">
     <span class="cx-av">${c.isGroup?groupAvHTML(c.people):avHTML(c.other)}${!c.isGroup&&c.other.active?`<i class="cx-on" aria-label="Active now"></i>`:""}</span>
@@ -53,7 +53,7 @@ function threadHTML(){
     <div class="cx-feed" id="cxfeed">${chatFeedHTML()}</div>
     <button class="c-jump" id="cxjump" aria-label="Jump to latest" ${c.unseen?"":"hidden"}>${CI.down}${c.unseen?`<b>${c.unseen}</b>`:""}</button>
     ${m&&m.request?`<div class="cx-req"><b>${esc(chatTitle(m))} wants to message you</b>
-      <span>They won't see that you've read it until you accept.</span>
+      <span>They won't know you've seen this until you accept.</span>
       <div><button class="btn ghost" id="cxdecl">Delete</button>${m.isGroup?"":`<button class="btn ghost" id="cxblock">Block</button>`}<button class="btn" id="cxacc">Accept</button></div></div>`:""}
     <div class="c-foot" id="cxfoot">${chatComposerHTML()}</div>`}
 
@@ -77,7 +77,7 @@ function chatFeedHTML(){
 
 function seenLine(x){
   if(x.pending)return "Sending…";
-  if(x.failed)return `Didn't send · <button class="c-retry" data-cretry="${x.id}">Retry</button>`;
+  if(x.failed)return `Couldn't send · <button class="c-retry" data-cretry="${x.id}">Retry</button>`;
   const m=CHAT.meta;if(!m)return "Sent";
   const seen=m.people.filter(p=>p.username!==myName()&&p.readAt&&p.readAt>=x.createdAt);
   if(!seen.length)return "Sent";
@@ -113,7 +113,7 @@ function chatComposerHTML(){
   if(RECORD)return `<div class="c-rec">
     <button class="cx-ib" id="recx" aria-label="Delete recording">${CI.trash}</button>
     <span class="c-recdot"></span><span class="mono" id="rect">${mmss(RECORD.ms)||"0:00"}</span><span class="c-recl">Recording</span>
-    <button class="send" id="recsend" aria-label="Send voice note">${CI.send}</button></div>`;
+    <button class="send" id="recsend" aria-label="Send voice message">${CI.send}</button></div>`;
   const bar=c.edit?{t:"Editing message",s:c.edit.body}
     :c.reply?{t:"Replying to "+(c.reply.from&&c.reply.from.username===myName()?"yourself":(c.reply.from&&(c.reply.from.displayName||c.reply.from.username))||""),s:c.reply.body||(c.reply.audioUrl?"Voice message":c.reply.videoUrl?"Video":c.reply.imageUrl?"Photo":c.reply.post?"Post":"")}:null;
   const has=(c.draft||"").trim()||c.att;
@@ -170,7 +170,7 @@ function chatSheetHTML(){
   } else if(s.kind==="mute"){
     body=head(s.muted?"Muted":"Mute")+`<div class="cs-body">
       ${s.muted?`<button class="cs-a" data-csmute="0">${CI.mute}<span>Unmute</span></button>`:""}
-      ${[[1,"For 1 hour"],[8,"For 8 hours"],[168,"For 1 week"],[-1,"Until I change it"]].map(([h,l])=>`<button class="cs-a" data-csmute="${h}"><span>${l}</span></button>`).join("")}
-      <p class="cs-note">Muted chats don't notify you or count toward the badge.</p></div>`;
+      ${[[1,"For 1 hour"],[8,"For 8 hours"],[168,"For 1 week"],[-1,"Until I turn it back on"]].map(([h,l])=>`<button class="cs-a" data-csmute="${h}"><span>${l}</span></button>`).join("")}
+      <p class="cs-note">You won't receive notifications from muted chats.</p></div>`;
   }
   return `<div class="cs-bg" id="csbg"><div class="cs" role="dialog" aria-modal="true">${body}</div></div>`}

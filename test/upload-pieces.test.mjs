@@ -79,7 +79,7 @@ console.log("\nTHE APP");
 const app = readFileSync(join(ROOT, "src/app/media/upload.js"), "utf8");
 t("a file over 8MB goes up in pieces; smaller ones as before", /PIECE_FROM=8\*1024\*1024/.test(app) && app.includes("fileOrBlob.size>PIECE_FROM") && app.includes("return uploadStreamOne(fileOrBlob,onProgress,t0,mb)"));
 t("a piece with no progress for 30s is sent again", /PIECE_STALL=30000/.test(app) && app.includes('net("stalled")'));
-t("a dropped signal asks the server how much landed and carries on", app.includes('pieceXhr("GET","/api/upload/pieces/"+id') && app.includes("it'll pick up where it stopped"));
+t("a dropped signal asks the server how much landed and carries on", app.includes('pieceXhr("GET","/api/upload/pieces/"+id') && app.includes("Your upload will resume automatically"));
 t("a server from before pieces still gets the file in one stream", app.includes("if(r.status===404)return null;") && app.includes("d||uploadStreamOne("));
 const clean = readFileSync(join(ROOT, "src/server/admin/controls-backups.js"), "utf8");
 t("Clean up leaves an upload that's still coming in", clean.includes("Date.now() - st.mtimeMs < 3600 * 1000) continue;"));

@@ -39,7 +39,7 @@ const join_ = (u, email) => call(null, "/api/auth/register", { username: u, disp
 try {
   console.log("\nNO THROWAWAY EMAILS");
   t("a real address joins", (await join_("real1", "real.person@gmail.com")).s === 200);
-  t("a known throwaway service is refused, plainly", (await join_("fake1", "x@mailinator.com")).j.error === "Use a real email address — temporary inboxes can't join.");
+  t("a known throwaway service is refused, plainly", (await join_("fake1", "x@mailinator.com")).j.error === "Temporary email addresses aren't allowed. Use a permanent email.");
   t("…and anything under one (last night's *.dpdns.org inboxes)", (await join_("fake2", "jfu5wb48px99@hilmail.dpdns.org")).s === 400);
   t("TNL_BLOCK_EMAIL_DOMAINS adds more without a deploy", (await join_("fake4", "a@junk.example")).s === 400);
   t("a real address at an unusual domain is fine", (await join_("real2", "ana@btopenworld.com")).s === 200);
@@ -54,7 +54,7 @@ try {
   const PHONE = "a1b2c3d4e5f60718a9b0c1d2";
   t("ana votes from her phone", (await vote("ana", PHONE)).s === 200);
   const r2 = await vote("ben", PHONE);
-  t("ben, a second account on the same phone, can't vote for that piece today", r2.s === 403 && r2.j.error === "This phone already voted for this piece today. One vote per phone.");
+  t("ben, a second account on the same phone, can't vote for that piece today", r2.s === 403 && r2.j.error === "This device already voted for this entry today.");
   t("ben on his own phone: fine", (await vote("ben", "ffffffffffffffff")).s === 200);
   t("cy with no phone mark (an old page): still counted", (await vote("cy", "")).s === 200);
   const sb = (await call("dee", "/api/events/art")).j;
@@ -72,7 +72,7 @@ try {
   t("the app is told the email needs fixing", me.fixEmail === true);
   t("they can still look", (await call("old", "/api/events/art")).s === 200);
   const v = await vote("old", "0123456789abcdef");
-  t("…but not vote, like or post until it's fixed, and the app is told why", v.s === 403 && v.j.fixEmail === true && /real email/.test(v.j.error));
+  t("…but not vote, like or post until it's fixed, and the app is told why", v.s === 403 && v.j.fixEmail === true && /permanent email/.test(v.j.error));
   t("another throwaway isn't accepted as the fix", (await call("old", "/api/auth/email", { email: "zz@mailinator.com" })).s === 400);
   t("someone else's email isn't", (await call("old", "/api/auth/email", { email: "ana@x.test" })).s === 409);
   const fix = await call("old", "/api/auth/email", { email: "Old.Real@gmail.com" });

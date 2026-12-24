@@ -1,4 +1,4 @@
-// Which part of the song plays (2026-10-25): a post with music keeps a start
+// Choose which part plays (2026-10-25): a post with music keeps a start
 // point; the server keeps it inside the song, hands it back with the post,
 // and a share of the post keeps the same part. Runs the real server.
 import { spawn } from "node:child_process";

@@ -24,7 +24,7 @@ function sellerStats(userId) {
 
 app.get("/api/sellers/:username", maybeAuth, (req, res) => {
   const u = q.userByName.get(req.params.username);
-  if (!u) return res.status(404).json({ error: "no such seller" });
+  if (!u) return res.status(404).json({ error: "Seller not found." });
   const rows = db.prepare(`
     SELECT r.stars, r.body, r.created_at, b.username, b.display_name, b.avatar_url,
            l.title, l.images
@@ -53,14 +53,14 @@ app.get("/api/sellers/:username", maybeAuth, (req, res) => {
    makes the number mean anything. */
 app.post("/api/orders/:id/review", auth, verified, (req, res) => {
   const o = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(Number(req.params.id));
-  if (!o) return res.status(404).json({ error: "no order" });
-  if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "not your order" });
-  if (o.status !== "complete") return res.status(400).json({ error: "confirm delivery first" });
+  if (!o) return res.status(404).json({ error: "Order not found." });
+  if (o.buyer_id !== req.user.id) return res.status(403).json({ error: "This isn't your order." });
+  if (o.status !== "complete") return res.status(400).json({ error: "Confirm delivery first." });
   if (db.prepare(`SELECT 1 FROM reviews WHERE order_id = ?`).get(o.id)) {
-    return res.status(409).json({ error: "you already reviewed this" });
+    return res.status(409).json({ error: "You've already reviewed this order." });
   }
   const stars = Math.round(Number(req.body?.stars));
-  if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: "1 to 5 stars" });
+  if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: "Choose a rating from 1 to 5 stars." });
   const body = (req.body?.body || "").toString().trim().slice(0, 500);
   db.prepare(`INSERT INTO reviews (order_id, seller_id, buyer_id, stars, body, created_at) VALUES (?,?,?,?,?,?)`)
     .run(o.id, o.seller_id, req.user.id, stars, body, Date.now());
@@ -144,12 +144,12 @@ app.get("/api/samples", auth, (req, res) => {
 app.post("/api/samples", auth, verified, rateLimit({ max: 60, windowMs: 3600000, key: "user" }), (req, res) => {
   const { name, url, kit, slot, bytes } = req.body || {};
   if (!url || typeof url !== "string" || !url.startsWith("/uploads/")) {
-    return res.status(400).json({ error: "upload the file first" });
+    return res.status(400).json({ error: "Upload a file first." });
   }
   // A kit is ~10 sounds. 200 is a generous ceiling that still stops someone
   // quietly turning the volume into their personal Dropbox.
   const n = db.prepare(`SELECT COUNT(*) n FROM samples WHERE user_id = ?`).get(req.user.id).n;
-  if (n >= 200) return res.status(400).json({ error: "200 sounds max — delete some first" });
+  if (n >= 200) return res.status(400).json({ error: "You've reached the limit of 200 sounds. Delete some to add more." });
   const info = db.prepare(
     `INSERT INTO samples (user_id, name, url, kit, slot, bytes, created_at) VALUES (?,?,?,?,?,?,?)`
   ).run(req.user.id, (name || "sound").toString().slice(0, 60), url,
@@ -163,7 +163,7 @@ app.post("/api/samples", auth, verified, rateLimit({ max: 60, windowMs: 3600000,
 app.post("/api/samples/:id/shape", auth, (req, res) => {
   const smp = db.prepare(`SELECT * FROM samples WHERE id = ? AND user_id = ?`)
     .get(Number(req.params.id), req.user.id);
-  if (!smp) return res.status(404).json({ error: "not yours" });
+  if (!smp) return res.status(404).json({ error: "You don't have permission to change this." });
   const { fundamental, decayMs, peakDb, rmsDb, centroid, durationMs } = req.body || {};
   const num = (x, lo, hi) => {
     const n = Number(x);
@@ -226,7 +226,7 @@ app.get("/api/library", auth, (req, res) => {
 /* Give a sound to the network, or take it back. Theirs either way. */
 app.post("/api/samples/:id/share", auth, verified, (req, res) => {
   const s = db.prepare(`SELECT * FROM samples WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!s) return res.status(404).json({ error: "not yours" });
+  if (!s) return res.status(404).json({ error: "You don't have permission to change this." });
   const on = !!req.body?.shared;
   db.prepare(`UPDATE samples SET shared = ? WHERE id = ?`).run(on ? 1 : 0, s.id);
   studioEvent(req.user.id, on ? "sound_shared" : "sound_unshared", { voice: s.slot });
@@ -238,7 +238,7 @@ app.post("/api/samples/:id/share", auth, verified, (req, res) => {
    same kick in ten beats is one endorsement, not ten. */
 app.post("/api/library/:id/use", auth, verified, rateLimit({ max: 100, windowMs: 3600000, key: "user" }), (req, res) => {
   const s = db.prepare(`SELECT * FROM samples WHERE id = ? AND shared = 1`).get(Number(req.params.id));
-  if (!s) return res.status(404).json({ error: "not in the library" });
+  if (!s) return res.status(404).json({ error: "This sound isn't in the library." });
   if (s.user_id === req.user.id) return res.json({ ok: true, own: true }); // no self-award, ever
 
   const first = !db.prepare(`SELECT 1 FROM sample_uses WHERE sample_id = ? AND user_id = ?`).get(s.id, req.user.id);
@@ -254,7 +254,7 @@ app.post("/api/library/:id/use", auth, verified, rateLimit({ max: 100, windowMs:
 /* Who's building with your sounds. A producer wants the names, not a count. */
 app.get("/api/samples/:id/uses", auth, (req, res) => {
   const s = db.prepare(`SELECT * FROM samples WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!s) return res.status(404).json({ error: "not yours" });
+  if (!s) return res.status(404).json({ error: "You don't have permission to change this." });
   const rows = db.prepare(`
     SELECT u.username, u.display_name, u.avatar_url, u.role, su.created_at
     FROM sample_uses su JOIN users u ON u.id = su.user_id
@@ -282,27 +282,27 @@ app.get("/api/samples/:id/uses", auth, (req, res) => {
 let EXTRACTING = false;
 
 app.post("/api/tracks/extract", auth, rateLimit({ max: 20, windowMs: 3600000, key: "user" }), (req, res) => {
-  if (!FFMPEG) return res.status(503).json({ error: "audio extraction is not available right now" });
-  if (EXTRACTING) return res.status(429).json({ error: "one extraction at a time — try again in a moment" });
+  if (!FFMPEG) return res.status(503).json({ error: "Audio extraction isn't available right now." });
+  if (EXTRACTING) return res.status(429).json({ error: "Another extraction is in progress. Try again in a moment." });
 
   const { videoUrl } = req.body || {};
   if (typeof videoUrl !== "string" || !videoUrl.startsWith("/uploads/")) {
-    return res.status(400).json({ error: "pick a video on LABS" });
+    return res.status(400).json({ error: "Choose a video on LABS." });
   }
 
   /* Filename only. A path from a client is not a path you follow. */
   const name = videoUrl.slice("/uploads/".length);
   if (!name || name.includes("/") || name.includes("\\") || name.includes("..")) {
-    return res.status(400).json({ error: "bad file" });
+    return res.status(400).json({ error: "Couldn't read this file. Try another one." });
   }
 
   /* Your own video for now. Taking someone else's audio is a different
      feature with a different consent question, and this one ships first. */
   const own = db.prepare(`SELECT id FROM posts WHERE author_id = ? AND video_url = ?`).get(req.user.id, videoUrl);
-  if (!own) return res.status(404).json({ error: "that isn't your video" });
+  if (!own) return res.status(404).json({ error: "You can only use your own videos." });
 
   const src = join(UPLOAD_DIR, name);
-  if (!existsSync(src)) return res.status(404).json({ error: "the video file is gone" });
+  if (!existsSync(src)) return res.status(404).json({ error: "This video is no longer available." });
 
   const out = name.replace(/\.[^.]+$/, "") + "-audio-" + Date.now() + ".m4a";
   const dst = join(UPLOAD_DIR, out);
@@ -364,8 +364,8 @@ app.get("/api/tracks", auth, (req, res) => {
 app.post("/api/tracks", auth, verified, rateLimit({ max: 12, windowMs: 3600000, key: "user" }), (req, res) => {
   const { title, url, artworkUrl, description, durationMs, bytes } = req.body || {};
   const t = String(title || "").trim();
-  if (!t) return res.status(400).json({ error: "give it a name" });
-  if (typeof url !== "string" || !url.startsWith("/uploads/")) return res.status(400).json({ error: "upload the audio first" });
+  if (!t) return res.status(400).json({ error: "Enter a name." });
+  if (typeof url !== "string" || !url.startsWith("/uploads/")) return res.status(400).json({ error: "Upload an audio file first." });
   const art = typeof artworkUrl === "string" && artworkUrl.startsWith("/uploads/") ? artworkUrl : "";
   const dup = sameSongAs(req.user.id, url);   // the same file again: the track you have (server/uploads/video)
   if (dup) return res.json({ track: shapeTrack(trackRow(dup)), existing: true });
@@ -395,7 +395,7 @@ app.post("/api/tracks", auth, verified, rateLimit({ max: 12, windowMs: 3600000, 
 
 app.post("/api/tracks/:id/play", auth, rateLimit({ max: 300, windowMs: 3600000, key: "user" }), (req, res) => {
   const t = db.prepare(`SELECT id FROM tracks WHERE id = ?`).get(Number(req.params.id));
-  if (!t) return res.status(404).json({ error: "no such track" });
+  if (!t) return res.status(404).json({ error: "Track not found." });
   db.prepare(`UPDATE tracks SET plays = plays + 1 WHERE id = ?`).run(t.id);
   logTrackPlay(t.id, req.user.id);   // when, for the Music lab's cover (server/music/music)
   res.json({ ok: true });
@@ -403,7 +403,7 @@ app.post("/api/tracks/:id/play", auth, rateLimit({ max: 300, windowMs: 3600000, 
 
 app.patch("/api/tracks/:id", auth, (req, res) => {
   const t = db.prepare(`SELECT * FROM tracks WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!t) return res.status(404).json({ error: "not yours" });
+  if (!t) return res.status(404).json({ error: "You don't have permission to change this." });
   const { title, description, artworkUrl } = req.body || {};
   db.prepare(`UPDATE tracks SET title = ?, description = ?, artwork_url = ? WHERE id = ?`).run(
     (typeof title === "string" && title.trim() ? title.trim() : t.title).slice(0, 120),
@@ -415,14 +415,14 @@ app.patch("/api/tracks/:id", auth, (req, res) => {
 
 app.delete("/api/tracks/:id", auth, (req, res) => {
   const t = db.prepare(`SELECT id FROM tracks WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!t) return res.status(404).json({ error: "not yours" });
+  if (!t) return res.status(404).json({ error: "You don't have permission to change this." });
   db.prepare(`DELETE FROM tracks WHERE id = ?`).run(t.id);
   res.json({ ok: true });
 });
 
 app.patch("/api/samples/:id", auth, (req, res) => {
   const s = db.prepare(`SELECT * FROM samples WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!s) return res.status(404).json({ error: "not yours" });
+  if (!s) return res.status(404).json({ error: "You don't have permission to change this." });
   const { name, kit, slot } = req.body || {};
   db.prepare(`UPDATE samples SET name = ?, kit = ?, slot = ? WHERE id = ?`).run(
     (name ?? s.name).toString().slice(0, 60),
@@ -441,9 +441,9 @@ app.delete("/api/samples/:id", auth, (req, res) => {
    Stripe, no order, no friction. Grab it and go. */
 app.post("/api/market/:id/download", auth, verified, rateLimit({ max: 60, windowMs: 3600000, key: "user" }), (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.kind !== "loop") return res.status(400).json({ error: "not a loop" });
-  if (l.status !== "active") return res.status(400).json({ error: "not available" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.kind !== "loop") return res.status(400).json({ error: "This isn't a loop." });
+  if (l.status !== "active") return res.status(400).json({ error: "This isn't available." });
 
   const free = (l.price_cents || 0) === 0;
   if (!free) {
@@ -452,7 +452,7 @@ app.post("/api/market/:id/download", auth, verified, rateLimit({ max: 60, window
     const bought = db.prepare(`
       SELECT 1 FROM orders WHERE listing_id = ? AND buyer_id = ? AND status IN ('paid','shipped','complete')`)
       .get(l.id, req.user.id);
-    if (!bought) return res.status(402).json({ error: "buy it first", needsPurchase: true });
+    if (!bought) return res.status(402).json({ error: "Buy this item to access it.", needsPurchase: true });
   }
 
   const firstTime = !db.prepare(`SELECT 1 FROM loop_downloads WHERE listing_id = ? AND user_id = ?`)
@@ -465,7 +465,7 @@ app.post("/api/market/:id/download", auth, verified, rateLimit({ max: 60, window
        But the producer absolutely should know their loop got taken: that
        notification IS the start of the conversation. */
     notify(l.seller_id, req.user.id, "download", null,
-      `grabbed "${l.title}"${free ? " — free" : ""}`);
+      `downloaded "${l.title}"${free ? " — free" : ""}`);
   }
   res.json({ url: l.audio_url, name: l.title, bpm: l.bpm, key: l.musical_key });
 });

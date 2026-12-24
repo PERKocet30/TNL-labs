@@ -61,7 +61,7 @@ const ECHO_HANDS = [
     title: (a) => `Disqualify entry #${handInt(a.entryId, "entry")} from tournament #${handInt(a.eventId, "tournament")}`, route: (a) => ["POST", `/api/admin/events/${handInt(a.eventId, "tournament")}/entries/${handInt(a.entryId, "entry")}/dq`, { reason: handWhy(a) || "Removed by the organisers." }], said: () => "removed" },
   { name: "remove_spam_votes", description: `Remove the votes of accounts that aren't real (linked voters from the spam check), with undo. ${DO.propose}`, props: { usernames: { type: "array", items: { type: "string" } }, ...whyProp }, required: ["usernames"],
     title: (a) => { const n = handNames(a); return `Remove ${n.length} account${n.length === 1 ? "" : "s"}' votes as spam (${n.slice(0, 4).map((x) => "@" + x).join(", ")}${n.length > 4 ? "…" : ""})`; }, route: (a) => { const n = handNames(a); if (!n.length) throw new Error("Which accounts?"); return ["POST", "/api/admin/spam/remove", { usernames: n }]; }, said: (r) => `${r.votes ?? 0} vote${r.votes === 1 ? "" : "s"} from ${r.accounts ?? 0} account${r.accounts === 1 ? "" : "s"} removed` },
-  { name: "restore_spam_votes", description: `Put back votes removed as spam. ${DO.propose}`, props: { usernames: { type: "array", items: { type: "string" } }, ...whyProp }, required: ["usernames"],
+  { name: "restore_spam_votes", description: `Restore votes removed as spam. ${DO.propose}`, props: { usernames: { type: "array", items: { type: "string" } }, ...whyProp }, required: ["usernames"],
     title: (a) => { const n = handNames(a); return `Restore ${n.length} account${n.length === 1 ? "" : "s"}' votes`; }, route: (a) => { const n = handNames(a); if (!n.length) throw new Error("Which accounts?"); return ["POST", "/api/admin/spam/restore", { usernames: n }]; }, said: (r) => `${r.votes ?? 0} vote${r.votes === 1 ? "" : "s"} restored` },
   { name: "teach_echo", description: `Teach the members' Echo (the help) a question and its answer, in LABS's voice. ${DO.propose}`, props: { question: { type: "string", description: "As a member would ask it" }, answer: { type: "string", description: "Plain words: what to do and where to tap" }, keywords: { type: "string", description: "Other words people use for it" } }, required: ["question", "answer"],
     title: (a) => `Teach Echo: "${String(a.question || "").trim().slice(0, 80)}"`, route: (a) => ["POST", "/api/admin/echo/faq", { question: a.question, answer: a.answer, keywords: a.keywords || "" }], said: () => "taught" },
@@ -108,7 +108,7 @@ function echoHandsReset(userId) { db.prepare(`UPDATE echo_proposals SET status =
 
 /* Jorge's tap: run the admin route as Jorge, with Jorge's own session, and write it down. */
 async function echoHandRun(p, user, token) {
-  const h = handOf(p.action); if (!h) throw new Error("That hand is gone.");
+  const h = handOf(p.action); if (!h) throw new Error("This action is no longer available.");
   const [method, path, body] = h.route(JSON.parse(p.args));
   const r = await fetch(`http://127.0.0.1:${PORT}${path}`, { method, headers: { Authorization: "Bearer " + token, "content-type": "application/json", Accept: "application/json" }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(25000) });
   const j = await r.json().catch(() => ({}));
@@ -118,8 +118,8 @@ async function echoHandRun(p, user, token) {
 }
 const echoProposalOf = (req) => db.prepare(`SELECT * FROM echo_proposals WHERE id = ? AND user_id = ?`).get(+req.params.id, req.user.id);
 app.post("/api/echo/proposals/:id/confirm", auth, admin, rateLimit({ max: 30, windowMs: 60000, key: "user" }), async (req, res) => {
-  const p = echoProposalOf(req); if (!p) return res.status(404).json({ error: "No such card" });
-  if (p.status !== "pending") return res.status(409).json({ error: "That card was already decided", proposal: echoProposalRow(p) });
+  const p = echoProposalOf(req); if (!p) return res.status(404).json({ error: "Card not found." });
+  if (p.status !== "pending") return res.status(409).json({ error: "This card has already been answered.", proposal: echoProposalRow(p) });
   let status = "confirmed", result = "";
   try { result = await echoHandRun(p, req.user, req.token); } catch (e) { status = "failed"; result = String(e.message || "").slice(0, 300); }
   db.prepare(`UPDATE echo_proposals SET status = ?, result = ?, decided_at = ? WHERE id = ?`).run(status, result, Date.now(), p.id);
@@ -130,7 +130,7 @@ app.post("/api/echo/proposals/:id/confirm", auth, admin, rateLimit({ max: 30, wi
   res.json({ ok: status === "confirmed", proposal: row });
 });
 app.post("/api/echo/proposals/:id/decline", auth, admin, (req, res) => {
-  const p = echoProposalOf(req); if (!p) return res.status(404).json({ error: "No such card" });
+  const p = echoProposalOf(req); if (!p) return res.status(404).json({ error: "Card not found." });
   if (p.status === "pending") db.prepare(`UPDATE echo_proposals SET status = 'declined', decided_at = ? WHERE id = ?`).run(Date.now(), p.id);
   const row = echoProposalRow(db.prepare(`SELECT * FROM echo_proposals WHERE id = ?`).get(p.id));
   brainTell(req.user.id, { kind: "proposal", askId: p.ask_id, proposal: row });

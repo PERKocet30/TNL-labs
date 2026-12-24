@@ -138,7 +138,7 @@ app.get("/api/admin/nudge", auth, admin, (req, res) => {
 });
 /* The admin's own copy: their real gaps if they have any, else every gap, so the email can be seen. */
 app.post("/api/admin/nudge/preview", auth, admin, rateLimit({ max: 10, windowMs: 600000, key: "user" }), async (req, res) => {
-  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't set up yet (RESEND_API_KEY in Railway → Variables)." });
+  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't set up (RESEND_API_KEY in Railway → Variables)." });
   const me = db.prepare(`SELECT * FROM users WHERE id = ?`).get(req.user.id);
   let gaps = nudgeGaps(me);
   if (!gaps.items.length) gaps = { items: Object.keys(NUDGE_ITEMS), role: gaps.role || "Producer", done: 0, total: 7 };

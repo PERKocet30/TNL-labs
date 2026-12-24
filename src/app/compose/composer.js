@@ -1,14 +1,14 @@
 /* v2026-12-23: remade ("Remake the post composer", laid out the way Claude asks for a message) — one screen, one round box: your pictures, your words, + and the lab at its foot, Post at its corner. What else a post can carry is a row of pills under it; Preview, Story and Advanced wait under More. A computer shows the work large beside the box. New post and Edit post are the same page. */
 /* v2026-11-15: two screens — your work, then a line and Post (a big Post at the bottom too). People, music, products, location, Story and Advanced fold under "Add more" (open by itself when anything in it is set); "+ Add a lab" opens the lab & #tags screen (app/compose/composer-walk). */
 /* v2026-11-05 (later): the video bar's words come from pcVidText (app/compose/post-mixed) — the size, and "making it 1080p" after 100% for a big one. */
-/* v2026-11-05 (latest): while iOS gets a picked video ready, the work area says "Getting it from your phone…" (c.picking, app/media/pick onWait) instead of sitting empty.
+/* v2026-11-05 (latest): while iOS gets a picked video ready, the work area says "Preparing your files…" (c.picking, app/media/pick onWait) instead of sitting empty.
 /* v2026-11-05 (later): a new post walks you through it — your work → where it belongs → caption & details (app/compose/composer-walk); this page is the last step.
 /* v2026-11-05: tapping Post counts the post flow as done — it posts after the screen closes, so Echo's flows showed every post as abandoned. */
 /* v2026-11-04: the photo picker opens from pickFiles (app/media/pick) — an input outside the screen, so a repaint while it's up can't lose what you chose (iPhone). */
 /* v2026-10-29: Edit opens this page on the post — "Edit info" · Done (app/compose/post-edit).
 /* v2026-10-25: pick which part of the song plays — the bar under the picked song (pcPartHTML/pcPartWire, app/compose/preview).
 /* v2026-10-25: a photo takes its place in the strip the moment it's picked and uploads land into it, two at a time (pcAddPhotos, app/compose/queue); a drag the phone turns into a scroll reorders nothing.
-/* v2026-10-21 (later the same day): tag people on the picture, Preview, Also share to your Story, Advanced settings — app/compose/composer-ig.js. Posting to · Your profile · + Add a lab (one post, one place list; Share is for sending out). v2026-10-20: the bar is the kit's formHead */
+/* v2026-10-21 (later the same day): tag people on the picture, Preview, Share to your Story, Advanced settings — app/compose/composer-ig.js. Posting to · Your profile · + Add a lab (one post, one place list; Share is for sending out). v2026-10-20: the bar is the kit's formHead */
 /* ── POST CREATOR · v2.4 · 2026-10-13 (v2.4: ▶ to listen before you pick a song; v2.3: your songs first in Add music; v2 2026-09-28; v2.1: your labs first in Share to a lab; v2.2: upload a song from here, and its cover is the post's picture when there are no photos) ────────────────────────────────
    One page: the work large at the
    top (swipe it, reorder it, see each upload land), the caption with
@@ -47,13 +47,13 @@ function pcomposeHTML(){
   let media="";
   if(c.edit)media=c.vid||wide||c.tagMode?pceMediaHTML(c):c.imgs.length?pcTilesHTML(c,false):"";   // Edit post: the work as posted (app/compose/post-edit)
   else if(c.picking)media=`<div class="pc-stage pc-busy pc-getting" role="status" aria-live="polite"><span class="spin"></span>
-      <span class="pc-gt">Getting it from your phone…</span>
-      <span class="dim pc-keep">A video can take a moment</span>
+      <span class="pc-gt">Preparing your files…</span>
+      <span class="dim pc-keep">This can take a moment</span>
       <button type="button" class="btn sm ghost" id="pcpickstop">Stop</button></div>`;
   else if(c.vidbusy)media=`<div class="pc-stage pc-busy"><span class="spin"></span>
       <div class="pc-prog"><i id="pcvidbar" style="width:${Math.round((c.vidprog||0)*100)}%"></i></div>
       <span class="dim" id="pcvidprog">${esc(pcVidText(c.vidprog,c.vidsize))}</span>
-      <span class="dim pc-keep">Keep LABS open until it's done</span></div>`;
+      <span class="dim pc-keep">Keep LABS open until this finishes</span></div>`;
   else if(c.vid){const ve=c.vedit||{},r=VRATIO[ve.ratio];
     media=`<div class="pc-stage"><video id="pcvid" class="${r?"vfill":""}" src="${esc(c.vid.url)}#t=${((ve.start||0)/1000||.1).toFixed(2)}"${c.cover?` poster="${esc(c.cover)}"`:""}${r?` style="aspect-ratio:${r}"`:""} playsinline ${ve.muted?"muted ":""}controls preload="metadata"></video>
       <button class="pc-rm" data-pcvidrm aria-label="Remove video">${PC_X}</button>
@@ -99,7 +99,7 @@ function pcomposeHTML(){
             <span class="pc-l"><b>${esc(c.track.title)}</b><span class="dim">@${esc(c.track.by.username)}</span></span>
             <button class="pc-x" data-pcmusrm aria-label="Remove music">${PC_X}</button></div>${pcPartHTML(c)}</div>`:""}
       ${c.musup?`<div class="pc-mus"><div class="pcmus-up busy"><span class="spin"></span><b>Uploading your song…</b></div></div>`:""}
-      ${c.pick&&!c.musup?`<div class="pc-mus"><label class="pcmus-up" id="pcmusup" role="button" tabindex="0"><span class="pc-ic">${UI_IC.plus}</span><span class="pc-l"><b>Upload a song</b><span class="dim">Then name it and add a cover</span></span></label>
+      ${c.pick&&!c.musup?`<div class="pc-mus"><label class="pcmus-up" id="pcmusup" role="button" tabindex="0"><span class="pc-ic">${UI_IC.plus}</span><span class="pc-l"><b>Upload audio</b><span class="dim">Add a title and cover next</span></span></label>
           <input class="pc-q" id="pcmusq" placeholder="Search tracks or artists" value="${esc(c.q||"")}">
           <div class="pcmus-list">${pcmusRowsHTML(c.list,!!(c.q&&c.q.trim()))}</div></div>`:""}
       ${tags.length||c.collabs.length||prods.length||c.location?`<div class="pc-chips">${c.collabs.map((u,i)=>`<span class="pc-chip">${avHTML(u,"")}@${esc(u.username)}<span class="dim">invited</span>
@@ -116,8 +116,8 @@ function pcomposeHTML(){
 function pcmusRowsHTML(list,searching){
   if(!list)return `${skel()}`;
   if(!list.length)return searching
-    ?`<div class="empty">No tracks match that.</div>`
-    :`<div class="empty">No tracks in the library yet.<br>Upload yours above.</div>`;
+    ?`<div class="empty">No results</div>`
+    :`<div class="empty">No tracks yet<br>Upload one to get started.</div>`;
   if(!searching)list=[...list].sort((a,b)=>(b.by.username===myName())-(a.by.username===myName()));   // your songs first (2026-10-11)
   return list.map(t=>`<div class="pcmus-row" data-pcmuspick="${t.id}"><div class="trk-art">${t.artworkUrl?`<img src="${esc(t.artworkUrl)}" alt="">`:DI.music}</div><div class="pcmus-meta"><div class="pcmus-t">${esc(t.title)}</div><div class="dim">@${esc(t.by.username)}${t.durationMs?" · "+mmss(t.durationMs):""}</div></div>${pcPrevBtn(t)}</div>`).join("");   // ▶ listens first (app/compose/preview.js)
 }
@@ -171,8 +171,8 @@ function wirePCompose(){
   pcIgWire(c);   // preview, Story after, advanced settings, pins (app/compose/composer-ig)
   /* ── products from your own shop (shoppable posts) ── */
   const sh=$("#pcshop");if(sh)sh.onclick=async()=>{
-    if((c.products||[]).length>=5)return toast("Up to 5 products");
-    openPicker({title:"Tag products",loading:true,note:"From your shop. People tap them to buy.",empty:"Nothing for sale yet — list something in the Market first.",
+    if((c.products||[]).length>=5)return toast("You can tag up to 5 products.");
+    openPicker({title:"Tag products",loading:true,note:"Tag items from your shop so people can buy them.",empty:"You don't have any listings yet. Create one in the Market first.",
       onPick:it=>{if(PCOMPOSE===c&&it.l){(c.products=c.products||[]).push(it.l);render()}}});
     try{const d=await api.mkt("seller="+encodeURIComponent(myName()));
       if(PICKER){PICKER.items=(d.listings||[]).filter(l=>l.kind!=="loop"&&!(c.products||[]).some(x=>x.id===l.id))
@@ -211,9 +211,9 @@ function wirePCompose(){
   const toPeople=ppl=>ppl.filter(u=>!c.collabs.find(x=>x.username===u.username))
     .map(u=>({label:u.displayName,sub:"@"+u.username+(u.role?" · "+u.role:""),avatar:u.avatarUrl,u}));
   const cb=$("#pccollab");if(cb)cb.onclick=async()=>{
-    if(c.collabs.length>=5)return toast("Up to 5 collaborators");
+    if(c.collabs.length>=5)return toast("You can invite up to 5 collaborators.");
     openPicker({title:"Invite collaborators",search:"Search people",loading:true,
-      note:"They're added once they accept.",
+      note:"They're added after they accept.",
       onSearch:async q=>toPeople((await api.mentionable(q)).people||[]),
       onPick:it=>{if(PCOMPOSE===c&&it.u&&!c.collabs.find(x=>x.username===it.u.username)){c.collabs.push(it.u);render()}}});
     try{const d=await api.mentionable("");if(PICKER){PICKER.items=toPeople(d.people||[]);PICKER.loading=false;render()}}catch(e){}
@@ -225,7 +225,7 @@ function wirePCompose(){
     const items=[];
     for(const l of labsOrdered()){const ch=labHome(l);
       items.push({label:labMark(l.name),sub:(LAB_ID[l.id]||{}).for||"",icon:"//",ch:{id:ch.id,label:l.name,lab:l.name}})}
-    openPicker({eyebrow:"POSTING TO",title:"Add a lab",note:"It stays on your profile either way — a lab is where people also see it.",items,onPick:it=>{if(PCOMPOSE===c){c.ch=it.ch;render()}}});
+    openPicker({eyebrow:"POSTING TO",title:"Add a lab",note:"Your post always appears on your profile. A lab helps more people see it.",items,onPick:it=>{if(PCOMPOSE===c){c.ch=it.ch;render()}}});
   };
   const lrm=document.querySelector("[data-pclabrm]");if(lrm)lrm.onclick=()=>{c.ch=null;render()};
   const ma=document.querySelector("[data-pcmusadd]");if(ma)ma.onclick=async()=>{
@@ -249,7 +249,7 @@ function wirePCompose(){
       c.musup=false;c.list=null;
       if(t){c.track=t;if(PCOMPOSE===c&&!t.existing)TRKEDIT={id:t.id,title:t.title,artworkUrl:"",busy:false,fresh:true}}
       render();
-    }catch(e){c.musup=false;render();toast(e.message||"Upload failed")}
+    }catch(e){c.musup=false;render();toast(e.message||"Upload failed. Try again.")}
   };
   const mr=document.querySelector("[data-pcmusrm]");if(mr)mr.onclick=()=>{c.track=null;c.musStart=0;pcPrevStop();render()};
   const mp=document.querySelector("[data-pcmusplay]");if(mp)mp.onclick=()=>pcPrevToggle(c.track,c.musStart||0);
@@ -262,7 +262,7 @@ function wirePCompose(){
   const go=$("#pcgo");
   if(go)go.onclick=async()=>{
     if(c.edit)return pceSave(c);   // saves in place (app/compose/post-edit)
-    if(!pcCan(c)){if(!c.busy)toast("Add a photo, a video, or write something");return}
+    if(!pcCan(c)){if(!c.busy)toast("Add a photo, video, or text to post.");return}
     try{if(UI.flow==="post")UI.flowDone=true}catch(e){}   // tapping Post finishes the flow: the post lands after the screen has closed (2026-11-05)
     pqSubmit(c);   // closes now; posts in the background (app/compose/queue.js)
   };

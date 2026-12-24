@@ -24,21 +24,21 @@ async function asRun() {
   try {
     let done = false;
     if (AS.local) { try { const d = await req("/api/admin/assist/health"); const out = String(await asRunLocal(d) || "").trim(); if (out) { AS.out = out; AS.engine = "chrome"; done = true; req("/api/admin/assist/health/keep", { method: "POST", body: { summary: out } }).catch(() => {}); } } catch (e) {} }   // Chrome's AI can refuse or run out of room: Gemini is the way on
-    if (!done) { if (!(D.assist && D.assist.gemini)) throw new Error(AS.local ? "Chrome's AI couldn't do it this time, and Gemini isn't set up." : "No engine here yet.");
+    if (!done) { if (!(D.assist && D.assist.gemini)) throw new Error(AS.local ? "Chrome's AI couldn't create a summary, and Gemini isn't set up." : "No AI model is available.");
       const r = await req("/api/admin/assist/health", { method: "POST" }); AS.out = r.summary; AS.engine = "gemini"; }
-  } catch (e) { AS.err = e.message || "It didn't work."; }
+  } catch (e) { AS.err = e.message || "Couldn't create a summary. Try again."; }
   AS.busy = false; paint();
 }
 function asCardHTML() {
   const g = !!(D.assist && D.assist.gemini), any = AS.local || g;
-  const how = AS.local ? "Made on this computer by Chrome's built-in AI — nothing leaves it." + (g ? " Gemini steps in if Chrome can't." : "")
-    : g ? "Made by Gemini (Google): the week's error list goes to Google — never a message, a post or a member."
-    : "Not set up yet. Two ways: open the admin in Chrome on a computer that has Chrome's built-in AI, or add GEMINI_API_KEY in Railway → Variables (RAILWAY.md says how). An iPhone needs the second.";
+  const how = AS.local ? "Created on this device by Chrome's built-in AI." + (g ? " Gemini is used if Chrome can't create the summary." : "")
+    : g ? "Created by Gemini. The week's error list is sent to Google. Messages, posts, and member data are never included."
+    : "Not set up yet. Two ways: open the admin in Chrome on a computer that has Chrome's built-in AI, or add GEMINI_API_KEY in Railway → Variables (see RAILWAY.md for steps). On iPhone, use the second option.";
   const lines = AS.out ? AS.out.split("\n").map((l) => l.replace(/^[-*•]\s*/, "").trim()).filter(Boolean) : [];
-  return `<section class="rc ascard"><header><h3>What's wrong, in plain words</h3><span class="mono">${AS.engine === "chrome" ? "Chrome, on this computer" : AS.engine === "gemini" ? "Gemini" : "this week"}</span></header>
+  return `<section class="rc ascard"><header><h3>Error summary</h3><span class="mono">${AS.engine === "chrome" ? "Chrome, on this computer" : AS.engine === "gemini" ? "Gemini" : "this week"}</span></header>
     <div class="body">${AS.busy ? askel("rows") : AS.err ? `<p class="warnl">${esc(AS.err)}</p>` : lines.length ? `<ul class="asl">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       <div class="row sp" style="margin-top:${AS.busy || AS.err || lines.length ? 12 : 0}px"><span class="dim" style="font-size:12px;line-height:1.5">${how}${lines.length ? " Echo remembers this: it's in Knowledge, week by week." : ""}</span>
-        ${any ? `<button class="btn sm" id="asgo"${AS.busy ? " disabled" : ""}>${lines.length ? "Again" : "Summarise"}</button>` : ""}</div></div></section>`;
+        ${any ? `<button class="btn sm" id="asgo"${AS.busy ? " disabled" : ""}>${lines.length ? "Regenerate" : "Summarize"}</button>` : ""}</div></div></section>`;
 }
 { const load0 = LOADERS.health, view0 = VIEWS.health, wire0 = WIRES.health;
   LOADERS.health = async () => { await load0(); [D.assist] = await Promise.all([req("/api/admin/assist").catch(() => null), asDetect()]); };

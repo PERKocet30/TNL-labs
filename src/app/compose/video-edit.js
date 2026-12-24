@@ -19,8 +19,8 @@ function vedHTML(){
         <input type="range" class="ved-h" data-vedh="start" min="0" max="${d}" step="100" value="${e.start}" aria-label="Start">
         <input type="range" class="ved-h" data-vedh="end" min="0" max="${d}" step="100" value="${end}" aria-label="End">`)}
       <div class="ved-times"><span id="vedts">${vedT(e.start)}</span><b id="vedlen">${vedT(end-e.start)}</b><span id="vedte">${vedT(end)}</span></div>
-      <div class="ped-hint">Drag the ends to trim. Nothing is cut from your file.</div>`
-    :t==="cover"?`${strip(`<input type="range" class="ved-h ved-one" id="vedc" min="0" max="${d}" step="50" value="${VED.at||0}" aria-label="Pick a frame">`)}
+      <div class="ped-hint">Drag the handles to trim. Your original file won't change.</div>`
+    :t==="cover"?`${strip(`<input type="range" class="ved-h ved-one" id="vedc" min="0" max="${d}" step="50" value="${VED.at||0}" aria-label="Choose a frame">`)}
       <div class="ved-cov">${VED.c.cover?`<img class="ved-covth" src="${esc(VED.c.cover)}" alt="Current cover">`:""}
         <button class="btn" id="vedcok"${VED.busy?" disabled":""}>${VED.busy?"Saving…":"Use this frame"}</button>
         <label class="chip ved-roll">From camera roll<input type="file" accept="image/*" id="vedcf" hidden></label></div>`
@@ -98,17 +98,17 @@ function vedWire(){
   /* Cover: scrub, then keep that frame — or a photo from the camera roll. */
   const cr=$("#vedc");if(cr)cr.oninput=()=>{VED.at=+cr.value;v.pause();v.currentTime=VED.at/1000};
   const ok=$("#vedcok");if(ok)ok.onclick=async()=>{
-    if(!v.videoWidth)return toast("Give the video a moment to load");
+    if(!v.videoWidth)return toast("The video is still loading.");
     VED.busy=true;vedPaint();
     try{const cn=document.createElement("canvas"),s=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));
       cn.width=Math.round(v.videoWidth*s);cn.height=Math.round(v.videoHeight*s);
       cn.getContext("2d").drawImage(v,0,0,cn.width,cn.height);
-      const up=await api.upload(cn.toDataURL("image/jpeg",.85));if(VED){VED.c.cover=up.url;toast("Cover set")}}
+      const up=await api.upload(cn.toDataURL("image/jpeg",.85));if(VED){VED.c.cover=up.url;toast("Cover updated")}}
     catch(x){toast(x.message)}
     if(VED){VED.busy=false;vedPaint()}};
   const cf=$("#vedcf");if(cf)cf.onchange=async()=>{
     const f=cf.files&&cf.files[0];if(!f)return;VED.busy=true;vedPaint();
-    try{const up=await uploadStream(f);if(up.kind!=="image")throw new Error("Pick a photo for the cover");if(VED){VED.c.cover=up.url;toast("Cover set")}}
+    try{const up=await uploadStream(f);if(up.kind!=="image")throw new Error("Choose a cover photo");if(VED){VED.c.cover=up.url;toast("Cover updated")}}
     catch(x){toast(x.message)}
     if(VED){VED.busy=false;vedPaint()}};
   const snd=$("#vedsnd");if(snd)snd.onchange=()=>{e.muted=!snd.checked;v.muted=e.muted;vedPaint()};
@@ -116,7 +116,7 @@ function vedWire(){
 }
 
 /* "Trimmed · Sound off · 4:5" on the creator's row. */
-function vedSummary(e){if(!e)return "Trim, sound, frame";
+function vedSummary(e){if(!e)return "Trim, sound, and cover";
   return [e.start||e.end?"Trimmed":"",e.muted?"Sound off":"",e.ratio?(VED_RATIOS.find(r=>r[0]===e.ratio)||[])[1]:""].filter(Boolean).join(" · ")}
 function vedOpen(c,tab){
   if(!c.vid)return;

@@ -153,7 +153,7 @@ function playTrack(t,silent,startMs){
      used to be dropped on the floor here, so an iOS refusal looked identical
      to a dead button. */
   if(NOWPLAYING&&NOWPLAYING.id===t.id){
-    if(a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(err=>{if(!silent)toast(err&&err.name==="NotAllowedError"?"Tap once more to allow sound":"Couldn't play that one")})}
+    if(a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(err=>{if(!silent)toast(err&&err.name==="NotAllowedError"?"Tap again to turn on sound.":"Couldn't play this track.")})}
     else a.pause();
     return}
   NOWPLAYING=t; a.src=t.url;
@@ -167,8 +167,8 @@ function playTrack(t,silent,startMs){
        blank "couldn't play" hides which one we're debugging. */
     const n=err&&err.name;
     if(n==="AbortError")return;   // skipping fast: the next load interrupted this one
-    toast(n==="NotAllowedError"?"Tap once more to allow sound"
-      :"Couldn't play that one — "+(n||"unknown"));});
+    toast(n==="NotAllowedError"?"Tap again to turn on sound."
+      :"Couldn't play this track: "+(n||"unknown"));});
   /* A play means someone chose to listen. Scrolling past isn't choosing, so
      autoplay passes silent and the counter stays honest. */
   if(!silent)api.trackPlay(t.id).catch(()=>{});

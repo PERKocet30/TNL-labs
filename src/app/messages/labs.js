@@ -32,7 +32,7 @@ function msgRowHTML(p,prev){
       ${musChipHTML(p)}
       ${reactsHTML(p.reactions,"post:"+p.id)}
       ${p.editedAt?`<span class="c-meta">Edited</span>`:""}
-      ${p.failed?`<div class="failbar"><span>Didn't send.</span><button class="retryb" data-retry="${p.id}">Retry</button><button class="retryb ghost" data-discard="${p.id}">Discard</button></div>`:""}
+      ${p.failed?`<div class="failbar"><span>Couldn't send.</span><button class="retryb" data-retry="${p.id}">Retry</button><button class="retryb ghost" data-discard="${p.id}">Discard</button></div>`:""}
     </div>
   </div>`;
 }
@@ -91,7 +91,7 @@ function paintLabBar(){
   const x=$("#lrbarx");if(x)x.onclick=()=>{LABREPLY=null;paintLabBar()};
 }
 function paintLabBell(){const b=$("#lrbell");if(!b||!CH)return;const m=LABMUTED.has("lab:"+CH.id);
-  b.classList.toggle("on",m);b.innerHTML=m?CI.mute.replace(/width="14" height="14"/,'width="18" height="18"'):UI_IC.bell;b.setAttribute("aria-label",m?"Muted — change":"Mute this lab")}
+  b.classList.toggle("on",m);b.innerHTML=m?CI.mute.replace(/width="14" height="14"/,'width="18" height="18"'):UI_IC.bell;b.setAttribute("aria-label",m?"Muted. Change":"Mute this lab")}
 
 /* Pinned: the newest pin shows; tap to go to it, tap again for the next. */
 function paintPins(){
@@ -120,10 +120,10 @@ function labMenu(id){
   acts.push({icon:CI.open,label:"Open with comments",run:()=>openPost(p)});
   if(mine)acts.push({icon:CI.edit,label:"Edit",run:()=>{EDITID=p.id;LABREPLY=null;render();const d=$("#draft");if(d){d.value=p.body||"";d.focus()}}});
   if(admin||cur)acts.push({icon:CI.pin,label:pinned?"Unpin":"Pin",run:async()=>{
-    try{const r=await capi.pin(p.id,!pinned);LABPINS=r.pins;PINIDX=0;paintPins();toast(pinned?"Unpinned":"Pinned for everyone in "+(LAB?labMark(LAB.name):"this lab"))}catch(e){toast(e.message)}}});
+    try{const r=await capi.pin(p.id,!pinned);LABPINS=r.pins;PINIDX=0;paintPins();toast(pinned?"Unpinned":"Pinned in "+(LAB?labMark(LAB.name):"this lab"))}catch(e){toast(e.message)}}});
   if(!mine)acts.push({icon:DI.flag,label:"Report",danger:true,run:()=>reportPost(p)});
-  if(mine||admin||cur)acts.push({icon:CI.trash,label:mine?"Delete":"Take down",danger:true,run:async()=>{
-    if(!(await uiConfirm(mine?"Delete this message?":"Take this down?",mine?"":"You're removing someone else's message as "+asWho()+". They'll be told.",{okLabel:mine?"Delete":"Take down",danger:true})))return;
+  if(mine||admin||cur)acts.push({icon:CI.trash,label:mine?"Delete":"Remove",danger:true,run:async()=>{
+    if(!(await uiConfirm(mine?"Delete message?":"Remove message?",mine?"":"You're removing another member's message as "+asWho()+". They'll be notified.",{okLabel:mine?"Delete":"Remove",danger:true})))return;
     try{await takeDown(p,mine);POSTS=POSTS.filter(x=>x.id!==p.id);renderRoomFeed()}catch(e){toast(e.message)}}});
   const me=(p.reactions||[]).find(r=>r.username===myName());
   openMenu({react:true,mine:me&&me.emoji,preview:(p.author.displayName+": "+(p.body||"")).slice(0,120)+" · "+clock(p.createdAt),actions:acts,onReact:e=>reactTo("post:"+p.id,e)});
@@ -145,7 +145,7 @@ function postMenu(id){
   if(mine)acts.push({icon:CI.edit,label:"Edit",run:()=>pceOpen(p)});   // the post maker, on this post — like Instagram's Edit info (app/compose/post-edit, 2026-10-29)
   /* Comments on/off after posting. The comment button and
      box go in place; nothing else repaints. */
-  if(mine)acts.push({icon:IG_COMMENT,label:p.commentsOff?"Turn on commenting":"Turn off commenting",run:async()=>{
+  if(mine)acts.push({icon:IG_COMMENT,label:p.commentsOff?"Turn on comments":"Turn off comments",run:async()=>{
     try{const r=await req("/api/posts/"+p.id+"/comments-off",{method:"POST",body:{off:!p.commentsOff}});
       for(const x of likeCopies(p.id))x.commentsOff=r.commentsOff;
       if(OPENCOMMENTS===p.id)OPENCOMMENTS=null;
@@ -157,8 +157,8 @@ function postMenu(id){
         if(PROFILE&&PROFILE.user.username===myName()){PROFILE.user.pinned=r.pinned;PROFCACHE.delete(myName());render()}
         toast(pinned?"Unpinned":"Pinned to your profile")}catch(e){toast(e.message)}}})}
   if(!mine)acts.push({icon:DI.flag,label:"Report",danger:true,run:()=>reportPost(p)});   // app/posts/report (2026-11-04)
-  if(mine||admin||cur)acts.push({icon:CI.trash,label:mine?"Delete":"Take down",danger:true,run:async()=>{
-    if(!(await uiConfirm(mine?"Delete this post?":"Take this post down?",mine?"":"You're removing someone else's post as "+asWho()+". They'll be told.",{okLabel:mine?"Delete":"Take down",danger:true})))return;
+  if(mine||admin||cur)acts.push({icon:CI.trash,label:mine?"Delete":"Remove",danger:true,run:async()=>{
+    if(!(await uiConfirm(mine?"Delete post?":"Remove post?",mine?"":"You're removing another member's post as "+asWho()+". They'll be notified.",{okLabel:mine?"Delete":"Remove",danger:true})))return;
     try{await takeDown(p,mine);
       const drop=a=>a&&a.filter(x=>x.id!==p.id);POSTS=drop(POSTS);SRPOSTS=drop(SRPOSTS)||[];
       if(PROFILE){PROFILE.posts=drop(PROFILE.posts);PROFILE.collabs=drop(PROFILE.collabs)}

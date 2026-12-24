@@ -167,12 +167,12 @@ const run = (plan) => {
   return { log, go: () => api.uploadStream({ size: 50 * 1048576 }, (p) => log.progress.push(p)) };
 };
 let r1 = run(["net", 200]); let out = await r1.go();
-t("a dropped connection is retried and the upload lands", out.url === "/uploads/v.mp4" && r1.log.sends === 2 && r1.log.toasts.some((m) => /retrying/.test(m)));
+t("a dropped connection is retried and the upload lands", out.url === "/uploads/v.mp4" && r1.log.sends === 2 && r1.log.toasts.some((m) => /Retrying/.test(m)));
 r1 = run([502, 503, 200]); out = await r1.go();
 t("a 502/503 while the server restarts is retried too (twice)", out.url === "/uploads/v.mp4" && r1.log.sends === 3);
 r1 = run(["net", "net", "net"]); let err = await r1.go().catch((e) => e);
-t("after two retries it gives up with the reason", err.message.includes("check your connection") && r1.log.sends === 3);
-t("…and reports size, time and reason to Glitches", r1.log.glitches.length === 1 && /action_failed upload 50\.0MB → Upload failed — check your connection after \d+s \(3 tries\)/.test(r1.log.glitches[0]));
+t("after two retries it gives up with the reason", err.message.includes("Check your connection") && r1.log.sends === 3);
+t("…and reports size, time and reason to Glitches", r1.log.glitches.length === 1 && /action_failed upload 50\.0MB → Upload failed. Check your connection. after \d+s \(3 tries\)/.test(r1.log.glitches[0]));
 r1 = run([413]); err = await r1.go().catch((e) => e);
 t("a real refusal (too big) isn't retried", r1.log.sends === 1 && err.message === "nope");
 console.log(`\n  ${pass} passed, ${fail} failed`);

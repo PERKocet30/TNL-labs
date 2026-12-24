@@ -28,12 +28,12 @@ function bagBtnHTML(){const n=bagList().length;
 function bagHTML(){
   const items=bagList();
   const head=screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Bag"});
-  if(!items.length)return `<div class="scroll">${head}<div class="empty">Your bag is empty.<br><br>Tap the bag on anything in the Market.</div></div>`;
+  if(!items.length)return `<div class="scroll">${head}<div class="empty">Your bag is empty.<br><br>Items you add from the Market appear here.</div></div>`;
   if(!MKTBAG)return `<div class="scroll">${head}${skel()}</div>`;
   const byId=new Map(MKTBAG.map(l=>[l.id,l])),groups=new Map();
   for(const it of items){const l=byId.get(it.id);if(!l)continue;
     const vs=l.variants||[],v=vs.find(x=>x.id===it.v)||null;
-    const why=l.status!=="active"?"Sold":vs.length&&!v?"Pick a size":v&&v.qty<1?"Sold out in "+[v.size,v.colour].filter(Boolean).join(" / "):"";
+    const why=l.status!=="active"?"Sold":vs.length&&!v?"Choose a size":v&&v.qty<1?"Sold out in "+[v.size,v.colour].filter(Boolean).join(" / "):"";
     const k=l.seller.username;if(!groups.has(k))groups.set(k,{seller:l.seller,rows:[]});
     groups.get(k).rows.push({it,l,v,why})}
   return `<div class="scroll">${head}<div class="bag">${[...groups.values()].map(g=>{
@@ -59,7 +59,7 @@ async function bagLoad(){
   render();
 }
 async function bagCheckout(seller,btn){
-  if(guest())return needAccount("Join to check out — you'll need an account to track the order.");
+  if(guest())return needAccount("Sign up to check out and track your order.");
   const byId=new Map((MKTBAG||[]).map(l=>[l.id,l]));
   const rows=bagList().filter(x=>{const l=byId.get(x.id);if(!l||l.seller.username!==seller||l.status!=="active")return false;
     const vs=l.variants||[],v=vs.find(y=>y.id===x.v);return vs.length?!!(v&&v.qty>0):true});
@@ -70,7 +70,7 @@ async function bagCheckout(seller,btn){
     const keys=rows.map(x=>x.id+":"+(x.v||""));
     if(d.checkoutUrl){try{sessionStorage.setItem("tnl-bag-paying",JSON.stringify(keys))}catch(e){}location.href=d.checkoutUrl;return}
     bagDrop(keys);
-    await uiAlert("Reserved — no payment taken","Card payments aren't switched on yet. Message the seller to settle up directly.");
+    await uiAlert("Item reserved. No payment was taken.","Card payments aren't available yet. Message the seller to arrange payment.");
     MKTVIEW="orders";ORDTAB="buying";ORDERS=await api.orders();render();
   }catch(e){btn.disabled=false;btn.textContent="Check out";toast(e.message);bagLoad()}
 }
@@ -108,7 +108,7 @@ function wireBag(){
   document.querySelectorAll("[data-bagadd]").forEach(b=>b.onclick=()=>{
     const l=MKTONE;if(!l||String(l.id)!==b.dataset.bagadd)return;
     const st=lvState(l);
-    if(st.need){toast("Pick a "+st.need+" first");const p=$("#lvpick");if(p)p.scrollIntoView({block:"center",behavior:mvReduced()?"auto":"smooth"});return}
+    if(st.need){toast("Choose a "+st.need+" first.");const p=$("#lvpick");if(p)p.scrollIntoView({block:"center",behavior:mvReduced()?"auto":"smooth"});return}
     bagAdd(l,st.match)});
   document.querySelectorAll("[data-mdup]").forEach(b=>b.onclick=()=>{
     const l=MKTONE;if(!l)return;
@@ -118,6 +118,6 @@ function wireBag(){
       acceptsOffers:l.acceptsOffers!==false,bpm:l.bpm||"",musicalKey:l.musicalKey||"",stems:!!l.stems,compareAt:l.compareAt?(l.compareAt/100).toFixed(2):"",sellType:l.sellType||((l.variants||[]).length?"brand":""),specs:{...(l.specs||{})},
       hasVariants:!!(l.variants||[]).length,variants:(l.variants||[]).map(v=>({size:v.size,colour:v.colour,qty:v.qty}))};
     SELLFORM._step="review";   // a copy has everything: land on the review, change what's different from there (2026-11-03)
-    MKTVIEW="sell";render();toast("Copied — change what's different")});
+    MKTVIEW="sell";render();toast("Listing duplicated. Update the details that changed.")});
   const sx=$("#sdraftx");if(sx)sx.onclick=()=>{sdClear();SELLFORM={condition:"Good",acceptsOffers:true};SELLIMGS=[];render()};   // starting over starts the walkthrough over
 }

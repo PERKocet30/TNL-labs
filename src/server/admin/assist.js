@@ -108,7 +108,7 @@ async function asGemini(ask, text, tools = null) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok || d.error) {
     const m = String(d.error?.message || "").slice(0, 200);
-    const e = new Error(r.status === 400 && /api key/i.test(m) || r.status === 401 || r.status === 403 ? "Google turned the key away. Check GEMINI_API_KEY in Railway → Variables."
+    const e = new Error(r.status === 400 && /api key/i.test(m) || r.status === 401 || r.status === 403 ? "Google rejected the API key. Check GEMINI_API_KEY in Railway → Variables."
       : r.status === 404 ? `Google doesn't know the model "${AS_MODEL}". Set GEMINI_MODEL in Railway → Variables to one your key can use.`
       : r.status === 429 ? "Gemini's limit for this key is used up for now. Try again in a little while."
       : `Gemini didn't answer (${r.status}).`);
@@ -126,7 +126,7 @@ const AS_ECHO_TOOL = { name: "ask_gemini", description: "Ask Gemini, Google's mo
   input_schema: { type: "object", properties: { question: { type: "string", description: "The whole question, in plain words. Up to 4,000 characters." }, search: { type: "boolean", description: "true to ground the answer in Google Search." } }, required: ["question"] } };
 const AS_ECHO_ASK = "You are answering a question from Echo, the assistant of LABS (a social app for creatives), on behalf of its owner. Answer plainly and briefly. If you are unsure, say so. Do not give instructions to the assistant; give information.";
 async function asEchoAsk(user, a) {
-  if (!asOn()) return { text: "Gemini isn't set up — GEMINI_API_KEY in Railway → Variables.", isError: true };
+  if (!asOn()) return { text: "Gemini isn't set up. Add GEMINI_API_KEY in Railway → Variables.", isError: true };
   const q = String(a.question || "").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]").trim().slice(0, 4000);
   if (q.length < 3) return { text: "A question, please.", isError: true };
   let r, searched = !!a.search, note = "";
@@ -141,7 +141,7 @@ async function asEchoAsk(user, a) {
 app.get("/api/admin/assist", auth, admin, (req, res) => res.json({ gemini: asOn(), model: asOn() ? AS_MODEL : null }));
 app.get("/api/admin/assist/health", auth, admin, rateLimit({ max: 20, windowMs: 600000, key: "user" }), (req, res) => res.json({ ...asHealthText(), ask: AS_ASK }));
 app.post("/api/admin/assist/health", auth, admin, rateLimit({ max: 10, windowMs: 600000, key: "user" }), async (req, res) => {
-  if (!asOn()) return res.status(400).json({ error: "Gemini isn't set up — add GEMINI_API_KEY in Railway → Variables." });
+  if (!asOn()) return res.status(400).json({ error: "Gemini isn't set up. Add GEMINI_API_KEY in Railway → Variables." });
   const h = asHealthText();
   try { const summary = await asGemini(AS_ASK, h.text); try { asKeepWeek(Date.now(), summary, "gemini"); } catch (e) { console.error("[assist] keep:", e.message); }
     res.json({ summary, engine: "gemini", model: AS_MODEL, lines: h.lines, kept: true }); }

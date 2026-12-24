@@ -1,4 +1,4 @@
-/* LABS admin — Events v2.2, 2026-11-29 (v2.2: the weights read 1 to 10; v2.1: the weighted votes switch; v2.0: who voted for each piece, 8-events3-voters.js; v1.9: the showcase pictures, every piece in one; v1.8: entries go into a lab, named as the app names it; v1.7: a cover picture for shared links, or TNL's card; v1.6: the shared page header, events listed in a card; v1.5: the scoreboard picture buttons wait for voting instead of opening a dead page; v1.4: "Link to send people" up top —
+/* LABS admin — Events v2.2, 2026-11-29 (v2.2: the weights read 1 to 10; v2.1: the weighted votes switch; v2.0: who voted for each piece, 8-events3-voters.js; v1.9: the showcase pictures, every piece in one; v1.8: entries go into a lab, named as the app names it; v1.7: a cover picture for shared links, or TNL's card; v1.6: the shared page header, events listed in a card; v1.5: the scoreboard picture buttons wait for voting instead of opening a dead page; v1.4: "Event link" up top —
    tnllabs.com/tournament for the one on now, with Copy).
    Events v1.3, 2026-10-12 (the Tournament tab; v1.2: named for it;
    v1.3: the "entries are open" email to every member — its switch, a
@@ -26,7 +26,7 @@ VIEWS.events = () => {
   if (EVID) return D.event ? evDetailHTML(D.event) : askel();
   const L = D.events?.events;
   if (!L) return askel();
-  return `${pageHead("Events", `Your tournament lives here. Members see it on the Showroom and at tnllabs.com/e/your-link. Votes only count in the app — Instagram is for reach: each event's Instagram kit has the scoreboard to post and every entry's vote link.`, `<button class="btn fill" id="evnew">New event</button>`)}
+  return `${pageHead("Events", `Create and manage tournaments. Votes only count in LABS. Each event's Instagram kit has the scoreboard and every entry's vote link.`, `<button class="btn fill" id="evnew">New event</button>`)}
     <h2 class="sec">Events <span class="mono">${L.length} in all</span></h2>
     <div class="list">${L.length ? L.map((e) => `<button class="li" data-ev="${e.id}"><div class="b"><b>${esc(e.title)}${e.published ? "" : `<span class="tag">draft</span>`}</b>
       <span>/e/${esc(e.slug)} · ${e.format} · ${e.entries} entr${e.entries === 1 ? "y" : "ies"}</span></div><div class="r">${phName(e.phase)}</div>${I.chev}</button>`).join("")
@@ -38,17 +38,17 @@ function evFormHTML() {
   const field = (k, label, v, attrs = "") => `<label class="fld"><span>${label}</span><input class="in" data-f="${k}" value="${esc(v ?? "")}" ${attrs}></label>`;
   const sel = (k, label, v, opts) => `<label class="fld"><span>${label}</span><select class="sel" data-f="${k}">${opts.map(([val, t]) => `<option value="${val}" ${String(v) === String(val) ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
   const locked = f.locked;
-  return `${pageHead(f.id ? "Edit event" : "New event", "Title, format, dates and rules. Nothing goes live until you publish it.", `<button class="btn ghost sm" id="evcancel">Cancel</button>`)}
+  return `${pageHead(f.id ? "Edit event" : "New event", "Your event stays private until you publish it.", `<button class="btn ghost sm" id="evcancel">Cancel</button>`)}
   <h2 class="sec">Basics</h2>
   <div class="panel evf">
     ${field("title", "Title", f.title, 'placeholder="LABS Poster Tournament"')}
     ${f.id ? "" : field("slug", "Link name", f.slug, 'placeholder="poster-tournament" autocapitalize="none"')}
-    <label class="fld"><span>The brief</span><textarea class="in" data-f="brief" rows="4" placeholder="What should people make?">${esc(f.brief || "")}</textarea></label>
-    ${field("prize", "Prize", f.prize, 'placeholder="e.g. $500 cash — leave empty until decided"')}
-    <div class="fld"><span>Cover picture: what a shared link shows in DMs and texts (a square works best). Leave it empty and LABS draws one with the name, prize and dates.</span>
+    <label class="fld"><span>The brief</span><textarea class="in" data-f="brief" rows="4" placeholder="Describe the challenge">${esc(f.brief || "")}</textarea></label>
+    ${field("prize", "Prize", f.prize, 'placeholder="For example, $500 cash. Leave empty until decided."')}
+    <div class="fld"><span>Cover image, shown when the link is shared. Square images work best. If left empty, LABS creates one.</span>
       <input type="hidden" data-f="coverUrl" id="evcovurl" value="${esc(f.coverUrl || "")}">
       <div class="row wrapx" style="gap:12px;align-items:center"><img id="evcovimg" alt="" style="width:160px;aspect-ratio:1/1;object-fit:cover;background:var(--el);border:1px solid var(--line)" src="${esc(f.coverUrl || (f.id && f.published ? `/e/${f.slug}/card.jpg` : ""))}" ${f.coverUrl || (f.id && f.published) ? "" : "hidden"}>
-        <div class="row wrapx" style="gap:6px"><label class="btn ghost sm">${f.coverUrl ? "Change picture" : "Choose a picture"}<input type="file" id="evcov" accept="image/*" hidden></label>
+        <div class="row wrapx" style="gap:6px"><label class="btn ghost sm">${f.coverUrl ? "Change image" : "Choose an image"}<input type="file" id="evcov" accept="image/*" hidden></label>
           <button class="btn ghost sm" id="evcovx" ${f.coverUrl ? "" : "hidden"}>Use the LABS card</button></div></div></div>
     ${sel("channel", "Entries go into", f.channel || "graphic-design", [["graphic-design", "// Visual"], ["photography", "// Visual · tagged #photography"], ["clothing-design", "// Fashion"], ["general", "// General"]])}
   </div>
@@ -141,12 +141,12 @@ function evDetailHTML(d) {
 /* The link to send people: the tournament page, where Enter / Vote opens the app. */
 function evLinkHTML(e) {
   const full = location.origin + (e.current ? "/tournament" : "/e/" + e.slug), show = full.replace(/^https?:\/\//, "");
-  return `<h2 class="sec">Link to send people <span class="mono">bio · DMs · stories</span></h2>
+  return `<h2 class="sec">Event link <span class="mono">bio · DMs · stories</span></h2>
   <div class="panel"><div class="row wrapx" style="gap:10px;align-items:center"><b style="font-size:16px;word-break:break-all">${esc(show)}</b>
     <button class="btn fill sm" data-evcopy="${esc(full)}">Copy link</button></div>
-    <p class="dim" style="font-size:12px;margin-top:8px">${!e.published ? "It's a draft: publish it first, or the link says it doesn't exist."
-      : e.current ? `It always opens the tournament that's on now, so it can stay in your bio. This one's own page: ${esc(location.host)}/e/${esc(e.slug)}.`
-      : `Once this is the tournament that's on now, ${esc(location.host)}/tournament opens it too.`} People land on the tournament page; Enter and Vote take them into the app.</p></div>`;
+    <p class="dim" style="font-size:12px;margin-top:8px">${!e.published ? "This event is a draft. Publish it to make the link work."
+      : e.current ? `This link always opens the current tournament, so you can keep it in your bio. This event's own page: ${esc(location.host)}/e/${esc(e.slug)}.`
+      : `When this is the current tournament, ${esc(location.host)}/tournament opens it too.`} People land on the tournament page; Enter and Vote take them into the app.</p></div>`;
 }
 
 /* The "entries are open" email: what will happen, or how far it's got. */
@@ -154,12 +154,12 @@ function evMailHTML(m, e) {
   if (!m) return "";
   const opens = e.schedule.find((p) => p.phase === "submit")?.start, n = (x) => x.toLocaleString();
   const days = Math.ceil(m.audience / m.perDay);
-  const line = !m.on ? "Off. Members won't get an email when entries open."
+  const line = !m.on ? "Off. Members won't be emailed when entries open."
     : m.doneAt ? `Sent to ${n(m.sent)} member${m.sent === 1 ? "" : "s"} · ${when(m.doneAt)}${m.failed ? ` · ${n(m.failed)} didn't go through` : ""}.`
-    : m.startedAt ? `Sending: ${n(m.sent)} sent, ${n(m.left)} to go${m.left > m.perDay ? ` — up to ${m.perDay} a day, so it finishes in about ${Math.ceil(m.left / m.perDay)} days` : ""}.${m.failed ? ` ${n(m.failed)} didn't go through.` : ""}`
-    : e.phase.phase === "upcoming" ? `Goes to ${n(m.audience)} member${m.audience === 1 ? "" : "s"} when entries open (${when(opens)}).${days > 1 ? ` That's more than ${m.perDay} a day, so it goes out over ${days} days.` : ""}`
-    : e.phase.phase === "submit" ? (e.published ? "Starting within a minute." : "Goes out when you publish it, while entries are open.")
-    : "Entries have closed, so it won't go out.";
+    : m.startedAt ? `Sending: ${n(m.sent)} sent, ${n(m.left)} left${m.left > m.perDay ? `, up to ${m.perDay} a day. Finishes in about ${Math.ceil(m.left / m.perDay)} days` : ""}.${m.failed ? ` ${n(m.failed)} couldn't be sent.` : ""}`
+    : e.phase.phase === "upcoming" ? `Goes to ${n(m.audience)} member${m.audience === 1 ? "" : "s"} when entries open (${when(opens)}).${days > 1 ? ` Up to ${m.perDay} are sent each day, so this will take ${days} days.` : ""}`
+    : e.phase.phase === "submit" ? (e.published ? "Starting within a minute." : "Sent when you publish the event, while entries are open.")
+    : "Entries have closed, so this email won't be sent.";
   const warn = !m.on ? "" : !m.mailOn ? "Email isn't set up (RESEND_API_KEY in Railway → Variables), so nothing will go out."
     : m.testSender ? "MAIL_FROM is Resend's test sender, which only reaches your own inbox, so it won't go to members." : "";
   return `<h2 class="sec">Email <span class="mono">members with a confirmed email · each one can unsubscribe</span></h2>
@@ -188,11 +188,11 @@ WIRES.events = () => {
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
       const r = await req("/api/upload", { method: "POST", body: { data: c.toDataURL("image/jpeg", 0.86) } });
       covUrl.value = r.url; covImg.src = r.url; covImg.hidden = false; covX.hidden = false; EVFORM.coverUrl = r.url;
-      toast("Picture ready — Save to use it");
-    } catch (e) { toast(e.message || "Couldn't upload that picture"); }
+      toast("Image ready. Save to apply it.");
+    } catch (e) { toast(e.message || "Couldn't upload this image. Try again."); }
   };
   if (covX) covX.onclick = (e) => { e.preventDefault(); covUrl.value = ""; EVFORM.coverUrl = "";
-    if (EVFORM.id && EVFORM.published) covImg.src = `/e/${EVFORM.slug}/card.jpg`; else covImg.hidden = true; covX.hidden = true; toast("The LABS card it is — Save to use it"); };
+    if (EVFORM.id && EVFORM.published) covImg.src = `/e/${EVFORM.slug}/card.jpg`; else covImg.hidden = true; covX.hidden = true; toast("LABS card selected. Save to apply it."); };
   on("#evedit", () => { const e = D.event.event; EVFORM = { ...e, plan: e.plan, locked: !!e.state.qualified }; paint(); });
   on("#evsave", async () => {
     const f = EVFORM, b = {};
@@ -204,8 +204,8 @@ WIRES.events = () => {
   });
   on("#evmprev", () => act(() => req(`/api/admin/events/${EVID}/mail-preview`, { method: "POST" }), (r) => "Preview sent to " + r.to));
   on("#evadv", async () => {
-    if (!(await confirmIt("End this phase now?", "The next phase starts immediately, and every later date moves earlier by the same amount.", { ok: "End it now", danger: true }))) return;
-    const r = await act(() => req(`/api/admin/events/${EVID}/advance`, { method: "POST" }), "Moved on"); if (r) { D.event = r; paint(); }
+    if (!(await confirmIt("End phase?", "The next phase starts immediately, and later dates move up by the same amount.", { ok: "End phase", danger: true }))) return;
+    const r = await act(() => req(`/api/admin/events/${EVID}/advance`, { method: "POST" }), "Phase ended"); if (r) { D.event = r; paint(); }
   });
   on("#evjudge", async () => {
     const u = await promptIt("Add a judge", { placeholder: "username", body: "Judges can't enter this event. They score the finalists 1–10 in the final." });
@@ -213,7 +213,7 @@ WIRES.events = () => {
   });
   $$("[data-unjudge]").forEach((b) => b.onclick = async () => { const r = await act(() => req(`/api/admin/events/${EVID}/judges`, { method: "POST", body: { username: b.dataset.unjudge, remove: true } })); if (r) { D.event = r; paint(); } });
   $$("[data-dq]").forEach((b) => b.onclick = async () => {
-    const why = await promptIt("Disqualify this entry?", { placeholder: "Reason — they'll see it", body: "It leaves the gallery, can't be voted for, and loses any matchup it's in.", ok: "Disqualify" });
+    const why = await promptIt("Disqualify this entry?", { placeholder: "Reason (visible to the member)", body: "The entry is removed from the gallery and voting, and loses any current matchup.", ok: "Disqualify" });
     if (!why) return; const r = await act(() => req(`/api/admin/events/${EVID}/entries/${b.dataset.dq}/dq`, { method: "POST", body: { reason: why } }), "Disqualified"); if (r) { D.event = r; paint(); }
   });
   $$("[data-undq]").forEach((b) => b.onclick = async () => { const r = await act(() => req(`/api/admin/events/${EVID}/entries/${b.dataset.undq}/dq`, { method: "POST", body: { reason: null } }), "Reinstated"); if (r) { D.event = r; paint(); } });

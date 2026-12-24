@@ -14,7 +14,7 @@ let EH = { data: null, draft: "", busy: false, es: null, briefAsked: false, stic
 const ehOn = () => !!(EH.data && EH.data.brain);
 LOADERS.echohome = async () => {
   const [echo] = await Promise.all([req("/api/echo").catch((e) => ({ error: e.message })), LOADERS.home(), nwLoad()]);
-  if (!(EH.busy && EH.data && EH.data.turns)) { EH.data = echo; EH.stick = true; }   // back on the page while Echo is still answering: keep the question on screen
+  if (!(EH.busy && EH.data && EH.data.turns)) { EH.data = echo; EH.stick = true; }   // back on the page while Echo is still responding: keep the question on screen
   if (ehOn() && !echo.briefToday && !EH.briefAsked) { EH.briefAsked = true; setTimeout(() => ehBrief(), 300); }
   ehStream(); recLoad();
 };
@@ -35,18 +35,18 @@ const ehTitleHTML = () => (ehOn() ? `<button class="eh-title" id="ehtitle" aria-
 const ehTopHTML = () => { const n = needsAll().length; return `<button class="eh-needs ${needsOpen() ? "on" : ""}" id="needsb" aria-pressed="${needsOpen()}" aria-label="Needs you${n ? ", " + n : ""}">${SI.needs}<span>Needs you</span>${n ? `<b>${n}</b>` : ""}</button>`; };
 function ehTopWire() {
   const t = $("#ehtitle"); if (t) t.onclick = () => shMenu(t, [
-    { icon: SI.pen, label: "New conversation", run: () => ehNew() }, { icon: NAVI.echo, label: "Brief me", sub: "The day in five lines", run: () => ehBrief() },
-    ...("speechSynthesis" in window ? [{ icon: SI.chat, label: "Read answers aloud", on: ehVoiceOn(), run: () => ehVoiceToggle() }] : [])]);
+    { icon: SI.pen, label: "New conversation", run: () => ehNew() }, { icon: NAVI.echo, label: "Brief me", sub: "Get a short daily summary", run: () => ehBrief() },
+    ...("speechSynthesis" in window ? [{ icon: SI.chat, label: "Read aloud", on: ehVoiceOn(), run: () => ehVoiceToggle() }] : [])]);
   const n = $("#needsb"); if (n) n.onclick = needsToggle;
   const x = $("#needsx"); if (x) x.onclick = needsToggle;
 }
-const ehHi = () => { const h = new Date().getHours(), who = ME ? (ME.displayName || ME.username).split(" ")[0] : ""; return (h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (who ? ", " + who : ""); };
+const ehHi = () => { const h = new Date().getHours(), who = ME ? (ME.displayName || ME.username).split(" ")[0] : ""; return (h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (who ? ", " + who : ""); };
 const ehStartHTML = () => (ehIsNew() ? `<button class="pill" data-ehbriefme>Brief me</button>${(EH.data.starters || []).map((s) => `<button class="pill" data-ehask="${esc(s.question)}">${esc(s.question)}</button>`).join("")}` : "");
 function ehFeedHTML() {
   const E = EH.data;
   if (!E) return `<div class="eh-col">${askel("rows")}</div>`;
   if (E.error) return `<div class="empty">${esc(E.error)}</div>`;
-  if (!E.brain) return `<div class="eh-col"><div class="eh-off"><b>Echo isn't awake here yet.</b><p>Add <code>ECHO_AI_KEY</code> in Railway → Variables (a Claude API key from console.anthropic.com) and Echo becomes LABS's own intelligence: it reads the numbers, remembers every decision, and sets up actions for you to confirm. Members' Echo (the help desk) is under <a data-go="echo">Help desk</a>.</p></div></div>`;
+  if (!E.brain) return `<div class="eh-col"><div class="eh-off"><b>Echo isn't set up yet.</b><p>Add <code>ECHO_AI_KEY</code> in Railway → Variables (a Claude API key from console.anthropic.com) to turn on Echo. It can read your numbers, remember decisions, and prepare actions for you to confirm. The members' help desk is under <a data-go="echo">Help desk</a>.</p></div></div>`;
   if (!E.turns.length) return `<div class="eh-hello"><i>${NAVI.echo}</i><h2>${esc(ehHi())}</h2></div>`;
   return `<div class="eh-col">${E.turns.map(ehTurnHTML).join("")}${E.turns.some((t) => t.pending) ? "" : `<div class="eh-end">${NAVI.echo}</div>`}</div>`;
 }
@@ -60,7 +60,7 @@ function ehTurnHTML(t) {
 function ehCardHTML(p) {
   const st = p.status;
   const tail = st === "pending" ? `<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" data-ehok="${p.id}">Confirm</button><button class="btn ghost sm" data-ehno="${p.id}">Not now</button></div>`
-    : `<div class="eh-cs">${st === "confirmed" ? "Done" : st === "declined" ? "Not now" : "Didn’t work"}${p.result ? ` · ${esc(p.result)}` : ""}</div>`;
+    : `<div class="eh-cs">${st === "confirmed" ? "Done" : st === "declined" ? "Not now" : "Couldn’t complete this"}${p.result ? ` · ${esc(p.result)}` : ""}</div>`;
   return `<div class="eh-card ${st}" data-ehcard="${p.id}"><b>${esc(p.title)}</b>${p.why ? `<span>${esc(p.why)}</span>` : ""}${tail}</div>`;
 }
 /* light markdown, escaped first — the same shape the app renders */
@@ -79,7 +79,7 @@ function ehComposerHTML() {
   const att = EH.att || [], has = !!(EH.draft.trim() || att.length), talk = !EH.busy && typeof evCan === "function" && evCan();
   const ready = (EH.draft.trim() || att.some((a) => a.url)) && !att.some((a) => !a.url) && !EH.busy;
   return `<div class="eh-box ${EH.busy ? "busy" : ""} ${has || !talk ? "has" : ""}">${ehAttHTML()}<textarea id="ehdraft" rows="1" aria-label="Message Echo" placeholder="${EH.listening ? "Listening…" : ehIsNew() ? "How can Echo help?" : "Reply to Echo"}">${esc(EH.draft)}</textarea>
-    <div class="eh-boxr"><input type="file" id="ehfile" accept="image/*,application/pdf" multiple hidden><button class="eh-ib" id="ehphoto" aria-label="Add a photo or PDF" title="Add a photo or PDF">${SI.plus}</button><button class="eh-model" id="ehmodel" aria-haspopup="menu" aria-label="Which model answers"><span>${esc(ehShort())}</span>${SI.caret}</button><span class="eh-sp"></span>
+    <div class="eh-boxr"><input type="file" id="ehfile" accept="image/*,application/pdf" multiple hidden><button class="eh-ib" id="ehphoto" aria-label="Add a photo or PDF" title="Add a photo or PDF">${SI.plus}</button><button class="eh-model" id="ehmodel" aria-haspopup="menu" aria-label="Choose which model responds"><span>${esc(ehShort())}</span>${SI.caret}</button><span class="eh-sp"></span>
       ${ehCanDictate() ? `<button class="eh-ib ${EH.listening ? "live" : ""}" id="ehmic" aria-label="${EH.listening ? "Stop listening" : "Speak"}" title="Speak">${di('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 18)}</button>` : ""}${talk ? `<button class="eh-talk" id="ehtalk" aria-label="Talk with Echo" title="Talk with Echo">${NAVI.echo}</button>` : ""}${EH.busy ? `<button class="eh-send" id="ehstop" aria-label="Stop" title="Stop">${SI.stop}</button>` : `<button class="eh-send" id="ehsend" aria-label="Send" ${ready ? "" : "disabled"}>${SI.up}</button>`}</div></div>`;
 }
 function ehPaintFeed() { const f = $("#ehfeed"); if (!f) return; f.innerHTML = ehFeedHTML(); ehWireFeed(f); ehFrame(); ehFit(); f.scrollTop = f.scrollHeight; ehDownShow(); }
@@ -112,7 +112,7 @@ async function ehAsk(q, brief = false) {
   ehPaintFeed(); ehPaintFoot();
   const drop = () => { const i = EH.data.turns.findIndex((x) => x.pending); if (i >= 0) EH.data.turns.splice(i, 1); };
   try { const r = brief ? await req("/api/echo/brief", { method: "POST", body: {} }) : await req("/api/echo/ask", { method: "POST", body: { q, files: att.map((a) => ({ url: a.url, name: a.name })) } });
-    if (!r || !r.turn) throw new Error((r && r.error) || "No answer came back");
+    if (!r || !r.turn) throw new Error((r && r.error) || "No response received");
     if (seq !== EH.seq) return;   // a recovery already showed this one
     drop(); EH.data.turns.push(r.turn); if (brief) EH.data.briefToday = true; if (r.turn.text && !r.turn.failed) ehSay(r.turn.text); }
   catch (e) { if (seq !== EH.seq) return; ehReport(e, brief); await ehRecover({ q, brief, att: keepAtt, known, seq, err: e }); }
@@ -131,7 +131,7 @@ function ehAgain(id) {
 async function ehStop() { const b = $("#ehstop"); if (b) b.disabled = true; try { await req("/api/echo/stop", { method: "POST", body: {} }); } catch (e) { toast(e.message); if (b) b.disabled = false; } }
 async function ehDecide(id, yes) {
   const card = $(`[data-ehcard="${id}"]`); if (card) card.style.opacity = ".5";
-  try { const r = await req(`/api/echo/proposals/${id}/${yes ? "confirm" : "decline"}`, { method: "POST", body: {} }); ehCardUpdate(r.proposal); if (yes) toast(r.ok ? "Done" : "Didn’t work"); D.pulse = null; }
+  try { const r = await req(`/api/echo/proposals/${id}/${yes ? "confirm" : "decline"}`, { method: "POST", body: {} }); ehCardUpdate(r.proposal); if (yes) toast(r.ok ? "Done" : "Couldn’t complete this"); D.pulse = null; }
   catch (e) { if (card) card.style.opacity = ""; toast(e.message); }
 }
 function ehCardUpdate(p) {

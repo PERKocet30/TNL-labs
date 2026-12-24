@@ -8,7 +8,7 @@
    and written to the admin log like every admin change. */
 app.post("/api/admin/orders/:id/void", auth, admin, (req, res) => {
   const o = db.prepare(`SELECT * FROM orders WHERE id = ?`).get(Number(req.params.id));
-  if (!o) return res.status(404).json({ error: "no order" });
+  if (!o) return res.status(404).json({ error: "Order not found." });
   const group = o.cart_id ? db.prepare(`SELECT * FROM orders WHERE cart_id = ?`).all(o.cart_id) : [o];
   const repGiven = db.prepare(`SELECT COALESCE(SUM(amount), 0) n FROM rep_events WHERE user_id = ? AND kind = ? AND source_id = ?`);
   let taken = 0;

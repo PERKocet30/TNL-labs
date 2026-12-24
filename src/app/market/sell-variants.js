@@ -28,7 +28,7 @@ function pvSync(f){
     const o=old.get(pvKey(s,c));out.push({id:o?o.id:"",size:s,colour:c,qty:o?Math.max(0,Number(o.qty)||0):1})}
   f.variants=out;
 }
-const pvTotal=vs=>{const n=vs.reduce((a,v)=>a+(Number(v.qty)||0),0);return vs.length?(n?`${n} in stock across ${vs.length} option${vs.length==1?"":"s"}`:"Add stock to at least one"):"Pick a size or add a colour"};
+const pvTotal=vs=>{const n=vs.reduce((a,v)=>a+(Number(v.qty)||0),0);return vs.length?(n?`${n} in stock across ${vs.length} option${vs.length==1?"":"s"}`:"Add stock to at least one"):"Choose a size or add a color."};
 /* What goes to the server: drop never-sold combinations left at 0. */
 const pvOut=vs=>(vs||[]).filter(v=>(v.size||v.colour)&&(v.qty>0||v.id));
 
@@ -47,7 +47,7 @@ function pvHTML(f){
       ${noSz?"":`<div><label class="pf-lb" for="s-size">${szOne}</label><input class="pf-in" id="s-size" value="${esc(f.size||"")}" maxlength="20" placeholder="${esc(SZ.slice(1,4).join(", ")||"One size")}"></div>`}
       ${art&&noSz?"":`<div><label class="pf-lb" for="s-colour">${colL}</label><input class="pf-in" id="s-colour" value="${esc(f.colour||"")}" maxlength="30" placeholder="Black"></div>`}
     </div>
-    <div class="pf-hint">${f.sellType==="custom"?"One of one — it comes off the Market once it sells.":"One piece — it comes off the Market once it sells."}</div>
+    <div class="pf-hint">${f.sellType==="custom"?"One of one. The listing closes when it sells.":"One item. The listing closes when it sells."}</div>
   </section>`;
   if(!on)return `${head}
     <div class="pf-2">
@@ -66,7 +66,7 @@ function pvHTML(f){
     ${add("pv-newsize",noSz?"Small, Large, 14 in…":`Add a ${szOne.toLowerCase()} of your own`,20)}
     <div class="pf-lb">${colP}</div>
     ${f.optColours.length?`<div class="pv-chips">${f.optColours.map((c,i)=>`<span class="chip on pv-col">${esc(c)}<button type="button" data-pvcx="${i}" aria-label="Remove ${esc(c)}">${pvX}</button></span>`).join("")}</div>`:""}
-    ${add("pv-newcol",f.optColours.length?`Add another ${colW}`:colW==="finish"?"Optional — Unframed, Black frame":colW==="design"?"Optional — each design":"Optional — Black, Washed blue",30)}
+    ${add("pv-newcol",f.optColours.length?`Add another ${colW}`:colW==="finish"?"Optional, for example Unframed or Black frame":colW==="design"?"Optional, one per design":"Optional, for example Black or Washed blue",30)}
     ${f.variants.length?`<div class="pf-lb">Stock</div><div class="pv-rows" id="pvrows">${f.variants.map((v,i)=>`<div class="pv-row" data-pvi="${i}">
       <span class="pv-name">${esc([v.size,v.colour].filter(Boolean).join(" · "))}</span>
       ${step("data-pvqty",Number(v.qty)||0,`data-pvf="qty" aria-label="In stock: ${esc([v.size,v.colour].filter(Boolean).join(" "))}"`)}</div>`).join("")}</div>`:""}
@@ -82,9 +82,9 @@ function pvHTML(f){
      custom   one of one: made by you, New, no stock to count (the server
               holds it at 1 — setSellType)
    The listing wears it: "Vintage", "1 of 1", or the brand's name. */
-const SELLTYPES=[["brand","My brand","Brand","New pieces in sizes and colours, with stock"],
-  ["vintage","Vintage / pre-loved","Vintage","One second-hand piece — its size, maker and condition"],
-  ["custom","One of one","One of one","A custom piece you made. There's only one"]];
+const SELLTYPES=[["brand","My brand","Brand","New items with sizes, colors, and stock"],
+  ["vintage","Vintage / pre-loved","Vintage","A single pre-owned item"],
+  ["custom","One of one","One of one","A custom item you made"]];
 const sellOne=f=>f.sellType==="vintage"||f.sellType==="custom";
 function sellTypeHTML(f){
   const cur=f.sellType||"";
@@ -124,7 +124,7 @@ function sellCompareHTML(f){
 function sellCompareHint(f){
   const c=Number(f.compareAt||0), p=Number(f.price||0);
   if(!c)return "";
-  if(!(c>p))return `<div class="pf-hint pv-warn">The compare-at price has to be above the price to show as a sale.</div>`;
+  if(!(c>p))return `<div class="pf-hint pv-warn">The compare-at price must be higher than the price.</div>`;
   return `<div class="pf-hint">Shows as <s>${money(Math.round(c*100))}</s> <b>${money(Math.round(p*100))}</b> — ${Math.round((1-p/c)*100)}% off</div>`}
 /* Card fee: Stripe's standard US rate on what the buyer pays (item + postage).
    The TNL fee is on the item only. "About", because some cards cost more. */
@@ -157,7 +157,7 @@ function wireSellVariants(){
   document.querySelectorAll("[data-pvcx]").forEach(b=>b.onclick=()=>{stashSell();SELLFORM.optColours.splice(+b.dataset.pvcx,1);again()});
   const addOne=(id)=>{const i=$("#"+id);if(!i)return;const v=i.value.trim();if(!v)return i.focus();stashSell();
     const list=id==="pv-newsize"?(SELLFORM.optSizes=SELLFORM.optSizes||[]):(SELLFORM.optColours=SELLFORM.optColours||[]);
-    if(list.some(x=>x.toLowerCase()===v.toLowerCase()))return toast(v+" is already there");
+    if(list.some(x=>x.toLowerCase()===v.toLowerCase()))return toast(v+" has already been added.");
     list.push(v);again();const n=$("#"+id);if(n)n.focus()};
   document.querySelectorAll("[data-pvadd]").forEach(b=>b.onclick=()=>addOne(b.dataset.pvadd));
   ["pv-newsize","pv-newcol"].forEach(id=>{const i=$("#"+id);if(i)i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addOne(id)}}});

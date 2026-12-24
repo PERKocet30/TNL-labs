@@ -14,7 +14,7 @@ function lvState(l){
   if(colours.length===1)LPICK.colour=colours[0];
   const fits=(v,s,c)=>(!sizes.length||v.size===s)&&(!colours.length||v.colour===c);
   const match=vs.length?vs.find(v=>fits(v,LPICK.size,LPICK.colour))||null:null;
-  const need=!vs.length?"":sizes.length&&!LPICK.size?"size":colours.length&&!LPICK.colour?"colour":!match?"size":"";
+  const need=!vs.length?"":sizes.length&&!LPICK.size?"size":colours.length&&!LPICK.colour?"color":!match?"size":"";
   const open=(key,val)=>vs.some(v=>v[key]===val&&v.qty>0&&(key==="size"?(!LPICK.colour||!colours.length||v.colour===LPICK.colour):(!LPICK.size||!sizes.length||v.size===LPICK.size)));
   return {vs,sizes,colours,match,need,open};
 }
@@ -26,8 +26,8 @@ function lvPickHTML(l){
       return `<button type="button" class="lv-o${cur===x?" on":""}${ok?"":" out"}" data-lv${key==="size"?"s":"c"}="${esc(x)}"${ok?"":` aria-disabled="true"`}>${esc(x)}</button>`}).join("")}</div>`:"";
   const m=st.match;
   return `<div class="lv" id="lvpick">
-    ${row("Size","size",st.sizes,LPICK.size)}${row("Colour","colour",st.colours,LPICK.colour)}
-    ${m?`<div class="lv-left">${m.qty<1?"Sold out in this one":m.qty<=3?`Only ${m.qty} left`:`${m.qty} in stock`}</div>`:""}
+    ${row("Size","size",st.sizes,LPICK.size)}${row("Color","colour",st.colours,LPICK.colour)}
+    ${m?`<div class="lv-left">${m.qty<1?"This option is sold out":m.qty<=3?`Only ${m.qty} left`:`${m.qty} in stock`}</div>`:""}
   </div>`}
 
 function lgHTML(l){
@@ -50,12 +50,12 @@ function lbarHTML(l,mine){
   return `<div class="lbar">${price}
     ${l.acceptsOffers?`<button class="btn ghost" data-offer="${l.id}">Offer</button>`:""}
     <button class="btn ghost lbar-bag" data-bagadd="${l.id}" aria-label="Add to bag"${out?" disabled":""}>${UI_IC.navMarket}</button>
-    <button class="btn green lbar-buy" data-buy="${l.id}"${out?" disabled":""}>${out?"Sold out":st.need?"Pick "+st.need:"Buy now"}</button></div>`}
+    <button class="btn green lbar-buy" data-buy="${l.id}"${out?" disabled":""}>${out?"Sold out":st.need?"Choose "+st.need:"Buy now"}</button></div>`}
 
 /* A listing that's loading, or didn't load, still has its Back (2026-11-04: "sometimes I hit screens without
    a back button where the only way back is click Labs"). It used to be bare placeholders — forever, if the
    listing was gone (an old /m/ link from Instagram) or the network dropped. Now: Back, the reason, Try again. */
-function mktFail(id,x){MKTONE={error:(x&&x.message)||"Couldn't load this listing.",id:Number(id)||0};render()}
+function mktFail(id,x){MKTONE={error:(x&&x.message)||"Couldn't load this listing. Try again.",id:Number(id)||0};render()}
 function detailHTML(){
   if(!MKTONE||MKTONE.error){
     const head=screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:"Market"});
@@ -102,9 +102,9 @@ function detailHTML(){
         </div>`).join(""):`<div class="mono dim">No offers yet.</div>`}
         <div class="lown"><button type="button" class="ldel" data-mdup="${l.id}">Duplicate</button><button type="button" class="ldel" data-mdel="${l.id}">Delete listing</button></div>`
       :l.status==="active"?`
-        ${pend?`<div class="mono dim" style="margin-top:10px">Your offer of ${money(pend.amount_cents)} is waiting for an answer</div>`:""}
-        ${acc?`<div class="acceptbar">${DI.check} Your offer of ${money(acc.amount_cents)} was accepted — buy now to lock it in</div>`:""}
-        ${!MKTMETA.paymentsEnabled?`<div class="mono dim" style="margin-top:12px;line-height:1.6">Card payments aren't switched on yet — buying reserves the item and connects you with the seller to settle up directly.</div>`:""}`:""}
+        ${pend?`<div class="mono dim" style="margin-top:10px">Your offer of ${money(pend.amount_cents)} is pending</div>`:""}
+        ${acc?`<div class="acceptbar">${DI.check} Your offer of ${money(acc.amount_cents)} was accepted. Buy now to complete your order.</div>`:""}
+        ${!MKTMETA.paymentsEnabled?`<div class="mono dim" style="margin-top:12px;line-height:1.6">Card payments aren't available yet. Buying reserves the item, and you arrange payment with the seller.</div>`:""}`:""}
       ${MKTSIMILAR.length?`<div class="simwrap">
         <div class="lsec">More like this</div>
         <div class="simrow">${MKTSIMILAR.map(x=>`<button class="simcard" data-mopen="${x.id}">

@@ -101,7 +101,7 @@ try {
   const S = G.search;
   t("28 days against the 28 before, ending two days ago", S.totals.clicks === 60 && S.totals.prev.clicks === 40 && S.totals.change.clicks === 50 && S.range.endDate === day(2) && S.range.startDate === day(29));
   t("a line per day, the searches and the pages", S.days.length === 28 && S.queries[0].query === "tnl labs" && S.pages[0].path === "/");
-  t("close to page 1: seen a lot, ranked 5–20, biggest first; the tiny one left out", S.closeToTop.map((x) => x.query).join("|") === "dmv streetwear brands|labs art tournament");
+  t("close to page 1: Many impressions, ranked 5–20, biggest first; the tiny one left out", S.closeToTop.map((x) => x.query).join("|") === "dmv streetwear brands|labs art tournament");
   t("shown a lot, rarely clicked: the tournament page", S.lowClicks.length === 1 && S.lowClicks[0].path === "/e/art-tournament");
   t("a page off tnllabs.com gets no link (text only) — nor a //host path that would leave the site; a row with no key is skipped",
     S.pages.filter((p) => /evil/.test(p.url)).every((p) => p.path === "") && S.pages.length === 4);
@@ -110,7 +110,7 @@ try {
   console.log("\nGOOGLE SHOPPING");
   const P = G.shopping;
   t("every piece's state on free listings (ads don't count)", P.total === 4 && P.counts.live === 1 && P.counts.notShown === 2 && P.counts.pending === 1);
-  t("problems grouped by fix, naming the pieces, linking to their page", P.issues[0].code === "image_link_broken" && P.issues[0].count === 2 && P.issues[0].fixBy === "you"
+  t("problems Grouped by solution, naming the pieces, linking to their page", P.issues[0].code === "image_link_broken" && P.issues[0].count === 2 && P.issues[0].fixBy === "you"
     && P.issues[0].pieces[0].path === "/m/7" && P.issues[0].severity === "DISAPPROVED");
   t("the worst first", P.issues.map((g) => g.severity).join("|") === "DISAPPROVED|NOT_IMPACTED");
 
@@ -160,7 +160,7 @@ try {
   const page = readFileSync(join(ROOT, "public/admin-app/7-systems2-google.js"), "utf8"), html = readFileSync(join(ROOT, "public/admin.html"), "utf8");
   t("its own script, loaded after Systems", /7-systems\.js.*\n.*7-systems2-google\.js/.test(html));
   t("says plainly when the key isn't set", /GOOGLE_SERVICE_ACCOUNT/.test(page));
-  t("the to-do list comes first", page.indexOf("To get more reach") < page.indexOf("Google Search <"));
+  t("the to-do list comes first", page.indexOf("Ways to increase reach") < page.indexOf("Google Search <"));
 } finally { srv.kill(); fake.close(); }
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

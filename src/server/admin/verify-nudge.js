@@ -15,7 +15,7 @@ const nudgeTargets = (now) => db.prepare(`SELECT * FROM users
 
 app.post("/api/admin/members/remind-unverified", auth, admin, async (req, res) => {
   if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't set up (RESEND_API_KEY in Railway)." });
-  if (NUDGING) return res.status(409).json({ error: "Already sending — give it a minute." });
+  if (NUDGING) return res.status(409).json({ error: "Already sending. Try again in a minute." });
   const now = Date.now(), list = nudgeTargets(now);
   // marked first, so a second press (or a restart mid-run) can't double-send
   const mark = db.prepare(`UPDATE users SET verify_nudged_at = ? WHERE id = ?`);

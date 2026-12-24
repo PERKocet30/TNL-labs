@@ -48,7 +48,7 @@ for (let i = 0; i < 100 && !/listening/.test(log); i++) await wait(100);
 const call = async (who, path, body, method) => { const r = await fetch(`http://127.0.0.1:${PORT}` + path, { method: method || (body ? "POST" : "GET"), headers: { "Content-Type": "application/json", ...(who ? { Authorization: "Bearer tok-" + who } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
 const until = async (fn, ms = 8000) => { for (let i = 0; i < ms / 50 && !fn(); i++) await wait(50); };
 // entries close (= voting opens) `inMs` from now; poll, a vote a day
-const ev = (slug, inMs, extra = {}) => call("boss", "/api/admin/events", { slug, title: "LABS ART TOURNAMENT", format: "poll", brief: "Make something.",
+const ev = (slug, inMs, extra = {}) => call("boss", "/api/admin/events", { slug, title: "LABS ART TOURNAMENT", format: "poll", brief: "Create a loop",
   opensAt: now - 14 * D + inMs, submitDays: 14, voteDays: 7, finalDays: 3, published: true, mailOnOpen: true, ...extra });
 const at = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "") + " ET";
 const votes = () => SENT.filter((m) => /voting opens/.test(m.subject));
@@ -67,8 +67,8 @@ try {
   t("subject has the real start time from the schedule", V[0].subject === `LABS ART TOURNAMENT: voting opens today at ${at(start)}`);
   const ana = V.find((m) => m.to[0] === "ana@x.test");
   t("addressed to them, with the time", ana.html.includes(`ANA, voting opens today at ${at(start)}.`));
-  t("how many pieces are in, and the vote-a-day rule", /0 pieces are in\. Pick your favourites — one vote a day, resetting at midnight ET\./.test(ana.text));
-  t("votes only count in the app", ana.text.includes("Votes only count in the LABS app, not on Instagram."));
+  t("how many pieces are in, and the vote-a-day rule", /0 pieces are in\. Choose your favorites, one vote a day, resetting at midnight ET\./.test(ana.text));
+  t("Votes only count in LABS", ana.text.includes("Votes only count in the LABS app, not on Instagram."));
   t("See the entries opens the tournament in the app", ana.html.includes('href="https://tnllabs.com/?e=art"') && ana.text.includes("See the entries"));
   const unsub = /https:\/\/tnllabs\.com\/mail\/off\?k=([a-f0-9]{36})/.exec(ana.html);
   t("an unsubscribe link and the one-click headers", !!unsub && ana.headers?.["List-Unsubscribe"] === `<${unsub[0]}>`);

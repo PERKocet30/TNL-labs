@@ -209,11 +209,11 @@ app.post("/api/auth/oauth/apple/callback", oaLimit, express.urlencoded({ extende
 /* The app trades the code from the address bar: a session, or the start of joining. */
 app.post("/api/auth/oauth/claim", oaLimit, (req, res) => {
   const code = String(req.body?.code || ""), v = oaGet(OA_CODES, code, false);
-  if (!v) return res.status(410).json({ error: "That sign-in expired. Try again." });
+  if (!v) return res.status(410).json({ error: "This login expired. Try again." });
   if (v.token) {
     OA_CODES.delete(code);
     const u = q.userById.get(v.userId);
-    if (!u || u.suspended) return res.status(403).json({ error: "This account can't sign in." });
+    if (!u || u.suspended) return res.status(403).json({ error: "This account can't log in." });
     return res.json({ token: v.token, user: publicUser(u) });
   }
   res.json({ signup: { email: v.signup.email, name: v.signup.name, provider: v.signup.p } });

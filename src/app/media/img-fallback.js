@@ -30,8 +30,8 @@ function caroPrune(c){
   track.scrollLeft=0;delete c.dataset.caroBound;c.dataset.caroShown="";
 }
 function imgMissingBox(im){
-  const b=document.createElement("div");b.className="img-gone";b.setAttribute("role","img");b.setAttribute("aria-label","Picture unavailable");
-  b.textContent="Picture unavailable";
+  const b=document.createElement("div");b.className="img-gone";b.setAttribute("role","img");b.setAttribute("aria-label","Image unavailable");
+  b.textContent="Image unavailable";
   const ar=im&&(im.style.aspectRatio||(im.getAttribute("width")&&im.getAttribute("height")?im.getAttribute("width")+"/"+im.getAttribute("height"):""));
   b.style.aspectRatio=ar||"4/5";return b;
 }

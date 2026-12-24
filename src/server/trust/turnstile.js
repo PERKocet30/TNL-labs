@@ -19,13 +19,13 @@ app.use(async (req, res, next) => {
   /* 2026-11-15 (the audit): the router matches /api/auth/Register and /api/auth/register/ too — so must this, or the check is skipped by a capital letter */
   if (req.method !== "POST" || routePath(req) !== "/api/auth/register" || !tsSiteKey() || req.body?.oauth) return next();
   const token = String(req.body?.turnstile || "");
-  if (!token || token.length > 2048) return res.status(400).json({ error: "Couldn't check you're a person — tap Join again.", human: true });
+  if (!token || token.length > 2048) return res.status(400).json({ error: "Couldn't verify you're human. Try again.", human: true });
   try {
     const r = await fetch(TS_VERIFY, { method: "POST", body: new URLSearchParams({ secret: tsSecret(), response: token, remoteip: clientIp(req) || "" }), signal: AbortSignal.timeout(6000) });
     const d = await r.json();
     if (d.success) return next();
     console.log("[turnstile] refused a join:", (d["error-codes"] || []).join(",") || "no reason");
-    return res.status(400).json({ error: "Couldn't check you're a person — tap Join again.", human: true });
+    return res.status(400).json({ error: "Couldn't verify you're human. Try again.", human: true });
   } catch (e) {
     console.error("[turnstile] Cloudflare unreachable, letting this join through:", e.message);
     next();

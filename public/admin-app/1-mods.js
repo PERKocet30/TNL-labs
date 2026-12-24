@@ -18,7 +18,7 @@ function asMod() {
   if (MOD_HIDE.includes(TAB)) TAB = "home";
   /* Home's "needs you" items for backups, errors and email point at owner sections */
   const coreGo = window.go;
-  window.go = (tab) => MOD_HIDE.includes(OLD_TABS[tab] || tab) ? toast("That one's for the owner.") : coreGo(tab);
+  window.go = (tab) => MOD_HIDE.includes(OLD_TABS[tab] || tab) ? toast("Only the owner can view this.") : coreGo(tab);
 }
 
 /* replaces 1-core's boot(): the owner is told by /api/me, a Mod by /api/admin/me */

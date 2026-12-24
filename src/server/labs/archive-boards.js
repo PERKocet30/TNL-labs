@@ -1,7 +1,7 @@
 app.get("/api/market/:id/downloads", auth, (req, res) => {
   const l = db.prepare(`SELECT * FROM listings WHERE id = ?`).get(Number(req.params.id));
-  if (!l) return res.status(404).json({ error: "no listing" });
-  if (l.seller_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "not yours" });
+  if (!l) return res.status(404).json({ error: "Listing not found." });
+  if (l.seller_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "You don't have permission to change this." });
   const rows = db.prepare(`
     SELECT u.username, u.display_name, u.avatar_url, u.role, d.created_at
     FROM loop_downloads d JOIN users u ON u.id = d.user_id
@@ -130,7 +130,7 @@ app.get("/api/boards", auth, (req, res) => {
 
 app.post("/api/boards", auth, verified, rateLimit({ max: 20, windowMs: 3600000, key: "user" }), (req, res) => {
   const name = (req.body?.name || "").toString().trim().slice(0, 60);
-  if (!name) return res.status(400).json({ error: "name it" });
+  if (!name) return res.status(400).json({ error: "Enter a name." });
   const now = Date.now();
   const info = db.prepare(`INSERT INTO boards (user_id, name, note, is_public, created_at, updated_at) VALUES (?,?,?,?,?,?)`)
     .run(req.user.id, name, (req.body?.note || "").toString().slice(0, 200),
@@ -141,7 +141,7 @@ app.post("/api/boards", auth, verified, rateLimit({ max: 20, windowMs: 3600000, 
 app.get("/api/boards/:id", maybeAuth, (req, res) => {
   const b = db.prepare(`SELECT b.*, u.username, u.display_name, u.avatar_url FROM boards b JOIN users u ON u.id = b.user_id WHERE b.id = ?`)
     .get(Number(req.params.id));
-  if (!b) return res.status(404).json({ error: "no board" });
+  if (!b) return res.status(404).json({ error: "Board not found." });
   if (!b.is_public && b.user_id !== req.user?.id) return res.status(403).json({ error: "private" });
   const pins = db.prepare(`
     SELECT p.*, po.image_url, po.thumb_url, po.media_w, po.media_h, po.body AS post_body, po.channel,
@@ -175,16 +175,16 @@ app.delete("/api/boards/:id", auth, (req, res) => {
    gets told, and earns for it. */
 app.post("/api/boards/:id/pin", auth, verified, rateLimit({ max: 120, windowMs: 3600000, key: "user" }), (req, res) => {
   const b = db.prepare(`SELECT * FROM boards WHERE id = ? AND user_id = ?`).get(Number(req.params.id), req.user.id);
-  if (!b) return res.status(404).json({ error: "not your board" });
+  if (!b) return res.status(404).json({ error: "You can only change your own boards." });
 
   const { postId, srcUrl, imgUrl, note } = req.body || {};
   const now = Date.now();
 
   if (postId) {
     const post = db.prepare(`SELECT * FROM posts WHERE id = ? AND is_work = 1`).get(Number(postId));
-    if (!post) return res.status(404).json({ error: "no such work" });
+    if (!post) return res.status(404).json({ error: "Post not found." });
     if (db.prepare(`SELECT 1 FROM pins WHERE board_id = ? AND post_id = ?`).get(b.id, post.id)) {
-      return res.status(409).json({ error: "already on this board" });
+      return res.status(409).json({ error: "This is already on the board." });
     }
     db.prepare(`INSERT INTO pins (board_id, user_id, post_id, note, created_at) VALUES (?,?,?,?,?)`)
       .run(b.id, req.user.id, post.id, (note || "").toString().slice(0, 200), now);
@@ -206,9 +206,9 @@ app.post("/api/boards/:id/pin", auth, verified, rateLimit({ max: 120, windowMs: 
   /* An external reference. We store the LINK and the source — we do not
      rehost the file. The image is hotlinked and credited. If it disappears
      from its home, it disappears from here; that's correct. It isn't ours. */
-  if (!srcUrl || !/^https?:\/\//i.test(srcUrl)) return res.status(400).json({ error: "need a real link" });
+  if (!srcUrl || !/^https?:\/\//i.test(srcUrl)) return res.status(400).json({ error: "Enter a valid link." });
   let site = "";
-  try { site = new URL(srcUrl).hostname.replace(/^www\./, ""); } catch { return res.status(400).json({ error: "bad link" }); }
+  try { site = new URL(srcUrl).hostname.replace(/^www\./, ""); } catch { return res.status(400).json({ error: "Enter a valid link." }); }
   db.prepare(`INSERT INTO pins (board_id, user_id, src_url, src_site, img_url, note, created_at) VALUES (?,?,?,?,?,?,?)`)
     .run(b.id, req.user.id, srcUrl.slice(0, 500), site.slice(0, 80),
       (imgUrl && /^https?:\/\//i.test(imgUrl) ? imgUrl.slice(0, 500) : srcUrl.slice(0, 500)),
@@ -220,7 +220,7 @@ app.post("/api/boards/:id/pin", auth, verified, rateLimit({ max: 120, windowMs: 
 app.delete("/api/pins/:id", auth, (req, res) => {
   const p = db.prepare(`SELECT p.* FROM pins p JOIN boards b ON b.id = p.board_id WHERE p.id = ? AND b.user_id = ?`)
     .get(Number(req.params.id), req.user.id);
-  if (!p) return res.status(404).json({ error: "not yours" });
+  if (!p) return res.status(404).json({ error: "You don't have permission to change this." });
   db.prepare(`DELETE FROM pins WHERE id = ?`).run(p.id);
   res.json({ ok: true });
 });
@@ -229,8 +229,8 @@ app.delete("/api/pins/:id", auth, (req, res) => {
    "Fall/Winter refs" is telling you something a like never could. */
 app.get("/api/posts/:id/saves", auth, (req, res) => {
   const post = db.prepare(`SELECT * FROM posts WHERE id = ?`).get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
-  if (post.author_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "not yours" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
+  if (post.author_id !== req.user.id && !req.user.is_admin) return res.status(403).json({ error: "You don't have permission to change this." });
   const rows = db.prepare(`
     SELECT b.name AS board, b.id AS board_id, b.is_public, u.username, u.display_name, u.avatar_url, p.created_at
     FROM pins p JOIN boards b ON b.id = p.board_id JOIN users u ON u.id = b.user_id
@@ -251,11 +251,11 @@ app.get("/api/posts/:id/saves", auth, (req, res) => {
    works fine. */
 app.post("/api/unfurl", auth, verified, rateLimit({ max: 40, windowMs: 600000, key: "user" }), async (req, res) => {
   const url = (req.body?.url || "").toString().trim();
-  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "need a real link" });
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "Enter a valid link." });
 
   let host = "";
   try { host = new URL(url).hostname.replace(/^www\./, ""); }
-  catch { return res.status(400).json({ error: "bad link" }); }
+  catch { return res.status(400).json({ error: "Enter a valid link." }); }
 
   /* instagram.com is refused up front: its image links expire and it
      serves crawlers a login wall. */

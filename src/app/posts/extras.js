@@ -127,7 +127,7 @@ function pxLikedBySync(p,liked){
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-likers]");if(!b)return;
   e.stopPropagation();const id=+b.dataset.likers;
-  openPicker({title:"Likes",loading:true,empty:"No likes yet.",onPick:it=>openProfile(it.username)});
+  openPicker({title:"Likes",loading:true,empty:"No likes yet",onPick:it=>openProfile(it.username)});
   try{const d=await api.likers(id);if(!PICKER||PICKER.title!=="Likes")return;
     PICKER.items=(d.likers||[]).map(u=>({label:u.displayName||u.username,sub:"@"+u.username,username:u.username,avatar:u.avatarUrl||"",person:u}));
     PICKER.loading=false;render()}

@@ -26,8 +26,8 @@ function igStoryOpen(img,link,video,kind){
    track. Instagram Story first; then the phone's own sheet; then the link. */
 function shareMenu({title,link,story,note,video}){
   openPicker({eyebrow:"SHARE",title:title||"Share",note:note||"",items:[
-    ...(story?[{label:"Instagram Story",sub:video?"15 seconds of it for your Story, with the link to paste":"A picture of it for your Story, with the link to paste",icon:DI.out,act:"story"}]:[]),
-    ...(navigator.share?[{label:"Send off the app",sub:"Messages, WhatsApp, AirDrop — anywhere on your phone",icon:DI.out,act:"native"}]:[]),
+    ...(story?[{label:"Instagram Story",sub:video?"A 15-second clip for your Story, with a link to paste":"An image for your Story, with a link to paste",icon:DI.out,act:"story"}]:[]),
+    ...(navigator.share?[{label:"Share via…",sub:"Messages, WhatsApp, AirDrop, and more",icon:DI.out,act:"native"}]:[]),
     {label:"Copy link",sub:link.replace(/^https?:\/\//,""),icon:DI.copy,act:"copy"}],
     onPick:it=>{if(it.act==="story")return igStoryOpen(story,link,video||null,video?"song":"");if(it.act==="native")return shareOut({title,url:link});copyText(link)}});
 }
@@ -35,16 +35,16 @@ function igsHTML(){
   const s=IGS;
   return `<div class="sheet" id="igsbg"><div class="sheetc ev-share" role="dialog" aria-label="Share to Instagram">
     ${sheetHead("Share to your Story","igsx")}
-    <div class="ev-shimg">${s.failed?`<div class="dim">Couldn't make the picture. Your link still works.</div>`
+    <div class="ev-shimg">${s.failed?`<div class="dim">Couldn't create the image. Your link still works.</div>`
       :s.vurl?`<video src="${s.vurl}" poster="${esc(s.img)}" autoplay muted loop playsinline aria-label="Your Story"></video>`:`<img src="${esc(s.img)}" alt="Your Story card">`}</div>
-    ${s.video?`<p class="dim igs-song">${s.kind==="clip"?DI.play:DI.music} ${s.vurl?(s.kind==="clip"?"The video — the first 15 seconds, with its sound. It plays in your Story.":"With the song — 15 seconds. It plays in your Story."):(s.kind==="clip"?"Getting the video ready…":"Adding the song…")}</p>`:""}
-    ${INAPP?`<ol class="ev-howto"><li>${esc(INAPP)}'s browser can't hand a picture to your Story. Open LABS in <b>${outBrowser()}</b> and share it from there.</li>
-      <li>Or press and hold the picture to save it, and add it to your Story yourself.</li></ol>`
+    ${s.video?`<p class="dim igs-song">${s.kind==="clip"?DI.play:DI.music} ${s.vurl?(s.kind==="clip"?"The first 15 seconds of your video, with sound.":"A 15-second clip with the song."):(s.kind==="clip"?"Preparing your video…":"Adding the song…")}</p>`:""}
+    ${INAPP?`<ol class="ev-howto"><li>${esc(INAPP)}'s browser can't share images to your Story. Open LABS in <b>${outBrowser()}</b> and share it from there.</li>
+      <li>Or touch and hold the image to save it, then add it to your Story.</li></ol>`
     :`<ol class="ev-howto"><li>Tap <b>Share to Instagram</b>, then pick <b>Instagram → Stories</b>.</li>
-      <li>Your link is copied — add a <b>Link</b> sticker and paste it, so people can tap straight through.</li></ol>`}
+      <li>Your link is copied. Add a <b>Link</b> sticker and paste it so people can open your post.</li></ol>`}
     <div class="ev-link"><span>${esc(s.link.replace(/^https?:\/\//,""))}</span><button class="btn ghost" id="igscopy">${DI.copy} Copy</button></div>
     ${INAPP?`<button class="btn green ev-cta" data-outgo>Open in ${outBrowser()}</button>`
-    :`<button class="btn green ev-cta" id="igsgo"${s.file||s.failed?"":" disabled"}>${s.failed?"Share the link":s.file?"Share to Instagram":s.video?(s.kind==="clip"?"Getting the video ready…":"Adding the song…"):"Making your card…"}</button>`}
+    :`<button class="btn green ev-cta" id="igsgo"${s.file||s.failed?"":" disabled"}>${s.failed?"Share the link":s.file?"Share to Instagram":s.video?(s.kind==="clip"?"Preparing your video…":"Adding the song…"):"Creating your card…"}</button>`}
   </div></div>`}
 function igsPaint(){
   let l=document.getElementById("igsl");
@@ -62,7 +62,7 @@ function igsPaint(){
     /* the video if the phone can share it, else the picture */
     const can=(f)=>f&&navigator.canShare&&navigator.canShare({files:[f]}),f=can(s.file)?s.file:can(s.pic)?s.pic:null;
     if(f){
-      navigator.share({files:[f]}).then(()=>{toast("Link copied — paste it in a Link sticker")}).catch(e=>{
+      navigator.share({files:[f]}).then(()=>{toast("Link copied. Paste it in a Link sticker.")}).catch(e=>{
         if(e&&e.name==="AbortError")return;
         try{glitch("action_failed","story share → "+(e&&e.name||"error"))}catch(_){}
         igsSave(s)});
@@ -75,5 +75,5 @@ function igsPaint(){
 /* No share sheet for files (a computer): save the picture instead. */
 function igsSave(s){
   const a=document.createElement("a");a.href=URL.createObjectURL(s.file);a.download=s.file.name;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast((/video/.test(s.file.type)?"Video":"Picture")+" saved — the link is copied");
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast((/video/.test(s.file.type)?"Video":"Picture")+" saved. Link copied.");
 }

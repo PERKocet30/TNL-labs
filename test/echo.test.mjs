@@ -60,13 +60,13 @@ try {
   t("'how does voting work' → tournament", await lands("how does voting work", "tournament"));
   t("'how do I change my color' (US spelling) → profile", await lands("how do I change my color", "colour"));
   const miss = await ask("tok-ana", "my cat is purple");
-  t("something Echo doesn't know → an honest miss, no answer id, no made-up facts", miss.kind === "miss" && !miss.faqId && !miss.facts && /don't know/.test(miss.text));
+  t("something Echo doesn't know → an honest miss, no answer id, no made-up facts", miss.kind === "miss" && !miss.faqId && !miss.facts && /don't have an answer/.test(miss.text));
   t("an empty question is refused", (await call("tok-ana", "POST", "/api/echo/ask", { q: "   " })).s === 400);
   t("a 2000-character question is kept to 500", (await ask("tok-ana", "x".repeat(2000))).asked.length === 500);
 
   console.log("\nOWN ACCOUNT ONLY — facts are the asker's rows, nobody else's");
   const o = await ask("tok-ana", "where is my order");
-  t("ana sees her two orders, with the seller, state and tracking", o.facts && o.facts.lines.length === 2 && o.facts.lines.some((l) => /Lab tee from @jorge.*shipped.*1Z999/.test(l)) && o.facts.lines.some((l) => /Ben's hoodie from @ben.*waiting to ship/.test(l)));
+  t("ana sees her two orders, with the seller, state and tracking", o.facts && o.facts.lines.length === 2 && o.facts.lines.some((l) => /Lab tee from @jorge.*shipped.*1Z999/.test(l)) && o.facts.lines.some((l) => /Ben's hoodie from @ben.*Preparing to ship/.test(l)));
   const ob = await ask("tok-ben", "where is my order");
   t("ben sees only his (not ana's)", ob.facts.lines.length === 1 && /Lab tee from @jorge.*delivered/.test(ob.facts.lines[0]) && !ob.facts.lines.some((l) => /hoodie/.test(l)));
   const pb = await ask("tok-ben", "when do I get paid");

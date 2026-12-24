@@ -182,13 +182,13 @@ function installCardHTML(){
     return `<div class="installc"><div class="installc-in">
       <button class="installc-x" data-installx aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="installc-h"><img src="/icon-white-512.png?v=2" alt=""><div>
-        <b>Keep LABS on your home screen</b>
-        <span>Opens full-screen, like an app. No download.</span>
+        <b>Add LABS to your home screen</b>
+        <span>Opens full screen, like an app.</span>
       </div></div>
       <ol class="installc-steps">
         <li>Tap <b>Share</b> <span class="ios-share">⎋</span> in Safari's bar</li>
         <li>Scroll and tap <b>Add to Home Screen</b></li>
-        <li>Tap <b>Add</b> — done</li>
+        <li>Tap <b>Add</b> to finish</li>
       </ol>
     </div></div>`;
   }
@@ -197,7 +197,7 @@ function installCardHTML(){
       <button class="installc-x" data-installx aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="installc-h"><img src="/icon-white-512.png?v=2" alt=""><div>
         <b>Add LABS to your home screen</b>
-        <span>Opens full-screen, like an app. No download.</span>
+        <span>Opens full screen, like an app.</span>
       </div></div>
       <button class="btn green wide" data-installgo>Add to home screen</button>
     </div></div>`;
@@ -241,12 +241,12 @@ async function doInstall(){
    makes a feed jump around while it loads. */
 function loadImage(file){
   return new Promise((resolve,reject)=>{
-    if(!file.type.startsWith("image/"))return reject(new Error("Not an image"));
+    if(!file.type.startsWith("image/"))return reject(new Error("This file isn't an image."));
     const fr=new FileReader();
-    fr.onerror=()=>reject(new Error("Couldn't read that file"));
+    fr.onerror=()=>reject(new Error("Couldn't read this file. Try another one."));
     fr.onload=()=>{
       const img=new Image();
-      img.onerror=()=>reject(new Error("Couldn't decode that image"));
+      img.onerror=()=>reject(new Error("Couldn't open this image. Try another one."));
       img.onload=async()=>{try{await img.decode()}catch(e){}imgWarm(img);resolve({img,dataUrl:fr.result})};   // decoded and drawn once before any copy (app/media/images)
       img.src=fr.result;
     };

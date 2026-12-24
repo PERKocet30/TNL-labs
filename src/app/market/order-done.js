@@ -17,12 +17,12 @@ function orderDoneHTML(){
   const ic=`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${wait?'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>':'<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg>`;
   const top=`${screenHead({back:{attrs:'data-mv="browse"',label:"Market"},title:wait?"Payment":"Your order"})}<div class="od-top"><div class="od-ic${wait?" wait":""}">${ic}</div>
     <h2 class="od-h">${wait?"Payment processing":"Order confirmed"}</h2>
-    <p class="od-p">${wait?"Your bank is still clearing it. We'll tell you and the seller the moment it lands — nothing to do.":
-      rows&&rows.length?`Thanks — <b>${esc(rows[0].other.displayName)}</b> has been told to ship it.`:"Thanks — the seller has been told to ship it."}</p></div>`;
+    <p class="od-p">${wait?"Your bank is processing the payment. We'll notify you and the seller when it completes.":
+      rows&&rows.length?`Thank you.  <b>${esc(rows[0].other.displayName)}</b> has been notified.`:"Thank you. The seller has been notified."}</p></div>`;
   if(!rows)return `<div class="scroll od">${top}<div class="od-card">${skel()}</div></div>`;
   const items=rows.reduce((n,o)=>n+o.amount,0), ship=rows.reduce((n,o)=>n+o.shipping,0), o0=rows[0]||{};
-  const steps=[["Ships","The seller packs it and adds tracking — it shows in your notifications."],
-    ["Arrives","Tap Received in your orders when it's with you."],["Review","Tell people how it went. Only buyers can."]];
+  const steps=[["Ships","The seller ships your order and adds tracking. We'll notify you."],
+    ["Arrives","When it arrives, tap Received in your orders."],["Review","Share your experience with other buyers."]];
   return `<div class="scroll od">${top}
     ${rows.length?`<div class="od-card">
       ${rows.map(o=>`<div class="od-item"><img class="ordimg" src="${esc(o.listing.images[0]||"")}" alt="">

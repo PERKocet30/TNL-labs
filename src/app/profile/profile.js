@@ -1,4 +1,4 @@
-/* PROFILE v2026-11-14: your own empty Work tab is one line and one black button, Post your first work (design language v2.2: an empty screen has one line and one button — 92 of 180 left an empty profile in a month). v2026-10-28: a Lab Lead's profile says which labs they lead (tap → the lab). v2026-10-20: the head comes from the screen kit (app/core/kit.js); Follow is the black main action */
+/* PROFILE v2026-11-14: your own empty Work tab is one line and one black button, Create your first post (design language v2.2: an empty screen has one line and one button — 92 of 180 left an empty profile in a month). v2026-10-28: a Lab Lead's profile says which labs they lead (tap → the lab). v2026-10-20: the head comes from the screen kit (app/core/kit.js); Follow is the black main action */
 function workCardHTML(p, collab, K, pinned) {
   K = K || KIND;
   const accepted = p.collaborators.filter(c => c.status === "accepted");
@@ -44,7 +44,7 @@ function profileSongs(){
 }
 function musicTabHTML(mine){
   const T=profileSongs(), pin=PROFILE.pinnedTrack;
-  if(!T.length)return `<div class="empty">${mine?"Your music lives here. Upload a song from + Post → Add music, or in // Music.":"No music yet."}</div>`;
+  if(!T.length)return `<div class="empty">${mine?"Your songs appear here. Upload one from a new post or in // Music.":"No music yet"}</div>`;
   const plays=T.reduce((n,t)=>n+(t.plays||0),0), cur=T.find(trkOn);
   return `<div class="pmus">
     <div class="pmus-top"><button class="pmus-play" data-pftrk="${(cur||T[0]).id}" aria-label="${cur?"Pause":"Play"}">${cur?DI.pause:DI.play}</button>
@@ -68,15 +68,15 @@ const SONG_PIN=di('<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',18);   // drawn, 
 function songMenu(t){
   const mine=PROFILE&&PROFILE.user.username===myName(), pinned=PROFILE&&PROFILE.pinnedTrack===t.id;
   openPicker({title:t.title,items:[
-    {label:"Share song",sub:"A link that shows the cover and plays — Instagram DMs included",icon:DI.out,act:"share"},
-    ...(mine?[{label:pinned?"Unpin":"Pin to top",sub:pinned?"Back in with the rest":"First on your Music tab",icon:SONG_PIN,act:"pin"}]:[])],
+    {label:"Share song",sub:"A link with the cover that plays anywhere",icon:DI.out,act:"share"},
+    ...(mine?[{label:pinned?"Unpin":"Pin to top",sub:pinned?"Move it back to the list":"Show it first on your Music tab",icon:SONG_PIN,act:"pin"}]:[])],
     onPick:async it=>{
       if(it.act==="share")return shareMenu({title:t.title+" — @"+(t.by&&t.by.username||""),link:songLink(t),story:`/tr/${t.id}/story.jpg`});
       try{const d=await req("/api/me/pinned-track",{method:"POST",body:{trackId:pinned?null:t.id}});
         if(PROFILE){PROFILE.pinnedTrack=d.pinnedTrack;PROFCACHE.delete(PROFILE.user.username)}
         toast(pinned?"Unpinned":"Pinned to the top");render()}catch(e){toast(e.message)}}});
 }
-/* Post your first work: the same + Post as the Get started list (gsPost). */
+/* Create your first post: the same + Post as the Get started list (gsPost). */
 (function wireProfileFirst(){
   document.addEventListener("click",e=>{const b=e.target.closest("[data-pfirst]");if(!b)return;e.preventDefault();gsPost()});
 })();
@@ -151,11 +151,11 @@ function sheetHTML(){const u=PROFILE.user,l=levelFor(u.rep);
   </div>
 
   ${PTAB==="music"&&!ld?musicTabHTML(mine)
-  :PTAB==="shop"?`<div class="mkt-grid" style="padding:14px 0 30px">${PROFLISTINGS===null?`${skel("tiles")}`:PROFLISTINGS.length?PROFLISTINGS.map(mktCardHTML).join(""):`<div class="empty">${mine?"Nothing listed yet. Head to Market → Sell to put something up.":"Not selling anything right now."}</div>`}</div>`
+  :PTAB==="shop"?`<div class="mkt-grid" style="padding:14px 0 30px">${PROFLISTINGS===null?`${skel("tiles")}`:PROFLISTINGS.length?PROFLISTINGS.map(mktCardHTML).join(""):`<div class="empty">${mine?"No listings yet. To create one, go to Market and tap Sell.":"No listings yet"}</div>`}</div>`
   :ld?`<div class="worklist asgrid">${[0,1,2].map(()=>`<div class="work skel"><div class="skelbar"></div></div>`).join("")}</div>`
   :list.length?`<div class="worklist ${K.grid?"asgrid":""}">${list.map(p=>workCardHTML(p,PTAB==="collabs",K,PTAB==="work"&&pins.includes(Number(p.id)))).join("")}</div>`
-  :PTAB==="work"&&mine&&!st.posts?`<div class="empty pf-first"><p>Your work lives here.</p><button class="btn pf-firstb" data-pfirst>Post your first work</button></div>`
-  :`<div class="empty">${PTAB==="collabs"?"No collabs yet.":mine?K.empty+" Hit + Post and it lands here.":esc(K.empty)}</div>`}
+  :PTAB==="work"&&mine&&!st.posts?`<div class="empty pf-first"><p>Your posts appear here.</p><button class="btn pf-firstb" data-pfirst>Create your first post</button></div>`
+  :`<div class="empty">${PTAB==="collabs"?"No collabs yet":mine?K.empty+". Posts you create appear here.":esc(K.empty)}</div>`}
 </div></div>`}
 
 /* ---- wiring ---- */

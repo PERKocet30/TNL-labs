@@ -102,7 +102,7 @@ app.get("/api/admin/events/:id/vote-mail", auth, admin, (req, res) => {
 });
 app.post("/api/admin/events/:id/vote-mail-preview", auth, admin, async (req, res) => {
   const ev = evAdminRow(req, res); if (!ev) return;
-  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't set up yet (RESEND_API_KEY in Railway → Variables)." });
+  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't available (RESEND_API_KEY in Railway → Variables)." });
   if (!evvStart(ev)) return res.status(400).json({ error: "This event has no voting stage." });
   const { voteOpenSubject } = await import("./mail.js");
   const me = db.prepare(`SELECT id, email, username, display_name, mail_key FROM users WHERE id = ?`).get(req.user.id);

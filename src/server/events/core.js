@@ -259,11 +259,11 @@ function tickEvent(ev, now = Date.now()) {
           db.prepare(`INSERT OR REPLACE INTO event_matchups (event_id, round, slot, a_entry, b_entry) VALUES (?,?,?,?,?)`)
             .run(ev.id, 1, s, field[order[2 * s] - 1].id, field[order[2 * s + 1] - 1].id);
       }
-      for (const e of ranked) evNotify(e.user_id, ev, field.includes(e) ? `you're in the bracket — seed ${e.seed} of ${size}.` : "you didn't make the bracket this time. Thank you for entering.", e.post_id);
+      for (const e of ranked) evNotify(e.user_id, ev, field.includes(e) ? `you're in the bracket as seed ${e.seed} of ${size}.` : "you didn't make the bracket this time. Thank you for entering.", e.post_id);
     } else {
       const n = Math.max(2, Math.min(ev.finalists, ranked.length));
       st.finalists = ranked.slice(0, n).map((e) => e.id);
-      for (const e of ranked) evNotify(e.user_id, ev, st.finalists.includes(e.id) ? "you're a finalist." : "you didn't make the final this time. Thank you for entering.", e.post_id);
+      for (const e of ranked) evNotify(e.user_id, ev, st.finalists.includes(e.id) ? "you're a finalist." : "your entry didn't advance to the final. Thank you for entering.", e.post_id);
     }
     st.qualified = true; changed = true;
   }

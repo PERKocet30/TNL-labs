@@ -26,12 +26,12 @@ function pdList(){try{const a=JSON.parse(localStorage.getItem(pdKey())||"[]");re
 function pdPut(a){try{localStorage.setItem(pdKey(),JSON.stringify(a.slice(0,20)));return true}catch(e){return false}}
 const PD_KEEP=["body","imgs","vid","cover","vedit","vw","vh","track","musStart","ch","collabs","tags","location","commentsOff","products"];
 function pdSave(c){
-  if(c.upN||c.vidbusy){toast("Wait for the upload to finish, then save");return false}
+  if(c.upN||c.vidbusy){toast("Your upload is still in progress. Save when it finishes.");return false}
   const d={id:c.draftId||("d"+Date.now()),at:Date.now()};
   for(const k of PD_KEEP)if(c[k]!==undefined)d[k]=c[k];
   d.imgs=(d.imgs||[]).map(({busy,...im})=>im);
   const ok=pdPut([d,...pdList().filter(x=>x.id!==d.id)]);
-  toast(ok?"Saved to drafts":"Couldn't save the draft");return ok;
+  toast(ok?"Saved to drafts":"Couldn't save your draft. Try again.");return ok;
 }
 function pdDelete(id){if(id)pdPut(pdList().filter(x=>x.id!==id))}
 function pdRowHTML(c){
@@ -53,11 +53,11 @@ async function pcLeave(){
   if(c.edit)return pceLeave(c);   // editing a post: discard changes or keep editing (app/compose/post-edit)
   if(c.busy)return false;
   if(pcDirty()){
-    const v=await uiChoose(c.draftId?"Save changes to this draft?":"Save this post as a draft?","",[
+    const v=await uiChoose(c.draftId?"Save changes to draft?":"Save as draft?","",[
       {v:"save",label:"Save draft",strong:true},{v:"discard",label:"Discard",danger:true},{v:null,label:"Keep editing"}]);
     if(!v||PCOMPOSE!==c)return false;
     if(v==="save"&&!pdSave(c))return false;
-    if(v==="discard"&&c.draftId&&await uiConfirm("Delete this draft too?","",{okLabel:"Delete draft",cancelLabel:"Keep draft",danger:true}))pdDelete(c.draftId);
+    if(v==="discard"&&c.draftId&&await uiConfirm("Delete draft?","",{okLabel:"Delete draft",cancelLabel:"Keep draft",danger:true}))pdDelete(c.draftId);
   }
   c.dead=true;pedClose();PCOMPOSE=null;return true;
 }
@@ -98,7 +98,7 @@ function pqProg(c){
 function pqHTML(c,i){
   const th=c.imgs[0]?c.imgs[0].thumb:c.cover||"";
   const label=c.state==="done"?"Posted"+(c.sent?` · ${c.sent} invite${c.sent>1?"s":""} sent`:"")
-    :c.state==="failed"?"Couldn't post — saved to drafts":"Posting…";
+    :c.state==="failed"?"Couldn't post. Saved to drafts.":"Posting…";
   return `<div class="pq pq-${c.state}" role="status">
     ${th?`<img src="${esc(th)}" alt="">`:`<span class="pq-t">Aa</span>`}
     <div class="pq-m"><b>${esc(label)}</b>${c.state==="done"||c.state==="failed"?"":`<i><u style="transform:scaleX(${pqProg(c).toFixed(3)})"></u></i>`}</div>

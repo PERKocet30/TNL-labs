@@ -86,11 +86,11 @@ app.get("/api/admin/network", auth, admin, rateLimit({ max: 30, windowMs: 60000,
   const wk = now - 7 * DAYMS;
   const SEC = (id, name, does, value, label) => ({ id, name, does, value, label, needs: todo[id] || [] });
   const sections = [
-    SEC("people", "Members", "Everyone on LABS — accounts, standing, the globe", M.members(), "members"),
+    SEC("people", "Members", "Accounts, activity, and locations", M.members(), "members"),
     SEC("market", "Market", "Orders, listings and sellers", n(`SELECT COUNT(*) n FROM listings WHERE status = 'active'`), "listings live"),
     SEC("content", "Content", "Posts, comments and reports", n(`SELECT COUNT(*) n FROM posts WHERE created_at > ?`, wk), "posts this week"),
     SEC("events", "Events", "The tournament", live, "live now"),
-    SEC("instagram", "Instagram", "@tnl.labs — reach and the inbox", n(`SELECT COUNT(*) n FROM ig_conversations WHERE updated_at > ?`, wk), "chats this week"),
+    SEC("instagram", "Instagram", "@tnl.labs: reach and inbox", n(`SELECT COUNT(*) n FROM ig_conversations WHERE updated_at > ?`, wk), "chats this week"),
     SEC("knowledge", "Knowledge", "What LABS knows about itself", n(`SELECT COUNT(*) n FROM knowledge WHERE archived = 0`), "entries"),
     SEC("echo", "Help desk", "Members' questions to Echo, and the ones it hands you", n(`SELECT COUNT(*) n FROM echo_handoffs WHERE status = 'open'`), "handed to you"),
     SEC("analytics", "Analytics", "How people use LABS", n(`SELECT COUNT(DISTINCT user_id) n FROM member_days WHERE day >= ?`, Math.floor(wk / DAYMS)), "active this week"),

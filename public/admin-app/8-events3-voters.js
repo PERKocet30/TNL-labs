@@ -1,11 +1,11 @@
 /* LABS admin · Events · Who voted v1.0 — 2026-10-30. "See who voted for you specifically, and who keeps voting."
    Each piece with its voters — tap a piece to open the list. A voter who has come back every day since their
-   first vote is a regular. Admins only: members never see who voted for them. server/trust/signals-admin.js. */
+   first vote is a regular. Admin access required: members never see who voted for them. server/trust/signals-admin.js. */
 LOADERS.voters = async () => { D.voters = EVID ? await req("/api/admin/events/" + EVID + "/voters").catch(() => null) : null; };
 function votersHTML() {
   const V = D.voters;
   if (!V) return "";
-  const head = `<h2 class="sec">Who voted for each piece <span class="mono">tap a piece · regulars came back every day since their first vote</span></h2>`;
+  const head = `<h2 class="sec">Votes by entry <span class="mono">Tap an entry to see its voters</span></h2>`;
   if (!V.entries.some((e) => e.voters.length)) return head + `<div class="panel"><div class="empty">No votes yet.</div></div>`;
   const when = (t) => { const a = ago(t); return a === "now" ? "just now" : /\d$|[mhd]$/.test(a) && /^\d/.test(a) ? a + " ago" : a; };
   const voter = (v) => `<div class="li"><div class="b"><b style="font-weight:500"><span data-person="${esc(v.username)}" style="cursor:pointer;text-decoration:underline">@${esc(v.username)}</span>${v.regular ? ` <span class="tag on">regular</span>` : ""}</b>

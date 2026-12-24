@@ -125,7 +125,7 @@ const evmSoon = (id) => setImmediate(() => evmRun(id));
 /* The admin's own copy, to see it before members do. */
 app.post("/api/admin/events/:id/mail-preview", auth, admin, async (req, res) => {
   const ev = evAdminRow(req, res); if (!ev) return;
-  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't set up yet (RESEND_API_KEY in Railway → Variables)." });
+  if (!MAIL_ENABLED) return res.status(400).json({ error: "Email isn't available (RESEND_API_KEY in Railway → Variables)." });
   const me = db.prepare(`SELECT id, email, username, display_name, mail_key FROM users WHERE id = ?`).get(req.user.id);
   const r = await sendEventOpenEmail(me.email, "[Preview] " + eventOpenSubject(ev.title), evmEmail(ev, me), evmUnsub(me));
   if (!r.sent) return res.status(502).json({ error: r.error || "It didn't send." });
@@ -139,18 +139,18 @@ app.post("/api/admin/events/:id/mail-preview", auth, admin, async (req, res) => 
 const evmByKey = (k) => (/^[a-f0-9]{36}$/.test(String(k || "")) ? db.prepare(`SELECT id, mail_off FROM users WHERE mail_key = ?`).get(String(k)) : null);
 const evmPage = (k, off, done) => lookPage({
   title: "LABS emails", center: true,
-  body: `${lookEyebrow("Email")}<h1>${off ? (done ? "You're unsubscribed" : "You're already unsubscribed") : (done ? "You're back on the list" : "Unsubscribe?")}</h1>
-<p class="p">${off ? "You won't get emails about tournaments or reminders to finish your page. Emails about your account, like password resets, still come." : done ? "You'll get an email when the next tournament opens, and a reminder if your page has gaps." : "You'll stop getting emails about tournaments and reminders to finish your page. Emails about your account still come."}</p>
-<form method="post" action="/mail/${off ? "on" : "off"}?k=${lookEsc(k)}"><button class="btn block${off ? "" : " acc"}" type="submit">${off ? "Turn them back on" : "Unsubscribe"}</button></form>`,
+  body: `${lookEyebrow("Email")}<h1>${off ? (done ? "You're unsubscribed" : "You're already unsubscribed") : (done ? "You're subscribed" : "Unsubscribe?")}</h1>
+<p class="p">${off ? "You won't get emails about tournaments or reminders to finish your page. You\'ll still get account emails, such as password resets." : done ? "You'll get an email when the next tournament opens, and a reminder if your page has gaps." : "You'll stop getting emails about tournaments and reminders to finish your page. You'll still get account emails."}</p>
+<form method="post" action="/mail/${off ? "on" : "off"}?k=${lookEsc(k)}"><button class="btn block${off ? "" : " acc"}" type="submit">${off ? "Resubscribe" : "Unsubscribe"}</button></form>`,
 });
 app.get("/mail/off", (req, res) => {
   const u = evmByKey(req.query.k);
-  if (!u) return res.status(404).send(lookNotFound("This unsubscribe link doesn't work."));
+  if (!u) return res.status(404).send(lookNotFound("This unsubscribe link isn't valid."));
   res.set("Cache-Control", "no-store").send(evmPage(req.query.k, !!u.mail_off, false));
 });
 for (const [path, off] of [["/mail/off", 1], ["/mail/on", 0]]) app.post(path, (req, res) => {
   const u = evmByKey(req.query.k);
-  if (!u) return res.status(404).send(lookNotFound("This unsubscribe link doesn't work."));
+  if (!u) return res.status(404).send(lookNotFound("This unsubscribe link isn't valid."));
   db.prepare(`UPDATE users SET mail_off = ? WHERE id = ?`).run(off, u.id);
   res.set("Cache-Control", "no-store").send(evmPage(req.query.k, !!off, true));
 });

@@ -34,7 +34,7 @@ function pceMediaHTML(c){
 }
 async function pceSave(c){
   if(c.busy)return;
-  if(!(c.body||"").trim()&&!c.imgs.length&&!c.vid){toast("Write something");return}
+  if(!(c.body||"").trim()&&!c.imgs.length&&!c.vid){toast("Add some text first.");return}
   c.busy=true;render();
   try{
     const d=await req("/api/posts/"+c.edit,{method:"PATCH",body:{full:true,body:(c.body||"").trim(),channel:c.ch?c.ch.id:"profile",
@@ -48,7 +48,7 @@ async function pceSave(c){
 /* Cancel / back: nothing changed closes; changes ask first */
 async function pceLeave(c){
   if(c.busy)return false;
-  if(pceSnap(c)!==c.orig&&!await uiConfirm("Discard your changes?","",{okLabel:"Discard",cancelLabel:"Keep editing",danger:true}))return false;
+  if(pceSnap(c)!==c.orig&&!await uiConfirm("Discard changes?","",{okLabel:"Discard",cancelLabel:"Keep editing",danger:true}))return false;
   if(PCOMPOSE!==c)return false;
   c.dead=true;pedClose();PCOMPOSE=null;POSTOPEN=c.back||null;return true;
 }

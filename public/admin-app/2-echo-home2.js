@@ -21,12 +21,12 @@ async function ehAttach(files) {
   EH.att = EH.att || [];
   for (const file of files.slice(0, 4 - EH.att.length)) {
     const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!pdf && !/^image\//.test(file.type)) { toast("A photo or a PDF"); continue; }
-    if (pdf && file.size > 8 * 1024 * 1024) { toast("That PDF is over 8MB"); continue; }
+    if (!pdf && !/^image\//.test(file.type)) { toast("You can attach photos and PDFs."); continue; }
+    if (pdf && file.size > 8 * 1024 * 1024) { toast("PDFs must be 8 MB or smaller."); continue; }
     const a = { kind: pdf ? "pdf" : "image", name: file.name, preview: "", url: "" }; EH.att.push(a); ehPaintFoot();
     try { const data = await ehShrink(file); if (!pdf) a.preview = data; ehPaintFoot();
       const up = await req("/api/echo/attach", { method: "POST", body: { data, name: file.name } }); a.url = up.url; a.kind = up.kind === "pdf" ? "pdf" : "image"; }
-    catch (e) { EH.att = EH.att.filter((x) => x !== a); toast(e.message || "Couldn’t attach that"); }
+    catch (e) { EH.att = EH.att.filter((x) => x !== a); toast(e.message || "Couldn’t attach this file. Try again."); }
     ehPaintFoot();
   }
 }
@@ -40,9 +40,9 @@ function ehDictate() {
   const base = EH.draft ? EH.draft.replace(/\s+$/, "") + " " : ""; let finals = "";
   rec.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finals += r[0].transcript + " "; else interim += r[0].transcript; }
     EH.draft = (base + finals + interim).replace(/\s+/g, " ").trimStart(); const d = $("#ehdraft"); if (d) { d.value = EH.draft; d.dispatchEvent(new Event("input")); } };
-  rec.onerror = (e) => { if (e.error === "not-allowed") toast("Allow the microphone in your browser"); };
+  rec.onerror = (e) => { if (e.error === "not-allowed") toast("Microphone access is off. Turn it on in your browser settings."); };
   rec.onend = () => { EH.rec = null; EH.listening = false; ehPaintFoot(); };
-  try { rec.start(); EH.rec = rec; EH.listening = true; ehPaintFoot(); } catch (e) { toast("Can’t listen right now"); }
+  try { rec.start(); EH.rec = rec; EH.listening = true; ehPaintFoot(); } catch (e) { toast("Voice input isn’t available right now."); }
 }
 /* an answer as words to say: no markdown, a link is "a link" (2-echo-voice.js uses it too) */
 const ehPlain = (text) => String(text || "").replace(/\*\*|`|^#+\s*/gm, "").replace(/^\s*[-*•]\s+/gm, "").replace(/https?:\/\/\S+/g, "a link").trim();
@@ -55,20 +55,20 @@ function ehSay(text) {
 function ehVoiceToggle() {
   const on = !ehVoiceOn(); try { localStorage.setItem("tnl-echo-voice", on ? "1" : "0"); } catch (e) {}
   if (!on) { try { speechSynthesis.cancel(); } catch (e) {} }
-  toast(on ? "Echo will read answers aloud" : "Echo is quiet"); paint();
+  toast(on ? "Read aloud is on" : "Read aloud is off"); paint();
   if (on) { const last = [...EH.data.turns].reverse().find((t) => t.text && !t.failed); if (last) ehSay(last.text); }
 }
 async function ehPickModel(id) {
   if (!id || id === EH.data.model) return;
-  try { const r = await req("/api/echo/model", { method: "POST", body: { model: id } }); EH.data.model = r.model; ehPaintFoot(); toast(r.name + " from your next message"); } catch (e) { toast(e.message); ehPaintFoot(); }
+  try { const r = await req("/api/echo/model", { method: "POST", body: { model: id } }); EH.data.model = r.model; ehPaintFoot(); toast(r.name + " will respond to your next message"); } catch (e) { toast(e.message); ehPaintFoot(); }
 }
 /* New conversation, and Recents. The one you leave is kept — Recents brings it back; only its waiting cards are put away, so that's asked. */
 async function ehLeave() {
-  if (EH.busy) { toast("Echo is still answering"); return false; }
+  if (EH.busy) { toast("Echo is still responding"); return false; }
   if (!EH.data || !EH.data.turns) EH.data = await req("/api/echo").catch((e) => ({ error: e.message }));
   if (!ehOn()) { go("echohome"); return false; }
   const waiting = EH.data.turns.reduce((n, t) => n + (t.proposals || []).filter((p) => p.status === "pending").length, 0);
-  if (waiting && !(await modal({ title: "Leave this conversation?", body: `${waiting === 1 ? "A card is" : waiting + " cards are"} still waiting for you here and will be marked Not now. The conversation stays in Recents.`, ok: "Leave it" }))) return false;
+  if (waiting && !(await modal({ title: "Leave conversation?", body: `${waiting === 1 ? "A card is" : waiting + " cards are"} still waiting for you here and will be marked Not now. The conversation stays in Recents.`, ok: "Leave" }))) return false;
   return !EH.busy;
 }
 function ehShow(turns, keep = false) {
@@ -102,12 +102,12 @@ async function ehRecover({ q, brief, att, known, seq, err }) {
     const t = findNew(d.turns || []);
     if (!t) { if (i >= 3) break; continue; }   // not on the server after ~13s: it never arrived
     if (t.text || t.failed) { EH.data.turns = d.turns; if (brief) EH.data.briefToday = true; if (t.text && !t.failed) ehSay(t.text); return; }
-    const p = pending(); if (p) { p.status = "Still working on it"; const w = $(`[data-ehturn="${p.id}"] .eh-work span`); if (w) w.textContent = p.status; }
+    const p = pending(); if (p) { p.status = "Still working"; const w = $(`[data-ehturn="${p.id}"] .eh-work span`); if (w) w.textContent = p.status; }
   }
   if (stale()) return;
   const i = EH.data.turns.findIndex((x) => x.pending); if (i >= 0) EH.data.turns.splice(i, 1);
   const why = /load failed|failed to fetch|network/i.test(String(err && err.message)) ? "the connection dropped" : String((err && err.message) || "something went wrong").replace(/\.$/, "");
-  EH.data.turns.push({ id: "f" + Date.now(), asked: q, label: brief ? "brief" : "", files: att.filter((a) => a.url).map((a) => ({ url: a.url, kind: a.kind, name: a.name })), kind: "brain", text: brief ? `The brief didn’t come through (${why}). Tap Brief me to try again.` : `That didn’t reach Echo (${why}). Your words are back in the box — send them again.`, failed: true, tools: [], proposals: [] });
+  EH.data.turns.push({ id: "f" + Date.now(), asked: q, label: brief ? "brief" : "", files: att.filter((a) => a.url).map((a) => ({ url: a.url, kind: a.kind, name: a.name })), kind: "brain", text: brief ? `The brief didn’t come through (${why}). Tap Brief me to try again.` : `That didn’t reach Echo (${why}). Your message is back in the text box. Try sending it again.`, failed: true, tools: [], proposals: [] });
   if (!brief && !EH.draft.trim()) { EH.draft = q; EH.att = att; }
 }
 /* Back on the page (the phone was locked, or Echo answered in Messages): read the conversation again. */

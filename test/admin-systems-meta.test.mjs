@@ -102,7 +102,7 @@ try {
   t("the hours to post", /online most around 9pm, 8pm, 1pm/.test(todo));
   t("reels reach more — more of those", /Reels reach about \d+× more than/.test(todo));
   t("reached a lot, few link taps", /only 9 tapped the link/.test(todo));
-  t("no Story up", /No Story up right now/.test(todo));
+  t("no Story up", /No active Story/.test(todo));
   t("the post that reached most, with its link", /reached most lately \(6,200 people\): "Believe your own hype\."/.test(todo) && M.todo.find((x) => /reached most/.test(x.text)).url === "https://www.instagram.com/reel/def/");
   t("the shop's rejections", /1 piece can't be tagged on Instagram: Image too small/.test(todo));
 
@@ -136,7 +136,7 @@ try {
   const page = readFileSync(join(ROOT, "public/admin-app/7-systems3-meta.js"), "utf8"), html = readFileSync(join(ROOT, "public/admin.html"), "utf8");
   t("its own script, after Google", /7-systems2-google\.js.*\n.*7-systems3-meta\.js/.test(html));
   t("says plainly when the token isn't set", /META_ACCESS_TOKEN/.test(page));
-  t("an empty card gives Meta's reason — no more \"needs 100+ followers\" on an account with thousands", !page.replace(/\/\*[\s\S]*?\*\//g, "").includes("needs 100+ followers") && page.includes("Meta didn't give this: ") && page.includes("F.reachMiss") && page.includes("new in 28 days"));
+  t("an empty card gives Meta's reason — no more \"needs 100+ followers\" on an account with thousands", !page.replace(/\/\*[\s\S]*?\*\//g, "").includes("needs 100+ followers") && page.includes("Not available from Meta: ") && page.includes("F.reachMiss") && page.includes("new in 28 days"));
 } finally { srv.kill(); fake.close(); }
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

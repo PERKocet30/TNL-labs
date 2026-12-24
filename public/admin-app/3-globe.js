@@ -27,7 +27,7 @@ async function globeLoad() {
 const glPlaced = () => (D.globe?.countries || []).filter((g) => GLOBE_AT[g.c]);
 function glPickHTML() {
   const g = (D.globe?.countries || []).find((x) => x.c === GL.pick);
-  if (!g) return `<span class="dim">Drag to spin · tap a dot</span>`;
+  if (!g) return `<span class="dim">Drag to rotate · Tap a dot</span>`;
   return `<b>${esc(glName(g.c))}</b><span>${num(g.members)} member${g.members === 1 ? "" : "s"} · ${num(g.active)} seen in ${RANGE} days${g.today ? ` · <em>${num(g.today)} today</em>` : ""}</span>${g.cities.length ? `<span class="dim">${g.cities.map(([c, n]) => `${esc(c)} ${n}`).join(" · ")}</span>` : ""}`;
 }
 function globeHTML() {
@@ -36,11 +36,11 @@ function globeHTML() {
   if (d.error) return "";
   const top = d.countries.slice(0, 8), most = Math.max(1, ...top.map((g) => g.members));
   return `<section class="rc gl" id="globe"><header><h3>Where members are</h3><span class="mono">${num(d.placed)} of ${num(d.total)} placed</span></header>
-    <div class="gl-b"><div class="gl-w"><canvas id="glcv" role="img" aria-label="A globe of where members sign in from"></canvas></div>
+    <div class="gl-b"><div class="gl-w"><canvas id="glcv" role="img" aria-label="A globe of where members log in from"></canvas></div>
     <div class="gl-side"><div class="gl-pick" id="glpick">${glPickHTML()}</div>
     ${top.length ? `<ol class="gl-list">${top.map((g) => `<li><button data-glc="${esc(g.c)}" class="${g.c === GL.pick ? "on" : ""}"><span class="gl-n">${esc(glName(g.c))}</span><span class="gl-bar"><i style="width:${Math.max(4, Math.round((g.members / most) * 100))}%"></i></span><span class="mono">${num(g.members)}</span></button></li>`).join("")}</ol>`
-      : `<p class="dim gl-none">No places yet. A member's country is noted when they join, sign in or vote.</p>`}
-    <p class="dim gl-note">A member's latest join, sign-in or vote, by the network's country.${d.total > d.placed ? ` ${num(d.total - d.placed)} haven't been placed yet.` : ""}</p></div></div></section>`;
+      : `<p class="dim gl-none">No places yet. A member's country is noted when they join, log in, or vote.</p>`}
+    <p class="dim gl-note">Based on where each member last joined, logged in, or voted.${d.total > d.placed ? ` ${num(d.total - d.placed)} haven't been placed yet.` : ""}</p></div></div></section>`;
 }
 function glGo(c) {
   const at = GLOBE_AT[c]; GL.pick = c; GL.idle = performance.now(); GL.vel = 0;

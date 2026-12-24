@@ -22,7 +22,7 @@ function sysMapNodes(req) {
 
   /* LABS itself: the server */
   const srvH = errs("server", now - H), srvD = errs("server", now - DAYMS), slow = n(`SELECT COUNT(*) n FROM slow_requests WHERE at >= ?`, now - DAYMS);
-  const server = { id: "labs", name: "LABS", does: "The app's server — every page and request", state: srvH >= 3 ? "warn" : "on",
+  const server = { id: "labs", name: "LABS", does: "Serves every page and request", state: srvH >= 3 ? "warn" : "on",
     line: srvH >= 3 ? `${srvH} server errors in the last hour` : `Up ${Math.floor(process.uptime() / 3600)}h, ${srvD ? `${srvD} errors today` : "no errors today"}`,
     facts: [["Up for", `${Math.floor(process.uptime() / 3600)}h ${Math.floor((process.uptime() % 3600) / 60)}m`], ["Memory", Math.round(process.memoryUsage().rss / 1048576) + " MB"],
       ["Server errors · 24h", srvD], ["Slow or failed requests · 24h", slow], ["Node", process.version]], go: "health" };
@@ -36,15 +36,15 @@ function sysMapNodes(req) {
 
   /* Cloudflare: in front of everything */
   const viaCf = !!req.get("cf-ray"), cities = n(`SELECT COUNT(*) n FROM member_signals WHERE city != '' AND at >= ?`, now - 7 * DAYMS), ts = !!tsSiteKey();
-  const cloudflare = { id: "cloudflare", name: "Cloudflare", does: "In front of tnllabs.com — the address, the shield, where visitors are",
+  const cloudflare = { id: "cloudflare", name: "Cloudflare", does: "DNS, security, and visitor location for tnllabs.com",
     state: viaCf ? "on" : "off", line: viaCf ? `Traffic comes through it${ts ? " · bot check on" : ""}` : "This request didn't come through Cloudflare",
     facts: [["Traffic through it", viaCf ? "yes" : "no"], ["Bot check (Turnstile)", ts ? "on" : "off"], ["City of visitors", cities ? "on" : "off — Rules → Managed Transforms"]], go: "settings" };
 
   /* Railway: hosting, and the volume the database lives on */
   const onVol = !!process.env.TNL_DATA;
   const railway = { id: "railway", name: "Railway", does: "Runs the server; deploys every Push", state: "on", line: "Hosting LABS", facts: [], go: "systems" };
-  const volume = { id: "data", name: "Database", does: "Members, posts, orders — on Railway's volume", state: onVol ? "on" : "warn",
-    line: onVol ? `${mb(dbBytes)} on the volume` : "Not on the volume — data would be lost on a deploy",
+  const volume = { id: "data", name: "Database", does: "Members, posts, and orders, stored on Railway's volume", state: onVol ? "on" : "warn",
+    line: onVol ? `${mb(dbBytes)} on the volume` : "Not on the volume. Data would be lost on a deploy.",
     facts: [["Size", mb(dbBytes)], ["On the volume", onVol ? "yes" : "no"], ["Members", n(`SELECT COUNT(*) n FROM users`)]], go: "health" };
   const github = { id: "github", name: "GitHub", does: "The code; tests every change before a Push", state: "on", line: "The code", facts: [], go: "systems" };
 
@@ -52,20 +52,20 @@ function sysMapNodes(req) {
   const payD = errs("pay", now - DAYMS), paid7 = n(`SELECT COUNT(*) n FROM orders WHERE created_at >= ? AND status IN ('paid','shipped','complete')`, now - 7 * DAYMS);
   const lastOrder = n(`SELECT MAX(created_at) n FROM orders`);
   const stripe = { id: "stripe", name: "Stripe", does: "Payments and sellers' payouts", state: !PAYMENTS_ENABLED ? "off" : payD ? "warn" : "on",
-    line: !PAYMENTS_ENABLED ? "No key — STRIPE_SECRET_KEY in Railway" : payD ? `${payD} payment error${payD === 1 ? "" : "s"} today` : `${paid7} order${paid7 === 1 ? "" : "s"} this week`,
+    line: !PAYMENTS_ENABLED ? "Not set up. Add STRIPE_SECRET_KEY in Railway." : payD ? `${payD} payment error${payD === 1 ? "" : "s"} today` : `${paid7} order${paid7 === 1 ? "" : "s"} this week`,
     facts: [["Orders · 7 days", paid7], ["Last order", ago(lastOrder)], ["Payment errors · 24h", payD]], go: "market" };
 
   /* Resend: email */
   const mailD = errs("mail", now - DAYMS), lastMail = n(`SELECT MAX(last_at) n FROM nudge_mail`);
-  const resend = { id: "resend", name: "Resend", does: "Email — sign-up codes, resets, nudges, the Monday email", state: !MAIL_ENABLED ? "off" : mailD ? "warn" : "on",
-    line: !MAIL_ENABLED ? "No key — RESEND_API_KEY in Railway" : mailD ? `${mailD} email${mailD === 1 ? "" : "s"} failed today` : "Sending",
+  const resend = { id: "resend", name: "Resend", does: "Account emails, reminders, and weekly reports", state: !MAIL_ENABLED ? "off" : mailD ? "warn" : "on",
+    line: !MAIL_ENABLED ? "Not set up. Add RESEND_API_KEY in Railway." : mailD ? `${mailD} email${mailD === 1 ? "" : "s"} failed today` : "Sending",
     facts: [["Failed · 24h", mailD], ["Last nudge sent", ago(lastMail)]], go: "health" };
 
   /* Claude: Echo's brain */
   const brainOn = !!BRAIN_KEY, answers = n(`SELECT COUNT(*) n FROM echo_brain WHERE role = 'assistant' AND created_at >= ?`, now - DAYMS);
   const lastAnswer = n(`SELECT MAX(created_at) n FROM echo_brain WHERE role = 'assistant'`);
   const claude = { id: "claude", name: "Claude", does: "Echo's brain", state: brainOn ? "on" : "off",
-    line: brainOn ? `${answers} answer${answers === 1 ? "" : "s"} today` : "No key — ECHO_AI_KEY in Railway",
+    line: brainOn ? `${answers} answer${answers === 1 ? "" : "s"} today` : "Not set up. Add ECHO_AI_KEY in Railway.",
     facts: [["Answers · 24h", answers], ["Last answer", ago(lastAnswer)]], go: "echohome" };
 
   /* the connector: Claude, Grok and other apps reading the dashboard */
@@ -76,9 +76,9 @@ function sysMapNodes(req) {
   /* Google and Meta (Instagram) */
   const ggOn = !!GG_ENV("GOOGLE_SERVICE_ACCOUNT"), mtOn = !!MT.token();
   let ig = null; try { ig = igAccount(); } catch {}
-  const google = { id: "google", name: "Google", does: "Search — how LABS shows up, and free shopping listings", state: ggOn ? "on" : "off",
-    line: ggOn ? "Search Console connected" : "No key — GOOGLE_SERVICE_ACCOUNT in Railway", facts: [["Connected", ggOn ? "yes" : "no"]], go: "systems" };
-  const meta = { id: "meta", name: "Instagram", does: "@tnl.labs — reach, the inbox, the shop", state: mtOn || ig ? "on" : "off",
+  const google = { id: "google", name: "Google", does: "Search visibility and free shopping listings", state: ggOn ? "on" : "off",
+    line: ggOn ? "Search Console connected" : "Not set up. Add GOOGLE_SERVICE_ACCOUNT in Railway.", facts: [["Connected", ggOn ? "yes" : "no"]], go: "systems" };
+  const meta = { id: "meta", name: "Instagram", does: "@tnl.labs: reach, inbox, and shop", state: mtOn || ig ? "on" : "off",
     line: mtOn || ig ? `${ig?.username ? "@" + ig.username : "Connected"}` : "Not connected", facts: [["Insights (Meta key)", mtOn ? "on" : "off"], ["Inbox", ig ? "connected" : "off"]], go: "instagram" };
 
   return [server, phones, cloudflare, railway, volume, github, stripe, resend, claude, connector, google, meta];

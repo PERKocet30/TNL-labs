@@ -47,7 +47,7 @@ function rateLimitBy(pick, { max, windowMs }) {
     if (hits.length >= max) {
       const retry = Math.ceil((windowMs - (now - hits[0])) / 1000);
       res.set("Retry-After", String(retry));
-      return res.status(429).json({ error: `Too many tries — wait ${retry}s` });
+      return res.status(429).json({ error: `Too many attempts. Try again in ${retry}s` });
     }
     hits.push(now); buckets.set(id, hits); next();
   };

@@ -1,5 +1,5 @@
 // Sign-in switches (2026-10-26): "Hide the login for now… no way to turn it off on the app?"
-// Admin → Settings → Sign in with: Google / Apple / Facebook. Off hides that button and
+// Admin → Settings → Log in with: Google / Apple / Facebook. Off hides that button and
 // refuses its sign-in, even with its keys in Railway; on brings it back.
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";

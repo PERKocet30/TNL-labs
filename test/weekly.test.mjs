@@ -88,8 +88,8 @@ try {
   t("slow requests, the slowest route", /12 slow or failed requests — most often GET \/api\/feed\/showroom \(12×, slowest 2\.4s\)/.test(txt));
   t("errors and glitches, the worst spot", /1 error \(new\), 3 glitches \(new\)\. Most often: 1× boom at \/api\/x\./.test(txt) && /Worst spot: 3× rage tap at showroom/.test(txt));
   console.log("\nWHAT TO DO");
-  t("the moves the numbers point at", /Half of new members never finish their page/.test(txt) && /A few people make most of the posts\. Ask each Lab Lead/.test(txt));
-  t("…and the new ones: reply on Instagram, look at the slow route", /1 Instagram conversation waiting for a reply — answer in Admin → Instagram/.test(txt) && /GET \/api\/feed\/showroom was slow 12 times/.test(txt));
+  t("the moves the numbers point at", /Half of new members don't complete their profile/.test(txt) && /A few people make most of the posts\. Ask each Lab Lead/.test(txt));
+  t("…and the new ones: reply on Instagram, look at the slow route", /1 Instagram conversation waiting for a reply\. Respond in Admin → Instagram/.test(txt) && /GET \/api\/feed\/showroom was slow 12 times/.test(txt));
   console.log("\nNEVER A NAME");
   t("no member's name, email, caption or message in the report", !/new1|new2|ana@|boss@|Secret caption|hoodie still|collab\?/.test(txt));
   t("a subject line with the week's three numbers", W.subject === "LABS this week: 4 joined · 3 posts · 1 sale" && W.week.from && W.week.to);

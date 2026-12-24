@@ -18,17 +18,17 @@
    their own form too. The steps reuse the form's own field ids, so the
    form's wiring, stashSell() and the draft work unchanged; the step is
    kept on the form (_step) so a draft picks up where it left off. */
-const SW_STEPS=[["what","What are you selling?"],["kind","Which kind?"],["who","Who's selling it?"],["photos","Photos"],["words","Tell people about it"],
+const SW_STEPS=[["what","What are you selling?"],["kind","What type of item is it?"],["who","How are you selling it?"],["photos","Photos"],["words","Describe your item"],
   ["stock","Size & stock"],["details","Details"],["price","Price & shipping"],["review","Ready to list"]];
 /* who's selling, worded for the department (the same three answers underneath: brand · vintage · custom) */
 const SW_WHO={
-  Clothing:[["brand","My brand","New pieces in sizes and colours, with stock"],["vintage","Vintage / pre-loved","One second-hand piece — its size, maker and condition"],["custom","One of one","A custom piece you made. There's only one"]],
-  Jewellery:[["brand","My line","Pieces you make more of — sizes, finishes, stock"],["custom","One of one","A single piece you made"],["vintage","Pre-owned","Vintage, or a piece you're passing on — its condition matters"]],
-  Art:[["custom","An original","One piece, made by you. There's only one"],["brand","Prints or an edition","Copies you can make more of — sizes and stock"],["vintage","Pre-owned art","A piece by someone else that you're passing on"]],
-  "Paper & print":[["brand","My designs","Printed in quantity — designs and stock"],["custom","One of one","A single hand-made piece"],["vintage","Pre-owned","Something you're passing on"]],
-  Music:[["brand","My release","Copies to sell — formats and stock"],["vintage","A record I'm passing on","One pre-owned copy — its condition matters"],["custom","A one-off","A test pressing, a hand-made copy. There's only one"]],
-  "Home & objects":[["brand","Made by me, I have several","Options and stock"],["custom","Made by me, one of one","There's only one"],["vintage","Pre-owned","Something you're passing on — its condition matters"]],
-  Other:[["brand","Made by me, I have several","Options and stock"],["custom","Made by me, one of one","There's only one"],["vintage","Pre-owned","Something you're passing on — its condition matters"]],
+  Clothing:[["brand","My brand","New items with sizes, colors, and stock"],["vintage","Vintage / pre-loved","A single pre-owned item"],["custom","One of one","A custom item you made"]],
+  Jewellery:[["brand","My line","Items you make in quantity, with sizes, finishes, and stock"],["custom","One of one","A single item you made"],["vintage","Pre-owned","A vintage or pre-owned item"]],
+  Art:[["custom","An original","A single original you made"],["brand","Prints or an edition","Copies you make in quantity, with sizes and stock"],["vintage","Pre-owned art","A pre-owned original by another artist"]],
+  "Paper & print":[["brand","My designs","Printed in quantity, with designs and stock"],["custom","One of one","A single handmade item"],["vintage","Pre-owned","A pre-owned item"]],
+  Music:[["brand","My release","Copies to sell, with formats and stock"],["vintage","A record I'm passing on","A single pre-owned copy"],["custom","A one-off","A test pressing or handmade copy"]],
+  "Home & objects":[["brand","Handmade, multiple available","Options and stock"],["custom","Handmade, one of one","A single item"],["vintage","Pre-owned","A pre-owned item"]],
+  Other:[["brand","Handmade, multiple available","Options and stock"],["custom","Handmade, one of one","A single item"],["vintage","Pre-owned","A pre-owned item"]],
 };
 const swWho=f=>SW_WHO[swDept(f)]||SW_WHO.Clothing;   // Footwear and Accessories read as clothing does
 const swDept=f=>f._dept||sellDept(f);
@@ -52,10 +52,10 @@ function swNext(){
   const f=SELLFORM,ks=swSteps(f).map(([k])=>k),i=ks.indexOf(swStep(f));
   stashSell();
   const at=ks[i];
-  if(at==="photos"&&!SELLIMGS.length)return toast("Add at least one photo");
-  if(at==="words"&&!(f.title||"").trim())return toast("Give it a title");
-  if(at==="stock"&&f.hasVariants){if(!(f.variants||[]).length)return toast("Pick a size or add a colour");if(!pvOut(f.variants).some(v=>v.qty>0))return toast("Add stock to at least one size")}
-  if(at==="price"&&!(Number(f.price)>=1))return toast("Price must be at least $1");
+  if(at==="photos"&&!SELLIMGS.length)return toast("Add at least one photo.");
+  if(at==="words"&&!(f.title||"").trim())return toast("Add a title.");
+  if(at==="stock"&&f.hasVariants){if(!(f.variants||[]).length)return toast("Choose a size or add a color.");if(!pvOut(f.variants).some(v=>v.qty>0))return toast("Add stock to at least one size.")}
+  if(at==="price"&&!(Number(f.price)>=1))return toast("The price must be at least $1.");
   if(i<ks.length-1)swGo(ks[i+1]);
 }
 function swBack(){const f=SELLFORM,ks=swSteps(f).map(([k])=>k),i=ks.indexOf(swStep(f));if(i>0)swGo(ks[i-1])}
@@ -67,7 +67,7 @@ function sellWalkHTML(f){
     <div class="sw-prog" aria-hidden="true"><i style="width:${Math.round(((i+1)/ks.length)*100)}%"></i></div>`;
   const body={what:swWhatHTML,kind:swKindHTML,who:swWhoHTML,photos:swPhotosHTML,words:swWordsHTML,stock:swStockHTML,details:swDetailsHTML,price:swPriceHTML,review:swReviewHTML}[step](f);
   const auto=step==="what"||step==="kind"||step==="who";   // a tap answers these
-  return `<div class="scroll pf sw">${head}${f._restored?`<div class="sdraft">Picked up where you left off<button type="button" id="sdraftx">Start over</button></div>`:""}
+  return `<div class="scroll pf sw">${head}${f._restored?`<div class="sdraft">Draft restored<button type="button" id="sdraftx">Start over</button></div>`:""}
     <div class="pf-body"><h1 class="sw-q">${esc(title)}</h1>${body}</div>
     ${auto?"":`<div class="pf-bar">${last?`<div class="pf-keep" id="s-earn">${sellEarnHTML()}</div><button class="gx-btn" id="s-post">Publish</button>`
       :`${step==="details"?`<button type="button" class="sw-skip" id="sw-skip">Skip for now</button>`:""}<button class="gx-btn" id="sw-next">Next</button>`}</div>`}
@@ -91,21 +91,21 @@ function swWhoHTML(f){
 /* 3 · photos: the form's own picker, so its wiring (upload, cover, remove) is the same */
 function swPhotosHTML(f){
   const X=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
-  return `<p class="sw-p">${sellOne(f)?"Show the piece as it is — front, back, any flaws. The first photo is the cover.":"The first photo is the cover. Add the back, the details, and it on someone."}</p>
+  return `<p class="sw-p">${sellOne(f)?"Show the front, back, and any flaws. The first photo is the cover.":"The first photo is the cover. Include the back, details, and a photo of it being worn."}</p>
     <section class="pf-card"><div class="pf-media">
       ${SELLIMGS.map((im,i)=>`<div class="pf-img"><button type="button" class="pf-imgbtn" data-scover="${i}" aria-label="${i?"Make cover":"Cover photo"}"><img src="${esc(im)}" alt=""></button>
         ${i===0?`<span class="pf-cover">Cover</span>`:""}<button type="button" class="pf-imgx" data-simgx="${i}" aria-label="Remove photo">${X}</button></div>`).join("")}
       ${SELLUP?`<div class="pf-add busy"><span class="spin"></span></div>`:SELLIMGS.length<8?`<button type="button" class="pf-add" id="saddimg">${UI_IC.plus}<span>${SELLIMGS.length?"Add":"Add photos"}</span></button>`:""}
-    </div><div class="pf-hint">${SELLIMGS.length}/8${SELLIMGS.length>1?" · Tap a photo to make it the cover":""}</div>
+    </div><div class="pf-hint">${SELLIMGS.length}/8${SELLIMGS.length>1?" · Tap a photo to set it as the cover":""}</div>
     <input type="file" id="sfile" accept="image/*" multiple hidden></section>`;
 }
 /* 4 · words: title and description, with a prompt for this kind of thing */
 function swWordsHTML(f){
   const st=f.sellType||"",dept=sellDept(f);
-  const PH={Art:[ "Paper, size, how it's printed and signed","The piece's story, its condition","What it is, how you made it, what it means"],
+  const PH={Art:[ "Paper, size, how it's printed and signed","The item's history and condition","What it is, how you made it, what it means"],
     Jewellery:["Metal, stones, how it's made and sized","Metal, age, any wear","Metal, stones, how you made it"],
     "Paper & print":["What's printed, paper, size","What it is, condition","How you made it, what's inside"],
-    Music:["The release — tracks, pressing, what's in the sleeve","Pressing, condition of the vinyl and the sleeve","What it is and why there's one"],
+    Music:["Tracks, pressing, and what's included","Pressing, condition of the vinyl and the sleeve","What it is and why there's one"],
     "Home & objects":["What it's for, materials, size","What it is, age, any wear","Materials, how you made it"],
     Other:["What it is, materials, size","What it is, condition","What it is, how you made it"]};
   const ph=(PH[dept]||["Fit, fabric, care","Measurements (pit to pit, length), era, any flaws","Materials, how you made it, how it fits"])[st==="brand"?0:st==="vintage"?1:2];
@@ -124,7 +124,7 @@ function swStockHTML(f){
 function swDetailsHTML(f){
   const st=f.sellType||"",conds=(MKTMETA.conditions||[]).filter(c=>st!=="vintage"||c!=="New");
   const pick=(id,list,cur)=>`<div class="pf-sel"><select class="pf-in" id="${id}">${list.map(c=>`<option${cur===c?" selected":""}>${esc(c)}</option>`).join("")}</select></div>`;
-  return `<p class="sw-p">Buyers ask these anyway. Answer what you can.</p><section class="pf-card">
+  return `<p class="sw-p">These details help buyers decide.</p><section class="pf-card">
     <div class="pf-2">
       ${st==="brand"||st==="custom"?"":`<div><label class="pf-lb" for="s-cond">Condition</label>${pick("s-cond",conds,f.condition)}</div>`}
       ${st==="custom"?"":`<div><label class="pf-lb" for="s-brand">${st==="vintage"?"Brand / maker":"Brand"}</label><input class="pf-in" id="s-brand" value="${esc(f.brand||"")}" maxlength="60" placeholder="${st==="vintage"?(sellDept(f)==="Clothing"?"Levi's, unbranded…":"The maker, or unbranded"):st==="brand"?"Your label":"Optional"}"></div>`}
@@ -159,10 +159,10 @@ function swReviewHTML(f){
       ${row("photos","Photos",`${SELLIMGS.length} photo${SELLIMGS.length===1?"":"s"}`)}
       ${row("words","Description",(f.description||"").trim()?f.description.trim().slice(0,60)+(f.description.trim().length>60?"…":""):"None yet")}
       ${swSteps(f).some(([k])=>k==="stock")?row("stock",one?(sellSizeWord(f)==="Formats"?"Format":"Size"):"Stock",stock):""}
-      ${row("details","Details",[st==="vintage"&&f.condition?f.condition:"",st!=="custom"&&f.brand?f.brand:"",...specs].filter(Boolean).join(" · ")||"Nothing added")}
+      ${row("details","Details",[st==="vintage"&&f.condition?f.condition:"",st!=="custom"&&f.brand?f.brand:"",...specs].filter(Boolean).join(" · ")||"None added")}
       ${row("price","Price",Number(f.price)>=1?money(Math.round(Number(f.price)*100))+(f.acceptsOffers!==false?" · offers on":""):"")}
     </div>
-    ${ME&&ME.isAdmin?"":`<section class="pf-card"><label class="pf-row"><span>Show in the LABS Instagram shop<small class="pf-hint">So it can be tagged in Instagram posts.</small></span><input type="checkbox" class="pf-sw" id="s-ig" ${f.igShop?"checked":""}></label></section>`}`;
+    ${ME&&ME.isAdmin?"":`<section class="pf-card"><label class="pf-row"><span>Show in the LABS Instagram shop<small class="pf-hint">Lets your item be tagged in Instagram posts.</small></span><input type="checkbox" class="pf-sw" id="s-ig" ${f.igShop?"checked":""}></label></section>`}`;
 }
 
 function wireSellWalk(){

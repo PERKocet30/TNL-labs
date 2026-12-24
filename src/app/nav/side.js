@@ -30,7 +30,7 @@ function sideHTML(slide){
       <div id="sdchats">${sdChatsHTML()}</div></nav>
     ${ME?`<div class="sd-ft"><button class="sd sd-me ${mine&&!PCOMPOSE?"on":""}" ${slide?`data-side=".nav [data-tab=profile]"`:`data-tab="profile"`} aria-label="Profile" title="Your profile">${avHTML(ME,"sm")}<span><b>${esc(ME.displayName||ME.username)}</b><em>@${esc(ME.username)}</em></span></button>
       <button class="sd-b" id="sdmenu" aria-label="Settings" title="Settings">${DI.more}</button></div>`
-    :`<div class="sd-ft sd-guest"><button class="btn green" id="joinBtn">Join</button><button class="btn ghost" id="loginBtn">Sign in</button>
+    :`<div class="sd-ft sd-guest"><button class="btn green" id="joinBtn">Sign up</button><button class="btn ghost" id="loginBtn">Log in</button>
       <button class="sd-b" data-theme-set="${THEME==="light"?"dark":"light"}" aria-label="${THEME==="light"?"Switch to night":"Switch to day"}">${THEME==="light"?UI_IC.moon:UI_IC.sun}</button></div>`}</aside>`;
 }
 const slideHTML=()=>`<div class="sd-bg" id="sdbg" role="dialog" aria-modal="true" aria-label="Menu">${sideHTML(true)}</div>`;

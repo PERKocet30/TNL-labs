@@ -68,7 +68,7 @@ r = await pay.loginLink("acct_ex1", "express");
 t("'Your payouts' opens their Express page with a one-time link", r.url === "https://connect.stripe.com/express/login/x" && calls[0].path === "accounts/acct_ex1/login_links");
 calls = [];
 r = await pay.loginLink("acct_std1", "");
-t("…a Standard seller still signs in to their own Stripe", r.url === "https://dashboard.stripe.com" && calls.length === 0);
+t("…a Standard seller still signs in to Seller's own Stripe account", r.url === "https://dashboard.stripe.com" && calls.length === 0);
 
 console.log("\nTHE SELLER KEEPS THE SAME");
 const base = { orderId: 7, title: "Hoodie", amountCents: 5000, shippingCents: 800, successUrl: "https://x/d", cancelUrl: "https://x/n", sellerAccount: "acct_ex1", feePct: 4, collectShipping: true };
@@ -150,7 +150,7 @@ refuseManaged = true;
 console.log("\nWIRED IN");
 const read = (f) => readFileSync(join(ROOT, "src", f), "utf8");
 t("both checkouts (one item, a bag) tell pay.js who pays Stripe", read("server/orders/orders-sharing.js").includes('platformPaysStripe: seller.stripe_kind === "express"') && read("server/orders/cart.js").includes('platformPaysStripe: seller.stripe_kind === "express"'));
-t("an Express seller who can't take cards yet is told to finish payouts, not to dig in Stripe settings", read("server/orders/cart.js").includes("your payouts aren't finished yet"));
+t("an Express seller who can't take cards yet is told to finish payouts, not to dig in Stripe settings", read("server/orders/cart.js").includes("your payouts aren't set up yet"));
 const sell = read("app/market/detail-sell.js");
 t("the app says 'Set up payouts', not 'Connect Stripe'", !sell.includes("Connect Stripe") && sell.includes("Set up payouts") && sell.includes("Your payouts"));
 console.log(`\n  ${pass} passed, ${fail} failed`);

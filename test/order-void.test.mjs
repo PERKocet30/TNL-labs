@@ -46,7 +46,7 @@ r = await call(b2);
 t("a bag goes together", st(b1) === "void" && st(b2) === "void" && r.voided === 2 && rep() === before - 55);
 t("other orders are untouched", st(keep) === "paid");
 t("says when a real payment was involved (refund it in Stripe)", r.wasPaid === true);
-t("an unknown order is a 404", (await call(9999)).error === "no order");
+t("an unknown order is a 404", (await call(9999)).error === "Order not found.");
 
 console.log("\nOFF THE LISTS AND NUMBERS");
 const os = read("server/orders/orders-sharing.js");

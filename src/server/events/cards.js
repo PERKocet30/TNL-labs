@@ -90,11 +90,11 @@ function evStanding(ev, e) {
   const inPlay = stage ? evInPlay(ev, stage).ids.has(e.id) : false;
   const day = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }).toUpperCase();
   const q0 = sched.find((p) => p.phase === "qualify");
-  let head = "Vote for my piece", tag = "VOTING IS OPEN", voting = true;
+  let head = "Vote for my entry", tag = "VOTING IS OPEN", voting = true;
   if (cur.phase === "upcoming" || cur.phase === "submit") { head = "I'm in."; tag = q0 ? `VOTING OPENS ${day(q0.start)}` : "ENTRIES ARE OPEN"; voting = false; }
   else if (cur.phase === "results") {
     const i = (st.results?.ranking || []).findIndex((r) => r.entryId === e.id);
-    head = i === 0 ? "I won." : "The results are in"; tag = i === 0 ? "WINNER" : i > 0 ? `#${i + 1} IN THE FINAL` : "SEE THE WINNER"; voting = false;
+    head = i === 0 ? "I won." : "The results are available"; tag = i === 0 ? "WINNER" : i > 0 ? `#${i + 1} IN THE FINAL` : "SEE THE WINNER"; voting = false;
   } else if (!inPlay) { head = "See who's leading"; tag = "VOTE NOW"; }
   else if (row) tag = `#${row.rank} ${stage === "final" ? "IN THE FINAL" : "ON THE BOARD"}${board.frozen ? " · BOARD FROZEN" : ""}`;
   else if (stage === "final") tag = "IN THE FINAL";
@@ -102,7 +102,7 @@ function evStanding(ev, e) {
 }
 
 /* Someone else sharing the piece (?for=them, 2026-10-26): the card speaks about it, not as its artist. */
-const EV_THEIRS = { "Vote for my piece": "Vote for this piece", "I'm in.": "In the tournament", "I won.": "The winner" };
+const EV_THEIRS = { "Vote for my entry": "Vote for this entry", "I'm in.": "In the tournament", "I won.": "The winner" };
 function evEntryStory(ev, e, base, theirs = false) {
   const p = q.postById.get(e.post_id), u = q.userById.get(e.user_id);
   const art = cardFile(p?.image_url) || cardFile(p?.thumb_url);
@@ -240,7 +240,7 @@ app.get("/e/:slug/board.jpg", rateLimit({ max: 60, windowMs: 60000 }), (req, res
   const ev = evPublished(req.params.slug); if (!ev) return res.status(404).end();
   const card = evBoardCard(ev, req.query.size === "story" ? "story" : "post", baseUrl(req));
   /* No votes yet (before voting opens): say so, not a blank page (2026-10-13, "make sure all links work"). */
-  if (!card) return res.status(404).send(lookNotFound("The scoreboard picture is made from votes — it's ready once voting opens."));
+  if (!card) return res.status(404).send(lookNotFound("The scoreboard image is available after voting opens."));
   evSendCard(res, card, null);
 });
 app.get("/e/:slug/:entry/story.jpg", rateLimit({ max: 60, windowMs: 60000 }), (req, res) => {

@@ -105,7 +105,7 @@ function playVoice(el){
   if(VNAUDIO&&VNURL===url&&!VNAUDIO.paused){VNAUDIO.pause();return}
   if(!VNAUDIO){VNAUDIO=new Audio();VNAUDIO.addEventListener("timeupdate",paintVoice);VNAUDIO.addEventListener("ended",paintVoice);VNAUDIO.addEventListener("pause",paintVoice);VNAUDIO.addEventListener("play",paintVoice)}
   if(VNURL!==url){VNAUDIO.src=url;VNURL=url}
-  VNAUDIO.play().catch(()=>toast("Couldn't play that"));
+  VNAUDIO.play().catch(()=>toast("Couldn't play this track."));
 }
 function paintVoice(){
   document.querySelectorAll("[data-vn]").forEach(el=>{
@@ -201,6 +201,6 @@ async function shareOut(d){
     catch(e){if(e&&e.name==="AbortError")return;
       try{glitch("action_failed","share sheet → "+((e&&e.name)||"error")+": "+String((e&&e.message)||"").slice(0,90))}catch(_){}}
   }
-  try{await navigator.clipboard.writeText(d.url);toast("Link copied — paste it anywhere");return}catch(e){}
+  try{await navigator.clipboard.writeText(d.url);toast("Link copied");return}catch(e){}
   await uiPrompt("Copy this link",{value:d.url,okLabel:"Done"});
 }

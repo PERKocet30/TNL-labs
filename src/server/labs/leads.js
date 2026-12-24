@@ -62,39 +62,39 @@ function mayTakeDown(user, post, authorId) {
 /* gate for the pin route (replaces admin-only, server/core/live.js) */
 function curator(req, res, next) {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   if (!curatesPost(req.user, post)) return res.status(403).json({ error: "Only this lab's lead can do that." });
   next();
 }
 
 app.delete("/api/labs/posts/:id", auth, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   if (!curatesPost(req.user, post)) return res.status(403).json({ error: "Only this lab's lead can do that." });
-  if (!mayTakeDown(req.user, post, post.author_id)) return res.status(403).json({ error: "Leads can't take down posts from the owner, a Mod or another Lead." });
+  if (!mayTakeDown(req.user, post, post.author_id)) return res.status(403).json({ error: "Leads can't remove posts from the owner, a Mod or another Lead." });
   const lab = LAB_OF[post.channel];
   db.prepare(`DELETE FROM posts WHERE id = ?`).run(post.id);
   db.prepare(`DELETE FROM reactions WHERE kind = 'post' AND target_id = ?`).run(post.id);
   db.prepare(`DELETE FROM channel_pins WHERE post_id = ?`).run(post.id);
   broadcast("post-delete", { id: post.id });
   if (post.author_id !== req.user.id) {
-    notify(post.author_id, req.user.id, "removed", null, `Your post in // ${LAB_NAME[lab] || "a lab"} was taken down by its lead`);
+    notify(post.author_id, req.user.id, "removed", null, `Your post in // ${LAB_NAME[lab] || "a lab"} was removed by the lab lead`);
     auditAdmin(req, `lead took down a post in ${lab}`);
   }
   res.json({ ok: true });
 });
 
 app.get("/api/labs/:lab/leads", auth, (req, res) => {
-  if (!PLACES[req.params.lab]) return res.status(404).json({ error: "No such lab." });
+  if (!PLACES[req.params.lab]) return res.status(404).json({ error: "Lab not found." });
   res.json({ leads: leadsFor(req.params.lab) });
 });
 
 /* the owner or a Mod makes / removes a Lead for one lab */
 app.post("/api/admin/members/:username/lead", auth, admin, (req, res) => {
   const t = q.userByName.get(req.params.username);
-  if (!t) return res.status(404).json({ error: "no such user" });
+  if (!t) return res.status(404).json({ error: "Member not found." });
   const lab = String(req.body?.lab || "");
-  if (!PLACES[lab]) return res.status(400).json({ error: "Pick a lab." });
+  if (!PLACES[lab]) return res.status(400).json({ error: "Choose a lab." });
   if (t.is_admin) return res.status(400).json({ error: "The owner already curates every lab." });
   if (t.is_mod && !req.user.is_admin) return res.status(403).json({ error: "Only the owner can name a Mod a Lead." });   // a Mod never acts on another Mod
   const on = !!req.body?.on;

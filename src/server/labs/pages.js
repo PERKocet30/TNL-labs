@@ -12,13 +12,13 @@
    carries the same caption. Listed in /sitemap.xml (server/pages/seo.js).
 ================================================================ */
 const LAB_PITCH = {
-  hq: "Say hi, show what you're working on and find people to make things with.",
-  pharmacy: "Upload your art: painting, drawing, design, photography, film and edits. Get seen and get feedback.",
-  culture: "Upload your songs and beats, build playlists, and get ears on your works in progress.",
-  fashion: "Post your designs, styling and modeling: fits, shoots, finished pieces and what's dropping next.",
-  akatsuki: "Share your anime and manga art, panels and ideas, and talk about what you're watching.",
-  casino: "Post what's happening: news, features, and promos for your next release.",
-  tna: "Find gigs and open calls, talk rates and money, and show the sites and apps you build.",
+  hq: "Introduce yourself, share what you're working on, and find people to work with.",
+  pharmacy: "Share your art, including painting, drawing, design, photography, and film, and get feedback.",
+  culture: "Upload songs and beats, build playlists, and get feedback on works in progress.",
+  fashion: "Share your designs, styling, and modeling, from works in progress to finished pieces.",
+  akatsuki: "Share anime and manga art, panels, and ideas, and discuss what you're watching.",
+  casino: "Share news, features, and upcoming releases.",
+  tna: "Find gigs and open calls, discuss rates, and share the sites and apps you build.",
 };
 
 /* Links name the lab (v1.1, 2026-10-15: "rename links to match the
@@ -32,7 +32,7 @@ app.get("/l/:slug", (req, res) => {
   const want = String(req.params.slug || "").toLowerCase();
   if (!LAB_BY_SLUG[want] && LAB_SLUG[want]) return res.redirect(301, `/l/${LAB_SLUG[want]}`);   // an old /l/<id> link
   const id = LAB_BY_SLUG[want], P = PLACES[id], slug = want;
-  if (!P || !LAB_PITCH[id]) return res.status(404).send(lookNotFound("This lab doesn't exist."));
+  if (!P || !LAB_PITCH[id]) return res.status(404).send(lookNotFound("This lab isn't available."));
   const e = lookEsc, base = baseUrl(req), name = LAB_NAME[id], url = `${base}/l/${slug}`;
   const abs = (p) => (p ? (/^https?:/.test(p) ? p : base + p) : null);
   /* recent finished work with a picture, from members in good standing */
@@ -67,7 +67,7 @@ ${ldJson({ "@context": "https://schema.org", "@type": "CollectionPage", name: ti
 ${work.length ? `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 18px">${work.map((w) =>
   `<a href="/p/${w.id}" style="display:block;aspect-ratio:1/1;overflow:hidden;background:var(--line)"><img src="${e(abs(w.img))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></a>`).join("")}</div>` : ""}
 <a class="btn block acc" href="/?l=${e(slug)}">Join and step into // ${e(name)}</a>
-<p class="cap" style="margin-top:12px">Already a member? The same button opens the lab.</p>`,
+<p class="cap" style="margin-top:12px">Already a member? Open the lab with the same button.</p>`,
   }));
 });
 

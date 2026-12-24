@@ -13,8 +13,8 @@
 const dropFollowNotif = db.prepare(`DELETE FROM notifications WHERE user_id = ? AND actor_id = ? AND kind = 'follow'`);
 app.post("/api/users/:username/follow", auth, (req, res) => {
   const target = q.userByName.get(req.params.username);
-  if (!target) return res.status(404).json({ error: "no such user" });
-  if (target.id === req.user.id) return res.status(400).json({ error: "cannot follow yourself" });
+  if (!target) return res.status(404).json({ error: "Member not found." });
+  if (target.id === req.user.id) return res.status(400).json({ error: "You can't follow yourself." });
   const already = q.followExists.get(req.user.id, target.id);
   // One "started following you" per person: unfollowing takes it back, following again makes it new (2026-10-27)
   dropFollowNotif.run(target.id, req.user.id);
@@ -64,7 +64,7 @@ function profileUser(u, viewer) {
    stats that make standing legible: work, validation received, collabs. */
 app.get("/api/users/:username", maybeAuth, (req, res) => {
   const u = userByLooseName(req.params.username);
-  if (!u || u.suspended) return res.status(404).json({ error: "no such user" });   // suspended: not in the app either (2026-11-15)
+  if (!u || u.suspended) return res.status(404).json({ error: "Member not found." });   // suspended: not in the app either (2026-11-15)
   const posts = shapePosts(feedRows({ authorId: u.id, viewerId: req.user?.id, limit: 40, workOnly: true }));
 
   // work they collaborated ON (someone else's post they accepted)
@@ -148,7 +148,7 @@ app.use((err, req, res, _next) => {
   logError("server", err.message || "unknown", (err.stack || "").slice(0, 1500), req.path, req.user?.username || "");
   sentryReport(err, req.method + " " + req.path);
   console.error("[500]", req.method, req.path, "—", err.message);
-  if (!res.headersSent) res.status(500).json({ error: "Something broke on our end. It's been logged." });
+  if (!res.headersSent) res.status(500).json({ error: "Something went wrong on our end. Try again." });
 });
 
 /* Daily snapshot. Runs an hour after boot, then every 24h — deliberately
@@ -221,10 +221,10 @@ process.on("uncaughtException", (e) => console.error("[uncaught]", e?.message ||
    you aren't listed — nor is a post whose maker blocked you. */
 app.get("/api/posts/:id/likers", auth, (req, res) => {
   const post = q.postById.get(Number(req.params.id));
-  if (!post) return res.status(404).json({ error: "no post" });
+  if (!post) return res.status(404).json({ error: "Post not found." });
   const credited = db.prepare(`SELECT 1 FROM collaborators WHERE post_id = ? AND user_id = ? AND status = 'accepted'`).get(post.id, req.user.id);
   const mine = post.author_id === req.user.id || !!credited || !!req.user.is_admin;
-  if (!mine && (postExtras(post).hideLikes || isBlocked(post.author_id, req.user.id))) return res.status(403).json({ error: "The person who posted this keeps its likes to themselves." });
+  if (!mine && (postExtras(post).hideLikes || isBlocked(post.author_id, req.user.id))) return res.status(403).json({ error: "The author has hidden likes on this post." });
   const rows = db.prepare(`SELECT u.id, u.username, u.display_name, u.avatar_url, u.accent, l.created_at FROM likes l JOIN users u ON u.id = l.user_id
     WHERE l.post_id = ? AND COALESCE(u.suspended, 0) = 0 ORDER BY l.created_at DESC LIMIT 500`).all(post.id).filter((u) => u.id === req.user.id || !isBlocked(u.id, req.user.id));
   res.json({ likers: rows.map((u) => ({ username: u.username, displayName: u.display_name, avatarUrl: u.avatar_url || "", accent: u.accent || "lab", accentHex: accentHex(u.accent), at: u.created_at })) });

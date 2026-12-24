@@ -44,7 +44,7 @@ function wireFeed(){
   wireInstall();
   wireViews();   // a card on screen for a moment is a view (app/showroom/views.js)
   document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>{
-    if(guest())return needAccount("Join to like work.");
+    if(guest())return needAccount("Sign up to like posts.");
     const id=b.dataset.like, p=findAnyPost(id);
     const was=p?!!p.likedByMe:b.classList.contains("on"), now=!was;
     const had=p?(p.likeCount||0):(Number((b.querySelector(".igact-n")||{}).textContent)||0);
@@ -54,7 +54,7 @@ function wireFeed(){
     LIKING[id].want=now;sendLike(id);
   });
   document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>{
-    if(guest())return needAccount("Join to share work to a lab.");
+    if(guest())return needAccount("Sign up to share to a lab.");
     const id=b.dataset.share;
     // findAnyPost also covers an opened post, which this list used to miss
     const post=findAnyPost(id);
@@ -74,27 +74,27 @@ function wireFeed(){
        sheet, so copy-link IS the off-app share. Exactly one of each. */
     const canNative = shareable && typeof navigator!=="undefined" && !!navigator.share;
     const items=shareable?[
-      {label:"Into a lab",sub:"Send it to a lab's Talk.",icon:"//",act:"lab"},
-      ...(post&&(post.imageUrl||post.thumbUrl||(post.body||"").trim())?[{label:"Instagram Story",sub:post.audioTrack?"A 15-second video of it with its song, and the link to paste":"A picture of it for your Story, with the link to paste",icon:DI.out,act:"story"}]:[]),
-      ...(canNative?[{label:"Send off the app",sub:"Messages, WhatsApp, AirDrop — anywhere on your phone",icon:DI.out,act:"native"}]:[]),
-      {label:"Send inside LABS",sub:"Lands in their DMs here",icon:DI.mail,act:"dm"},
+      {label:"Share to a lab",sub:"Post it in a lab's Talk.",icon:"//",act:"lab"},
+      ...(post&&(post.imageUrl||post.thumbUrl||(post.body||"").trim())?[{label:"Instagram Story",sub:post.audioTrack?"A 15-second video of it with its song, and the link to paste":"An image for your Story, with a link to paste",icon:DI.out,act:"story"}]:[]),
+      ...(canNative?[{label:"Share via…",sub:"Messages, WhatsApp, AirDrop, and more",icon:DI.out,act:"native"}]:[]),
+      {label:"Send in a message",sub:"Send it to someone on LABS",icon:DI.mail,act:"dm"},
       {label:canNative?"Copy link":"Copy link to share",sub:link.replace(/^https?:\/\//,""),icon:DI.copy,act:"copy"},
     ]:[
-      {label:"Send inside LABS",sub:"Lands in their DMs here",icon:DI.mail,act:"dm"},
-      {label:"Into a lab",sub:"Send it to a lab's Talk",icon:"//",act:"lab"},
+      {label:"Send in a message",sub:"Send it to someone on LABS",icon:DI.mail,act:"dm"},
+      {label:"Share to a lab",sub:"Post it in a lab's Talk",icon:"//",act:"lab"},
     ];
 
-    openPicker({eyebrow:shareable?"PUBLISHED WORK":"CHAT",title:"Where to?",
+    openPicker({eyebrow:shareable?"PUBLISHED WORK":"CHAT",title:"Share",
       note:shareable
-        ?"This one has a public page — anyone can open it, no account."
-        :"This is a Talk message, not published work, so it has no public link.",
+        ?"Anyone with the link can view this post."
+        :"Talk messages don't have a public link.",
       items,
       onPick:async(it)=>{
         if(it.act==="dm")return sendPostSheet(id);   // pick one or several people and chats
         if(it.act==="lab"){
           const chans=labsOrdered().map(   /* your labs first (2026-10-09) */ l=>({label:labMark(l.name),sub:(LAB_ID[l.id]||{}).for||"",icon:"//",ch:labHome(l).id}));
-          openPicker({eyebrow:"SEND",title:"To a lab's Talk",
-            note:"It lands in the conversation, like a message.",
+          openPicker({eyebrow:"SEND",title:"Share to a lab",
+            note:"It appears in the conversation as a message.",
             items:chans,onPick:async(c)=>{
               try{await api.share(id,{channel:c.ch});toast("Sent to "+c.label)}catch(e){toast(e.message)}}});
           return;
@@ -108,7 +108,7 @@ function wireFeed(){
         if(it.act==="copy"){
           try{
             await navigator.clipboard.writeText(link);
-            toast("Link copied — paste it anywhere");
+            toast("Link copied");
           }catch(e){
             /* clipboard API needs a secure context and a real gesture; when
                it's blocked, the select-all prompt still lets them copy. */
@@ -121,26 +121,26 @@ function wireFeed(){
     const id=b.dataset.collab;
     const toItems=(people)=>people.map(u=>({label:u.displayName,sub:"@"+u.username+" · "+u.role,avatar:u.avatarUrl,username:u.username}));
     openPicker({title:"Invite a collaborator",
-      note:"They'll get an invite to accept.",
+      note:"They'll receive an invitation to accept.",
       search:"Search people…",loading:true,
       onSearch:async(q)=>toItems((await api.mentionable(q)).people),
       onPick:async(it)=>{
-        try{await api.invite(id,it.username);toast("Invite sent to "+it.label)}catch(e){toast(e.message)}}});
+        try{await api.invite(id,it.username);toast("Invitation sent to "+it.label)}catch(e){toast(e.message)}}});
     try{const d=await api.mentionable("");
       if(PICKER){PICKER.items=toItems(d.people);PICKER.loading=false;render()}}catch(e){}
   });
   document.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await api.accept(b.dataset.accept);await refreshMe();toast("Collab confirmed");render()}catch(e){b.disabled=false;toast(e.message)}});
-  /* Not this time (2026-11-15): the invite goes, kindly; the author can ask someone else */
+  /* Decline (2026-11-15): the invite goes, kindly; the author can ask someone else */
   document.querySelectorAll("[data-decline]").forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;const id=b.dataset.decline;
-    try{await api.decline(id);for(const p of [postById(id),POSTOPEN&&String(POSTOPEN.id)===String(id)?POSTOPEN:null])if(p&&p.collaborators)p.collaborators=p.collaborators.filter(c=>!(c.username===myName()&&c.status==="pending"));toast("Passed — they'll know");render()}
+    try{await api.decline(id);for(const p of [postById(id),POSTOPEN&&String(POSTOPEN.id)===String(id)?POSTOPEN:null])if(p&&p.collaborators)p.collaborators=p.collaborators.filter(c=>!(c.username===myName()&&c.status==="pending"));toast("Invitation declined");render()}
     catch(e){b.disabled=false;toast(e.message)}});
   document.querySelectorAll("[data-remix]").forEach(b=>b.onclick=()=>{
-    if(guest())return needAccount("Join to remix — open their loop in your studio and make it yours.");
+    if(guest())return needAccount("Sign up to remix this loop in the Studio.");
     const id=b.dataset.remix;
     const p=POSTS.find(x=>String(x.id)===id)||SRPOSTS.find(x=>String(x.id)===id)
       ||(SEARCHRES&&SEARCHRES.posts.find(x=>String(x.id)===id))
       ||(PROFILE&&[...PROFILE.posts,...PROFILE.collabs].find(x=>String(x.id)===id));
-    if(!p||!p.beat)return toast("Couldn't load that loop");
+    if(!p||!p.beat)return toast("Couldn't load this loop. Try again.");
     PROFILE=null;TAB="studio";render();
     withStudio(()=>setTimeout(()=>{if(TNLStudio.loadRemix)TNLStudio.loadRemix(p.beat,{postId:p.id,username:p.author.username,name:p.beat.name})},120));
   });
@@ -167,7 +167,7 @@ function wireFeed(){
     const p=POSTS.find(x=>String(x.id)===b.dataset.edit);if(!p)return;
     EDITID=p.id;render();const d=$("#draft");if(d){d.value=p.body||"";d.focus()}});
   document.querySelectorAll("[data-delpost]").forEach(b=>b.onclick=async()=>{
-    if(!(await uiConfirm("Delete this post?","",{okLabel:"Delete",danger:true})))return;
+    if(!(await uiConfirm("Delete post?","",{okLabel:"Delete",danger:true})))return;
     try{await api.delPost(b.dataset.delpost);toast("Deleted");loadFeed(true)}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=async()=>{
     const id=+b.dataset.comments;
@@ -201,7 +201,7 @@ function wireFeed(){
     }};
     cs.onclick=go;$("#cdraft").onkeydown=e=>{if(e.key==="Enter")go()}}
   const cc=$("#ccancel");if(cc)cc.onclick=()=>{CEDIT=null;paintComments()};
-  const cj=$("#cjoinb");if(cj)cj.onclick=()=>needAccount("Join to comment.");
+  const cj=$("#cjoinb");if(cj)cj.onclick=()=>needAccount("Sign up to comment.");
   document.querySelectorAll("[data-cmore]").forEach(b=>b.onclick=()=>commentMenu(+b.dataset.cmore));   // app/posts/comments
   document.querySelectorAll("[data-repfail]").forEach(b=>b.onclick=()=>reportProblem("A post didn't send"));
   wireProfileLinks();
@@ -212,7 +212,7 @@ function wireSheet(){
   const sx=$("#sheetx");if(sx)sx.onclick=()=>{PROFILE=null;EDITING=false;render()};
   wireProfileV2();   // profile v2: edit page, ≡ / ⋯ menus, follower lists (app/profile/edit.js)
   const fb=$("#followb");if(fb)fb.onclick=async()=>{
-    if(guest())return needAccount("Join to follow people.");
+    if(guest())return needAccount("Sign up to follow people.");
     const u=PROFILE.user.username;
     // optimistic — the button responds now, the server catches up
     PROFILE.youFollow=!PROFILE.youFollow;
@@ -224,7 +224,7 @@ function wireSheet(){
   const spb=$("#shareprof");if(spb)spb.onclick=async()=>{
     shareProfile(spb.dataset.shareU);
   };
-  const mb=$("#msgb");if(mb)mb.onclick=()=>{if(guest())return needAccount("Join to message people.");openDM(PROFILE.user.username)};
+  const mb=$("#msgb");if(mb)mb.onclick=()=>{if(guest())return needAccount("Sign up to send messages.");openDM(PROFILE.user.username)};
 
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=async()=>{PTAB=b.dataset.ptab;render();
     if(PTAB==="shop"&&PROFLISTINGS===null&&PROFILE){try{const d=await api.mkt("seller="+encodeURIComponent(PROFILE.user.username));PROFLISTINGS=d.listings||[];render()}catch(e){PROFLISTINGS=[];render()}}});
@@ -268,7 +268,7 @@ async function refreshBadges(){
   if(!ME)return;
   if(!ME.emailVerified){
     try{const st=await api.authStatus();
-      if(st.verified){await refreshMe();toast("Email confirmed — you're in");paintVerifyBar();if(TAB==="event"&&EV)loadEvent()}   // the tournament stops saying "Confirm your email" (2026-11-15)
+      if(st.verified){await refreshMe();toast("Email confirmed");paintVerifyBar();if(TAB==="event"&&EV)loadEvent()}   // the tournament stops saying "Confirm your email" (2026-11-15)
     }catch(e){}
   }
   try{const [n,d]=await Promise.all([api.notifs(),api.dmList()]);
@@ -319,11 +319,11 @@ function paintVerifyBar(){
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshBadges()});
     const p=new URLSearchParams(location.search);
     if(p.get("connect")==="done"){try{await api.connectStatus();await refreshMe();
-      toast(ME.payoutsReady?"Payouts connected":"Stripe needs a bit more info")}catch(e){}
+      toast(ME.payoutsReady?"Payouts connected":"Stripe needs more information")}catch(e){}
       history.replaceState({},"","/")}
     if(p.get("checkout")==="paid"||p.get("checkout")==="processing"){bagPaid();const st=p.get("checkout");history.replaceState({},"","/");
-      if(p.get("o"))orderDoneOpen(p.get("o"),st);else toast("Paid — the seller's been told to ship")}   // app/market/order-done
-    if(p.get("checkout")==="failed"){toast("Payment didn't go through");history.replaceState({},"","/")}
+      if(p.get("o"))orderDoneOpen(p.get("o"),st);else toast("Payment complete. The seller has been notified.")}   // app/market/order-done
+    if(p.get("checkout")==="failed"){toast("Payment failed. Try again.");history.replaceState({},"","/")}
     if(p.get("dm")){const who=p.get("dm");history.replaceState({},"","/");openDM(who)}   // admin Nudge lands here
   }
   {const lq=new URLSearchParams(location.search);   // Admin's Log in (app/gate/logic)
@@ -348,12 +348,12 @@ function paintVerifyBar(){
   if(me||back){history.replaceState({},"","/");TAB="event";EVSLUG=me||back.slug;EVFOCUS=me?mv:back.v||null;loadEvent()}
   else if(mu||qu){if(qu)history.replaceState({},"","/");openProfile(mu?mu[1]:qu);if(qsong){PTAB="music";PFSONG=qsong}}
   else if(qp){history.replaceState({},"","/");openPostById(qp)}
-  else if(qlab){history.replaceState({},"","/");if(ME)openLab(qlab.id);else{LABNEXT=qlab.id;needAccount("Join to step into "+labMark(qlab.name)+".")}}
+  else if(qlab){history.replaceState({},"","/");if(ME)openLab(qlab.id);else{LABNEXT=qlab.id;needAccount("Sign up to explore "+labMark(qlab.name)+".")}}
   else if(qbag!==null){history.replaceState({},"","/");bagFromLink(qbag);TAB="market";MKTVIEW="bag";bagLoad()}
   else if(qstart!==null&&ME){history.replaceState({},"","/");startGo(qstart)}
   else if(path==="/shop"){TAB="market";MKTVIEW="browse"}
   else if(mm){TAB="market";MKTVIEW="detail";
-    try{const d=await api.mktOne(mm[1]);MKTONE=d.listing;MKTOFFERS=d.offers||[]}catch(e){MKTONE={error:e.message||"That listing isn't available any more.",id:Number(mm[1])||0}}}   // a link to a listing that's gone: Back, not placeholders forever
+    try{const d=await api.mktOne(mm[1]);MKTONE=d.listing;MKTOFFERS=d.offers||[]}catch(e){MKTONE={error:e.message||"This listing is no longer available.",id:Number(mm[1])||0}}}   // a link to a listing that's gone: Back, not placeholders forever
   render();
   window.LABS_UP=1;   // up: from here an error is reported, never a crash screen over a working app (app/shell/body)
   initHistory();

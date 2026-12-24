@@ -276,8 +276,8 @@ function readMessage(b = {}) {
   const body = (b.body ?? "").toString().trim().slice(0, 4000);
   const imageUrl = mediaUrl(b.imageUrl), videoUrl = mediaUrl(b.videoUrl), audioUrl = mediaUrl(b.audioUrl);
   if ((b.imageUrl && !imageUrl) || (b.videoUrl && !videoUrl) || (b.audioUrl && !audioUrl))
-    return { error: "media must be uploaded first" };
-  if (!body && !imageUrl && !videoUrl && !audioUrl) return { error: "empty message" };
+    return { error: "Upload your media first." };
+  if (!body && !imageUrl && !videoUrl && !audioUrl) return { error: "Enter a message." };
   const audioMs = audioUrl ? Math.max(0, Math.min(Math.round(Number(b.audioMs) || 0), 15 * 60000)) : null;
   return { body, imageUrl, videoUrl, audioUrl, audioMs, replyTo: Number(b.replyTo) || null };
 }
@@ -352,10 +352,10 @@ function chatMeta(t, me, mine) {
 function chatOr404(req, res) {
   const t = DM.thread.get(Number(req.params.id));
   const mine = t && DM.member.get(t.id, req.user.id);
-  if (!mine) { res.status(404).json({ error: "no chat" }); return null; }
+  if (!mine) { res.status(404).json({ error: "Chat not found." }); return null; }
   if (!t.is_group) {
     const other = DM.members.all(t.id).find((p) => p.user_id !== req.user.id);
-    if (other && isBlocked(req.user.id, other.user_id)) { res.status(403).json({ error: "unavailable" }); return null; }
+    if (other && isBlocked(req.user.id, other.user_id)) { res.status(403).json({ error: "This isn't available." }); return null; }
   }
   return { t, mine };
 }
